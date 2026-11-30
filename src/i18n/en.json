@@ -125,6 +125,69 @@
     "undo": "Undo",
     "dismiss": "Dismiss"
   },
+  "calendar": {
+    "title": "Calendar",
+    "add": "Add event",
+    "today": "Today",
+    "views": { "label": "Calendar view", "agenda": "Agenda", "week": "Week", "month": "Month" },
+    "filter": "Category",
+    "allCategories": "All categories",
+    "empty": "No events in the next 60 days. Add the first one.",
+    "allDay": "All day",
+    "everyone": "Everyone",
+    "aiAdded": "AI added",
+    "categories": {
+      "medical": "Medical",
+      "family": "Family",
+      "work_school": "Work or school",
+      "birthday": "Birthday",
+      "other": "Other"
+    },
+    "repeat": {
+      "none": "Does not repeat",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "yearly": "Every year"
+    },
+    "reminder": {
+      "label": "Reminder",
+      "none": "No reminder",
+      "15": "15 minutes before",
+      "60": "1 hour before",
+      "1440": "1 day before"
+    },
+    "form": {
+      "newTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "allDay": "All day",
+      "date": "Date",
+      "endDate": "End date (optional)",
+      "start": "Start time",
+      "end": "End time (optional)",
+      "place": "Place (optional)",
+      "description": "Description (optional)",
+      "category": "Category",
+      "repeat": "Repeat",
+      "participants": "Who is it for?",
+      "everyoneHint": "Leave everyone unticked to make it for the whole family.",
+      "save": "Save event",
+      "tooSoon": "Reminder not sent because the event is too soon.",
+      "seriesNote": "Changes apply to every repeat of this event.",
+      "unsaved": "You have unsaved changes. Close anyway?"
+    },
+    "details": {
+      "when": "When",
+      "where": "Place",
+      "who": "For",
+      "createdBy": "Added by {{name}}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete {{title}}?",
+      "deleteBody": "This deletes the event and every repeat of it for the whole family.",
+      "deleted": "Event deleted."
+    }
+  },
   "chat": {
     "title": "Family chat",
     "label": "Message",

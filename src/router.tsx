@@ -10,6 +10,7 @@ import { PlaceholderPage } from '@/components/layout/PlaceholderPage';
 import { PlaceholderHome } from '@/features/family/PlaceholderHome';
 import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
+import { CalendarPage } from '@/features/calendar/CalendarPage';
 
 /** Family pages share the shell; a member without a family only reaches settings (C.1). */
 function ShellLayout() {
@@ -34,7 +35,7 @@ export function AppRoutes() {
       <Route element={<ShellLayout />}>
         <Route index element={<ChatHome />} />
         <Route path="/dashboard" element={<PlaceholderPage titleKey="nav.dashboard" />} />
-        <Route path="/calendar" element={<PlaceholderPage titleKey="nav.calendar" />} />
+        <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
         <Route path="/profile" element={<PlaceholderPage titleKey="nav.profile" />} />
         <Route path="/settings/*" element={<PlaceholderHome />} />
