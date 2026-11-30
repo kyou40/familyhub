@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (spec F.1). Text on primary is dark, never white. */
+:root {
+  --fh-background: #fafaf7;
+  --fh-surface: #ffffff;
+  --fh-text: #1f2933;
+  --fh-muted: #52606d;
+  --fh-primary: #5bb8f5;
+  --fh-on-primary: #1f2933;
+  --fh-accent: #e07a2f;
+  --fh-danger: #b42318;
+  --fh-success: #2f7d4f;
+  --fh-focus: #2563eb;
+  --fh-border: #d9dee3;
+  color-scheme: light;
+}
+
+/* Large text mode (FR-100): scales the root size. */
+html[data-text-size='normal'] {
+  font-size: 100%;
+}
+html[data-text-size='large'] {
+  font-size: 125%;
+}
+html[data-text-size='xlarge'] {
+  font-size: 150%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fh-background);
+  color: var(--fh-text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fh-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
