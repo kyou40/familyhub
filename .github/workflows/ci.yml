@@ -24,7 +24,7 @@ jobs:
 
   db:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('supabase/config.toml') != '' }}
+    if: ${{ hashFiles('supabase/config.jsonc') != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
