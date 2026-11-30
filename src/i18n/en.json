@@ -146,7 +146,11 @@
     "yesterday": "Yesterday",
     "counter": "{{count}} of 1000 characters",
     "loadError": "We could not load the chat. Try again.",
-    "jumpLatest": "Jump to latest"
+    "jumpLatest": "Jump to latest",
+    "pinnedHeading": "Pinned messages",
+    "replaceTitle": "Three messages are already pinned",
+    "replaceBody": "Choose one to unpin. The new message takes its place.",
+    "replaceConfirm": "Unpin and pin"
   },
   "family": {
     "welcome": {
