@@ -1,0 +1,30 @@
+# dependencies and builds
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+supabase/.temp
+supabase/.branches
+supabase/functions/.env*
+
+# tests
+playwright-report
+test-results
+blob-report
+
+# editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.log
+
+# agent scratch
+.superpowers/
