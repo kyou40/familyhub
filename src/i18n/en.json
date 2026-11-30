@@ -125,6 +125,29 @@
     "undo": "Undo",
     "dismiss": "Dismiss"
   },
+  "chat": {
+    "title": "Family chat",
+    "label": "Message",
+    "send": "Send",
+    "sending": "Sending…",
+    "empty": "Say hello to your family.",
+    "loadOlder": "Load older messages",
+    "loadingOlder": "Loading older messages…",
+    "start": "This is the start of your family chat.",
+    "newMessages": "New messages",
+    "deleted": "Message deleted",
+    "menu": "Message options for {{name}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete this message?",
+    "deleteBody": "Everyone will see Message deleted instead of the text. This cannot be undone.",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "counter": "{{count}} of 1000 characters",
+    "loadError": "We could not load the chat. Try again.",
+    "jumpLatest": "Jump to latest"
+  },
   "family": {
     "welcome": {
       "title": "Welcome to FamilyHub",
