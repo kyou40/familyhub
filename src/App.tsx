@@ -7,6 +7,15 @@ import { SessionProvider } from '@/features/auth/SessionContext';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AppRoutes } from '@/router';
 import { ToastProvider } from '@/components/feedback/Toaster';
+import { useAuth } from '@/features/auth/SessionContext';
+import { useLiveSignals } from '@/lib/signals';
+
+/** Subscribes to the family and user signal channels once per session (Task 8). */
+function LiveSignals() {
+  const { me } = useAuth();
+  useLiveSignals(me?.familyId ?? null, me?.id ?? null);
+  return null;
+}
 
 /** The router basename: the Pages sub-path in production, '/' when served at the root. */
 function basename(): string {
@@ -21,6 +30,7 @@ export default function App() {
       <BrowserRouter basename={basename()}>
         <SessionProvider>
           <ToastProvider>
+            <LiveSignals />
             <AuthGate>
               <AppRoutes />
             </AuthGate>
