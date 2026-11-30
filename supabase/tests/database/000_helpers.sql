@@ -18,7 +18,7 @@ begin
                           email_confirmed_at, phone_confirmed_at, raw_user_meta_data, raw_app_meta_data,
                           created_at, updated_at)
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-          p_key || '@test.local', extensions.crypt('password1', extensions.gen_salt('bf')), v_phone,
+          p_key || '@pgtap.invalid', extensions.crypt('password1', extensions.gen_salt('bf')), v_phone,
           case when p_verified then now() end, case when p_verified then now() end,
           jsonb_build_object('display_name', initcap(p_key), 'consent', true),
           '{"provider":"email","providers":["email"]}'::jsonb, now(), now());

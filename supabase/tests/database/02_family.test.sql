@@ -13,6 +13,8 @@ select lives_ok($$ select public.create_family('Tan family', 'color', 'sky') $$,
 select throws_ok($$ select public.create_family('Second', 'color', 'sky') $$,
   'P0001', 'conflict:already_member', 'one family per user');
 
+create temp table fam on commit drop as select public.my_family_id() as id;
+grant select on fam to authenticated;
 create temp table inv on commit drop as select * from public.create_invite();
 grant select on inv to authenticated;
 select matches((select code from inv), '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$', 'code uses the safe alphabet');
@@ -72,7 +74,7 @@ select is((select count(*) from public.family_member_list), 0::bigint, 'leaver s
 select tests.login_as('mum');
 select public.leave_family();
 select tests.logout();
-select is((select count(*) from public.families where name = 'Tan family'), 0::bigint,
+select is((select count(*) from public.families where id = (select id from fam)), 0::bigint,
   'last member leaving deletes the family');
 
 select * from finish();
