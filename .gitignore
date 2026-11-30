@@ -28,3 +28,6 @@ Thumbs.db
 
 # agent scratch
 .superpowers/
+
+# local agent and editor settings
+.claude/settings.local.json

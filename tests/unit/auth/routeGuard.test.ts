@@ -18,6 +18,9 @@ describe('resolveRoute (FR-010)', () => {
       expect(resolveRoute({ ...base, hasSession: false, path })).toBeNull();
     }
   });
+  it('lets a just-registered visitor without a session wait on /verify', () => {
+    expect(resolveRoute({ ...base, hasSession: false, path: '/verify' })).toBeNull();
+  });
   it('/join/ABCD2345 stays public when logged out', () => {
     expect(resolveRoute({ ...base, hasSession: false, path: '/join/ABCD2345' })).toBeNull();
   });

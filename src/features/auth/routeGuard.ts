@@ -22,7 +22,8 @@ export function resolveRoute(s: RouteState): string | null {
   if (path === '/reset') return null;
 
   const isPublic = PUBLIC_PATHS.includes(path) || isJoin(path);
-  if (!s.hasSession) return isPublic ? null : '/login';
+  // A new account has no session until the email link is opened, so /verify is public too.
+  if (!s.hasSession) return isPublic || path === '/verify' ? null : '/login';
 
   if (!(s.emailConfirmed && s.phoneConfirmed)) return path === '/verify' ? null : '/verify';
 

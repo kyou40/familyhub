@@ -85,7 +85,14 @@ export function VerifyPage() {
       smsTimer.start();
       setNotice(t('auth.verify.codeSent'));
     } catch (e) {
-      setError(toAppError(e).message);
+      const err = toAppError(e);
+      if (err.code === 'rate_limited') {
+        // A code went out less than 60 s ago; it is still valid.
+        smsTimer.start();
+        setNotice(t('auth.verify.codeRecent'));
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy(null);
       captcha.current?.reset();
@@ -150,6 +157,9 @@ export function VerifyPage() {
             <p className="flex items-center gap-2 text-success">
               <CheckCircle2 className="h-5 w-5" aria-hidden /> {t('auth.verify.phoneConfirmed')}
             </p>
+          ) : !emailConfirmed ? (
+            // Email first: confirming the phone replaces the pending email link (auth spike).
+            <p className="text-muted">{t('auth.verify.emailFirst')}</p>
           ) : (
             <>
               <Button

@@ -63,11 +63,13 @@
       "resendEmail": "Resend email",
       "phoneHeading": "Phone number",
       "phoneConfirmed": "Phone number confirmed.",
+      "emailFirst": "Open the email link first. Then you can confirm your phone number here.",
       "sendCode": "Send code",
       "resendIn": "Resend in {{seconds}} s",
       "code": "6-digit code from the SMS to {{phone}}",
       "confirmCode": "Confirm code",
       "codeSent": "Code sent.",
+      "codeRecent": "A code was sent less than a minute ago. Check your SMS, or wait and send a new one.",
       "change": "Change email or number",
       "logout": "Log out",
       "waiting": "This page moves on by itself once both are confirmed."
@@ -88,6 +90,40 @@
       "title": "Privacy notice",
       "body": "FamilyHub stores your name, email address, phone number, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     }
+  },
+  "nav": {
+    "main": "Main",
+    "mainPhone": "Main (phone)",
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "calendar": "Calendar",
+    "location": "Location",
+    "settings": "Settings",
+    "profile": "Profile",
+    "more": "More",
+    "logout": "Log out",
+    "account": "Your account",
+    "unread": "{{count}} unread",
+    "notifications": "Notifications"
+  },
+  "banners": {
+    "offline": "You are offline. Showing the last loaded data.",
+    "reconnecting": "Reconnecting… Updates may be up to 30 seconds late."
+  },
+  "status": {
+    "done": "Done",
+    "taken": "Taken",
+    "skipped": "Skipped",
+    "missed": "Missed",
+    "overdue": "Overdue",
+    "pinned": "Pinned",
+    "ai_added": "AI added",
+    "upcoming": "Upcoming",
+    "due": "Due now"
+  },
+  "toast": {
+    "undo": "Undo",
+    "dismiss": "Dismiss"
   },
   "family": {
     "welcome": {
