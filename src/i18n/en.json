@@ -1,0 +1,211 @@
+{
+  "app": {
+    "name": "FamilyHub",
+    "tagline": "One Family. One Place. Everything Organised."
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Retry",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "share": "Share",
+    "saved": "Saved.",
+    "you": "You",
+    "formerMember": "Former member",
+    "required": "required",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "email": "Email",
+      "phone": "Phone number",
+      "useEmail": "Use email",
+      "usePhone": "Use phone number",
+      "password": "Password",
+      "submit": "Log in",
+      "forgot": "Forgot password?",
+      "noAccount": "New to FamilyHub?",
+      "signup": "Sign up",
+      "captchaNeeded": "Please complete the check above first."
+    },
+    "signup": {
+      "title": "Create your account",
+      "intro": "FamilyHub is private to your family. You need the registration code from the owner, or an invite code from a family member.",
+      "displayName": "Your name",
+      "displayNameHint": "Shown to your family, for example Mum or Aisyah.",
+      "email": "Email address",
+      "phone": "Mobile phone number",
+      "phoneHint": "With country code, for example +60123456789. We send a code to confirm it.",
+      "password": "Password",
+      "rules": {
+        "length": "8 to 72 characters",
+        "letter": "At least one letter",
+        "number": "At least one number"
+      },
+      "code": "Registration code or invite code",
+      "consent": "I have read the privacy notice and agree that FamilyHub stores my profile, chat, reminders, events and, only if I choose, my location. Chat messages and calendar sentences are sent to an AI service to suggest reminders and events.",
+      "privacyLink": "Read the privacy notice",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "login": "Log in"
+    },
+    "verify": {
+      "title": "Confirm your email and phone",
+      "intro": "Both are needed before you can join your family.",
+      "emailHeading": "Email address",
+      "emailSent": "We sent a link to {{email}}. Open it on this or any device.",
+      "emailConfirmed": "Email address confirmed.",
+      "resendEmail": "Resend email",
+      "phoneHeading": "Phone number",
+      "phoneConfirmed": "Phone number confirmed.",
+      "sendCode": "Send code",
+      "resendIn": "Resend in {{seconds}} s",
+      "code": "6-digit code from the SMS to {{phone}}",
+      "confirmCode": "Confirm code",
+      "codeSent": "Code sent.",
+      "change": "Change email or number",
+      "logout": "Log out",
+      "waiting": "This page moves on by itself once both are confirmed."
+    },
+    "reset": {
+      "title": "Reset your password",
+      "identifier": "Email address or phone number",
+      "submit": "Send reset link or code",
+      "sent": "If that email address or phone number is registered, we sent a reset link or code.",
+      "code": "6-digit code from the SMS",
+      "confirmCode": "Confirm code",
+      "newPassword": "New password",
+      "setPassword": "Set new password",
+      "done": "Your password was changed. Other devices were logged out.",
+      "backToLogin": "Back to log in"
+    },
+    "privacy": {
+      "title": "Privacy notice",
+      "body": "FamilyHub stores your name, email address, phone number, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+    }
+  },
+  "family": {
+    "welcome": {
+      "title": "Welcome to FamilyHub",
+      "intro": "Start a private space for your family, or join one with the code a family member sent you.",
+      "create": "Create a family",
+      "join": "Join with a code",
+      "codeLabel": "Invite code",
+      "codeHint": "8 letters and numbers, for example K7MX2QPA.",
+      "continue": "Continue",
+      "back": "Back"
+    },
+    "create": {
+      "name": "Family name",
+      "nameError": "Family name must be 2 to 60 characters.",
+      "avatar": "Family picture",
+      "color": "Colour with initials",
+      "emoji": "Emoji",
+      "emojiLabel": "Emoji",
+      "emojiError": "Enter one emoji.",
+      "submit": "Create family"
+    },
+    "colors": {
+      "sky": "Sky",
+      "teal": "Teal",
+      "green": "Green",
+      "amber": "Amber",
+      "orange": "Orange",
+      "rose": "Rose",
+      "violet": "Violet",
+      "slate": "Slate",
+      "blue": "Blue",
+      "lime": "Lime",
+      "pink": "Pink",
+      "stone": "Stone"
+    },
+    "join": {
+      "title": "Join a family",
+      "invitedBy": "{{name}} invited you to join",
+      "submit": "Join",
+      "cancel": "Cancel",
+      "signupToJoin": "Sign up to join",
+      "loginToJoin": "Log in to join",
+      "tryAnother": "Enter another code",
+      "joined": "Welcome to {{family}}!"
+    },
+    "invites": {
+      "title": "Invite family members",
+      "create": "Create invite",
+      "intro": "Each invite works once and expires after 7 days. Send the link or the code through WhatsApp or any app.",
+      "link": "Invite link",
+      "code": "Code",
+      "expires": "Expires {{date}}",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke this invite?",
+      "revokeBody": "The code {{code}} will stop working. Anyone who has not used it yet will need a new invite.",
+      "none": "You have no active invites.",
+      "shareText": "Join our family on FamilyHub: {{link}} (code {{code}})"
+    },
+    "members": {
+      "title": "Members",
+      "joined": "Joined {{date}}"
+    },
+    "leave": {
+      "button": "Leave family",
+      "title": "Leave {{family}}?",
+      "body": "Reminders set for you will be deleted. Reminders you set for others stay with them. Your location sharing stops. Your chat messages stay and show Former member. Only a new invite can bring you back.",
+      "lastTitle": "Delete {{family}}?",
+      "lastBody": "You are the last member. Leaving deletes the family and all its chat, reminders, events and invites. This cannot be undone.",
+      "confirm": "Leave",
+      "confirmLast": "Leave and delete"
+    }
+  },
+  "errors": {
+    "invite_invalid": {
+      "expired": "This invite has expired. Ask a family member for a new one.",
+      "used": "This invite has already been used. Ask a family member for a new one.",
+      "revoked": "This invite was cancelled. Ask a family member for a new one.",
+      "not_found": "We could not find that invite code. Check it and try again.",
+      "already_member": "You already belong to a family. In this version you can be in one family only.",
+      "family_full": "This family already has 20 members.",
+      "default": "This invite cannot be used."
+    },
+    "rate_limited": { "default": "You are doing that too quickly. Try again in a few minutes." },
+    "internal_error": { "default": "Something went wrong on our side. Please try again." },
+    "offline": {
+      "default": "You are offline. Check your connection and try again.",
+      "message": "You are offline. Your message was not sent. Retry when you are connected."
+    },
+    "unauthenticated": {
+      "invalid_credentials": "Email, phone number or password is incorrect.",
+      "default": "Please log in again."
+    },
+    "forbidden": {
+      "unverified": "Confirm your email address and phone number first.",
+      "bad_code": "That registration or invite code is not valid.",
+      "demo": "Demo accounts cannot do that.",
+      "not_member": "Join or create a family first.",
+      "default": "You do not have permission to do that."
+    },
+    "not_found": { "default": "This item no longer exists." },
+    "conflict": {
+      "already_member": "You already belong to a family.",
+      "invite_limit": "Your family already has 10 active invites. Revoke one first.",
+      "pin_limit": "Three messages are already pinned. Choose one to unpin.",
+      "deleted": "This message was deleted.",
+      "stale": "Someone else changed this. Reload and try again.",
+      "already_acted": "Someone already acted on this.",
+      "visibility_locked": "The person this reminder is for set it to Only us, so it cannot be changed back.",
+      "device_limit": "Notifications can be on for up to 5 devices. Remove one first.",
+      "reminder_limit": "Your family already has 300 open reminders.",
+      "too_late": "This can only be marked done within 24 hours.",
+      "default": "That could not be saved because something changed. Try again."
+    },
+    "validation_error": {
+      "password": "That password is not correct.",
+      "default": "Please check the highlighted fields."
+    },
+    "ai_unavailable": { "default": "The assistant is not available right now." }
+  }
+}

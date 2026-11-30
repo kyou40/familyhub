@@ -8,6 +8,10 @@ if (!url || !anonKey) {
   console.error('VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set (see .env.example).');
 }
 
-export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'missing-anon-key', {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-});
+export const supabase = createClient(
+  url ?? 'http://localhost:54321',
+  anonKey ?? 'missing-anon-key',
+  {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  },
+);
