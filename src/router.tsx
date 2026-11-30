@@ -1,11 +1,25 @@
-import { Route, Routes } from 'react-router-dom';
+import { Outlet, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { SignupPage } from '@/features/auth/SignupPage';
 import { VerifyPage } from '@/features/auth/VerifyPage';
 import { ResetPage } from '@/features/auth/ResetPage';
 import { WelcomePage } from '@/features/family/WelcomePage';
 import { JoinPage } from '@/features/family/JoinPage';
+import { AppShell } from '@/components/layout/AppShell';
+import { PlaceholderPage } from '@/components/layout/PlaceholderPage';
 import { PlaceholderHome } from '@/features/family/PlaceholderHome';
+import { useAuth } from '@/features/auth/SessionContext';
+
+/** Family pages share the shell; a member without a family only reaches settings (C.1). */
+function ShellLayout() {
+  const { me } = useAuth();
+  if (!me?.familyId) return <Outlet />;
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  );
+}
 
 export function AppRoutes() {
   return (
@@ -16,7 +30,15 @@ export function AppRoutes() {
       <Route path="/reset" element={<ResetPage />} />
       <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/join/:code" element={<JoinPage />} />
-      <Route path="*" element={<PlaceholderHome />} />
+      <Route element={<ShellLayout />}>
+        <Route index element={<PlaceholderPage titleKey="nav.home" />} />
+        <Route path="/dashboard" element={<PlaceholderPage titleKey="nav.dashboard" />} />
+        <Route path="/calendar" element={<PlaceholderPage titleKey="nav.calendar" />} />
+        <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
+        <Route path="/profile" element={<PlaceholderPage titleKey="nav.profile" />} />
+        <Route path="/settings/*" element={<PlaceholderHome />} />
+        <Route path="*" element={<PlaceholderPage titleKey="errors.not_found.default" />} />
+      </Route>
     </Routes>
   );
 }

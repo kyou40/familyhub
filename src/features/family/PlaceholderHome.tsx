@@ -15,7 +15,7 @@ export function PlaceholderHome() {
   const family = useFamily();
   const members = useMembers();
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4 sm:p-6">
       {family.data ? (
         <header className="flex items-center gap-3">
           <FamilyAvatar
@@ -50,6 +50,6 @@ export function PlaceholderHome() {
       <Button variant="secondary" className="self-start" onClick={() => void signOut()}>
         {t('auth.verify.logout')}
       </Button>
-    </main>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { createQueryClient } from '@/lib/queryClient';
 import { SessionProvider } from '@/features/auth/SessionContext';
 import { AuthGate } from '@/features/auth/AuthGate';
 import { AppRoutes } from '@/router';
+import { ToastProvider } from '@/components/feedback/Toaster';
 
 /** The router basename: the Pages sub-path in production, '/' when served at the root. */
 function basename(): string {
@@ -19,9 +20,11 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={basename()}>
         <SessionProvider>
-          <AuthGate>
-            <AppRoutes />
-          </AuthGate>
+          <ToastProvider>
+            <AuthGate>
+              <AppRoutes />
+            </AuthGate>
+          </ToastProvider>
         </SessionProvider>
       </BrowserRouter>
     </QueryClientProvider>

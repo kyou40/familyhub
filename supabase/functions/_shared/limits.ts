@@ -44,7 +44,16 @@ export const LIMITS = {
 
 export const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-export const AVATAR_COLORS = ['sky', 'teal', 'green', 'amber', 'orange', 'rose', 'violet', 'slate'] as const;
+export const AVATAR_COLORS = [
+  'sky',
+  'teal',
+  'green',
+  'amber',
+  'orange',
+  'rose',
+  'violet',
+  'slate',
+] as const;
 export const FAMILY_COLORS = [...AVATAR_COLORS, 'blue', 'lime', 'pink', 'stone'] as const;
 export type AvatarColor = (typeof AVATAR_COLORS)[number];
 export type FamilyColor = (typeof FAMILY_COLORS)[number];

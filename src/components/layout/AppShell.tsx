@@ -1,0 +1,192 @@
+import type { ReactNode } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import {
+  Calendar,
+  Home,
+  LayoutDashboard,
+  MapPin,
+  MoreHorizontal,
+  Settings,
+  User,
+} from 'lucide-react';
+import { FamilyAvatar } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+import { useFamily } from '@/features/family/api';
+import { useUnreadCount } from '@/features/chat/useUnread';
+import { TopBarActions } from './TopBarActions';
+import { Banners } from './Banners';
+
+type Item = { to: string; label: string; icon: typeof Home; badge?: number };
+
+function Badge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="ml-auto min-w-[1.5rem] rounded-full bg-accent px-1.5 text-center text-sm font-semibold text-text">
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+function SideLink({ item }: { item: Item }) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  const label = item.badge
+    ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
+    : item.label;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      title={item.label}
+      aria-label={label}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-touch items-center gap-3 rounded-lg px-3 py-2 text-base',
+          isActive ? 'bg-primary font-semibold text-primary-foreground' : 'hover:bg-black/5',
+        )
+      }
+    >
+      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="sm:sr-only lg:not-sr-only">{item.label}</span>
+      {item.badge ? <Badge count={item.badge} /> : null}
+    </NavLink>
+  );
+}
+
+function TabLink({ item }: { item: Item }) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  const label = item.badge
+    ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
+    : item.label;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      aria-label={label}
+      className={({ isActive }) =>
+        cn(
+          'relative flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs',
+          isActive ? 'font-semibold text-text' : 'text-muted',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span className={cn('rounded-full px-3 py-0.5', isActive && 'bg-primary')}>
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+          <span>{item.label}</span>
+          {item.badge ? (
+            <span className="absolute right-2 top-0 min-w-[1.25rem] rounded-full bg-accent px-1 text-center text-xs font-semibold text-text">
+              {item.badge > 99 ? '99+' : item.badge}
+            </span>
+          ) : null}
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+/** Top bar, left sidebar (≥640 px) and bottom tab bar (<640 px), spec F.2 and F.6. */
+export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  const { t } = useTranslation();
+  const family = useFamily();
+  const unread = useUnreadCount();
+
+  const home: Item = { to: '/', label: t('nav.home'), icon: Home, badge: unread };
+  const main: Item[] = [
+    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { to: '/calendar', label: t('nav.calendar'), icon: Calendar },
+    { to: '/location', label: t('nav.location'), icon: MapPin },
+  ];
+  const bottom: Item[] = [
+    { to: '/settings', label: t('nav.settings'), icon: Settings },
+    { to: '/profile', label: t('nav.profile'), icon: User },
+  ];
+  const f = family.data;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
+        <Link
+          to="/"
+          className="flex min-h-touch items-center gap-2 rounded-lg px-1"
+          aria-label={f?.name ?? t('nav.home')}
+        >
+          {f ? (
+            <FamilyAvatar name={f.name} kind={f.avatar_kind} value={f.avatar_value} size="md" />
+          ) : null}
+          <span className="truncate text-lg font-semibold">{f?.name ?? t('app.name')}</span>
+        </Link>
+        <div className="ml-auto flex items-center gap-1">
+          <TopBarActions />
+        </div>
+      </header>
+      <Banners />
+      <div className="flex flex-1">
+        <nav
+          aria-label={t('nav.main')}
+          className="sticky top-[61px] hidden h-[calc(100vh-61px)] w-16 shrink-0 flex-col gap-1 border-r border-border bg-surface p-2 sm:flex lg:w-60"
+        >
+          <SideLink item={home} />
+          {main.map((item) => (
+            <SideLink key={item.to} item={item} />
+          ))}
+          <div className="mt-auto flex flex-col gap-1">
+            {bottom.map((item) => (
+              <SideLink key={item.to} item={item} />
+            ))}
+          </div>
+        </nav>
+        <main
+          id="main"
+          className={cn(
+            'flex min-w-0 flex-1 flex-col pb-20 sm:pb-0',
+            !wide && 'mx-auto w-full max-w-5xl',
+          )}
+        >
+          {children}
+        </main>
+      </div>
+      <nav
+        aria-label={t('nav.mainPhone')}
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
+      >
+        <TabLink item={home} />
+        {main.map((item) => (
+          <TabLink key={item.to} item={item} />
+        ))}
+        <Menu.Root>
+          <Menu.Trigger className="flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs text-muted">
+            <span className="rounded-full px-3 py-0.5">
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </span>
+            <span>{t('nav.more')}</span>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content
+              side="top"
+              align="end"
+              className="z-50 min-w-[12rem] rounded-lg border border-border bg-surface p-1 shadow-lg"
+            >
+              {bottom.map((item) => (
+                <Menu.Item key={item.to} asChild>
+                  <Link
+                    to={item.to}
+                    className="flex min-h-touch items-center gap-3 rounded-md px-3 outline-none data-[highlighted]:bg-black/5"
+                  >
+                    <item.icon className="h-5 w-5" aria-hidden />
+                    {item.label}
+                  </Link>
+                </Menu.Item>
+              ))}
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      </nav>
+    </div>
+  );
+}
