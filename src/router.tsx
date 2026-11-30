@@ -7,7 +7,8 @@ import { WelcomePage } from '@/features/family/WelcomePage';
 import { JoinPage } from '@/features/family/JoinPage';
 import { AppShell } from '@/components/layout/AppShell';
 import { PlaceholderPage } from '@/components/layout/PlaceholderPage';
-import { PlaceholderHome } from '@/features/family/PlaceholderHome';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
@@ -37,8 +38,8 @@ export function AppRoutes() {
         <Route path="/dashboard" element={<PlaceholderPage titleKey="nav.dashboard" />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
-        <Route path="/profile" element={<PlaceholderPage titleKey="nav.profile" />} />
-        <Route path="/settings/*" element={<PlaceholderHome />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<PlaceholderPage titleKey="errors.not_found.default" />} />
       </Route>
     </Routes>

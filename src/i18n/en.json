@@ -125,6 +125,92 @@
     "undo": "Undo",
     "dismiss": "Dismiss"
   },
+  "profile": {
+    "title": "Profile",
+    "name": "Display name",
+    "color": "Avatar colour",
+    "timeZone": "Time zone",
+    "timeZoneNotice": "Changing your time zone moves only reminders that have not happened yet.",
+    "save": "Save profile"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "family": "Family",
+      "notifications": "Notifications",
+      "ai": "AI suggestions",
+      "appearance": "Appearance",
+      "language": "Language",
+      "account": "Account",
+      "privacy": "Privacy and about"
+    },
+    "family": {
+      "name": "Family name",
+      "save": "Save family"
+    },
+    "notifications": {
+      "missed": "Missed reminder alerts",
+      "event": "Event reminders",
+      "chat": "Chat messages",
+      "chatMuted": "Mute the chat",
+      "due": "Reminders that are due always notify you and ignore quiet hours.",
+      "quiet": "Quiet hours for push",
+      "quietStart": "From",
+      "quietEnd": "Until",
+      "quietOff": "Quiet hours are off.",
+      "quietSave": "Save quiet hours",
+      "quietClear": "Turn off quiet hours",
+      "late": "If push is off on this device, reminders can arrive late: you see them when you next open FamilyHub."
+    },
+    "ai": {
+      "family": "AI suggestions for the whole family",
+      "familyHint": "When off, no chat message is sent to the AI service. Everyone sees a line in the chat when this changes.",
+      "hide": "Hide AI cards for me",
+      "withoutAsking": "Add AI events without asking",
+      "withoutAskingHint": "Events from the calendar box and chat cards are saved at once, with a notice and Undo."
+    },
+    "appearance": {
+      "textSize": "Text size",
+      "normal": "Normal",
+      "large": "Large (125%)",
+      "xlarge": "Extra large (150%)"
+    },
+    "language": {
+      "label": "Language",
+      "english": "English",
+      "more": "Bahasa Malaysia and Chinese are coming later."
+    },
+    "account": {
+      "email": "Email address",
+      "phone": "Phone number",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "savePassword": "Save new password",
+      "passwordChanged": "Password changed.",
+      "changeEmail": "Change email address",
+      "changePhone": "Change phone number",
+      "newEmail": "New email address",
+      "newPhone": "New phone number",
+      "saveContact": "Send confirmation",
+      "contactPending": "Check your inbox or SMS to confirm the change. It takes effect once confirmed.",
+      "logout": "Log out",
+      "delete": "Delete account",
+      "deleteTitle": "Delete your account?",
+      "deleteBody": "This deletes your profile, the reminders set for you, your location sharing and your notifications. Your chat messages stay and show Former member. This cannot be undone.",
+      "deleteLast": "You are the last member, so the family and all its chat, reminders and events are deleted too.",
+      "deletePassword": "Your password",
+      "deleteConfirmLabel": "Type DELETE to confirm",
+      "demo": "Demo accounts cannot change sign-in details or be deleted."
+    },
+    "privacy": {
+      "whoCanSee": "Who can see my data",
+      "medication": "FamilyHub is a reminder aid, not a medical device. Decisions about medicines belong with a healthcare professional; FamilyHub never suggests doses or changes to a prescription.",
+      "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. Any member can switch this off.",
+      "version": "Version {{version}}",
+      "feedback": "Send feedback"
+    }
+  },
   "calendar": {
     "title": "Calendar",
     "add": "Add event",
