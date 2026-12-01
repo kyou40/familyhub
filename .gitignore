@@ -31,3 +31,7 @@ Thumbs.db
 
 # local agent and editor settings
 .claude/settings.local.json
+
+# Third-party agent skills (installed locally with `npx skills add supabase/agent-skills`)
+.claude/skills/
+skills-lock.json
