@@ -588,5 +588,19 @@
     "clearDone": "Clear done",
     "clearTitle": "Clear done reminders?",
     "clearBody": "Done reminders that do not repeat will be deleted now, with their history. This cannot be undone."
+  },
+  "whoCanSee": {
+    "title": "Who can see my data",
+    "intro": "Everything other members can see about you, and how to make it private.",
+    "reminders": "Your reminders",
+    "noReminders": "Your reminders are visible only to you and the person who set them.",
+    "everyoneSees": "Everyone in the family sees “{{title}}”.",
+    "makePrivate": "Switch to Only us",
+    "alerts": "“{{title}}” alerts {{name}} if missed.",
+    "location": "Your location",
+    "noViewers": "You are not sharing your location.",
+    "viewer": "{{name}} can see your location.",
+    "revoke": "Revoke",
+    "family": "Members of your family see your name, avatar and chat messages. Manage the family in"
   }
 }

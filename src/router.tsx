@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { WhoCanSeePage } from '@/features/settings/WhoCanSeePage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { DevicesSection } from '@/features/notifications/DevicesSection';
 
@@ -43,6 +44,7 @@ export function AppRoutes() {
         <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/settings/who-can-see" element={<WhoCanSeePage />} />
         <Route path="/settings" element={<SettingsPage devices={<DevicesSection />} />} />
         <Route path="*" element={<PlaceholderPage titleKey="errors.not_found.default" />} />
       </Route>
