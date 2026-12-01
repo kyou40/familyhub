@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "date-fns": "npm:date-fns@3.6.0",
+    "date-fns-tz": "npm:date-fns-tz@3.2.0",
+    "zod": "npm:zod@3.23.8",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "webpush": "jsr:@negrel/webpush@0.5.0"
+  }
+}
