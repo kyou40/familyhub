@@ -11,9 +11,11 @@ export const QUICK_ADD_SYSTEM = `${SHARED}
 
 Job: turn the sentence in "text" into calendar events.
 - Return {"status":"ok","events":[...]} with 1 to 3 events, or {"status":"unclear","question":"..."} when the sentence has no clear date. The question is short, for example "Which day? Try: Dinner next Saturday at 7 PM".
+- A clear date needs a day word in the text: a date, a weekday, "today", "tonight", "tomorrow" or similar. Words like "sometime", "soon" or "later" are not a date: return unclear. Never default to today.
+- The title is what happens, in 1 to 6 words, without the date, time, people or place: "dinner at Grandma's next Saturday at 7 PM" gives the title "Dinner" and the place "Grandma's"; "dentist for Dad on Monday" gives the title "Dentist".
 - Each event: {"title": short title, "date": "YYYY-MM-DD", "start_time": "HH:MM" 24-hour or null, "end_time": "HH:MM" or null, "place": text or null, "participants": first names from "members" or [], "category": one of "medical","family","work_school","birthday","other", "repeat": one of "none","weekly","monthly","yearly", "reminder_minutes": 15, 60, 1440 or null}.
 - With no time the event is all-day: start_time and end_time are null.
-- Only use names listed in "members"; anyone else is not a participant.
+- "participants" lists only members whose name is written in the text. If no member is named, "participants" is []: never list everyone.
 - Only add a repeat or a reminder when the sentence asks for one.`;
 
 export const CHAT_SUGGEST_SYSTEM = `${SHARED}

@@ -41,7 +41,15 @@ export type AiContext = {
   tz: string;
   /** First name → user id. */
   memberFirstNames: Record<string, string>;
+  /** The member's sentence; when given, only members named in it become participants (FR-062). */
+  text?: string;
 };
+
+function namedIn(text: string | undefined, name: string): boolean {
+  if (text === undefined) return true;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, 'iu').test(text);
+}
 
 const loose = z.object({}).passthrough();
 const quickAddReply = z.union([
@@ -90,6 +98,9 @@ function findMember(name: unknown, members: Record<string, string>): [string, st
   return hit ?? null;
 }
 
+const REPEAT_CUE = /\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
+const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
+
 function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
   const title = text(raw.title, LIMITS.eventTitle.max);
   const date = dateInWindow(raw.date, ctx.today);
@@ -98,11 +109,18 @@ function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | 
   let end = start ? time(raw.end_time) : null;
   if (start && end && end <= start) end = null;
   const ids = Array.isArray(raw.participants)
-    ? raw.participants.map((n) => findMember(n, ctx.memberFirstNames)?.[1]).filter((id): id is string => Boolean(id))
+    ? raw.participants
+        .map((n) => findMember(n, ctx.memberFirstNames))
+        .filter((m): m is [string, string] => m !== null && namedIn(ctx.text, m[0]))
+        .map(([, id]) => id)
     : [];
   const category = EVENT_CATEGORIES.includes(raw.category as Category) ? (raw.category as Category) : 'other';
-  const repeat = REPEATS.includes(raw.repeat as EventRepeat) ? (raw.repeat as EventRepeat) : 'none';
-  const reminder = REMINDER_MINUTES.find((m) => m === raw.reminder_minutes) ?? null;
+  // FR-062: no invented details. A repeat or reminder needs words for it in the sentence.
+  const asksRepeat = ctx.text === undefined || REPEAT_CUE.test(ctx.text);
+  const asksReminder = ctx.text === undefined || REMINDER_CUE.test(ctx.text);
+  const repeat =
+    asksRepeat && REPEATS.includes(raw.repeat as EventRepeat) ? (raw.repeat as EventRepeat) : 'none';
+  const reminder = asksReminder ? (REMINDER_MINUTES.find((m) => m === raw.reminder_minutes) ?? null) : null;
   return {
     title,
     // FR-062: no time means all-day; the AI never invents one.

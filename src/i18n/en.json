@@ -413,5 +413,21 @@
     "ai_unavailable": {
       "default": "The assistant is not available right now."
     }
+  },
+  "ai": {
+    "quickAdd": {
+      "label": "Add with a sentence",
+      "hint": "For example: Dinner at Grandma's next Saturday at 7 PM",
+      "submit": "Add with AI",
+      "added": "Added: {{summary}}",
+      "saved": "Added to the calendar."
+    },
+    "preview": {
+      "label": "Suggested event",
+      "heading": "Check this before adding",
+      "add": "Add",
+      "edit": "Edit",
+      "similar": "Something similar is already on the calendar that day."
+    }
   }
 }

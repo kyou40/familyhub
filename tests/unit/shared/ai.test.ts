@@ -5,6 +5,8 @@ import { validateDraftEvents, validateSuggestions, type DraftEvent } from '@shar
 import { dedupeKey, isSkippableMessage, normaliseTitle } from '@shared/ai/normalise';
 import { shouldHandOver } from '@shared/ai/handover';
 import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM } from '@shared/ai/prompts';
+import { draftToPayload, draftToFormValues } from '@shared/ai/draft';
+import { fakeIlmu } from '@shared/ai/fake';
 
 const MUM = '11111111-1111-4111-8111-111111111111';
 const DAD = '22222222-2222-4222-8222-222222222222';
@@ -53,6 +55,24 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
   it('maps a named member to their id and drops unknown names', () => {
     const r = validateDraftEvents(event({ date: '2026-12-05', start_time: '19:00', participants: ['mum', 'Uncle Bob'] }), ctx);
     expect(r).toEqual({ ok: [expect.objectContaining({ all_day: false, start_time: '19:00', participants: [MUM] })] });
+  });
+  it('keeps only participants actually named in the sentence (FR-062: no names means everyone)', () => {
+    const raw = event({ date: '2026-12-05', participants: ['Mum', 'Dad'] });
+    expect(validateDraftEvents(raw, { ...ctx, text: 'dinner next Saturday' })).toEqual({
+      ok: [expect.objectContaining({ participants: [] })],
+    });
+    expect(validateDraftEvents(raw, { ...ctx, text: 'dentist for dad on Monday' })).toEqual({
+      ok: [expect.objectContaining({ participants: [DAD] })],
+    });
+  });
+  it('repeats or reminds only when the sentence asks for it (FR-062)', () => {
+    const raw = event({ date: '2026-12-05', repeat: 'weekly', reminder_minutes: 60 });
+    expect(validateDraftEvents(raw, { ...ctx, text: 'dinner next Saturday' })).toEqual({
+      ok: [expect.objectContaining({ repeat: 'none', reminder_minutes: null })],
+    });
+    expect(validateDraftEvents(raw, { ...ctx, text: 'swimming every Saturday, remind me an hour before' })).toEqual({
+      ok: [expect.objectContaining({ repeat: 'weekly', reminder_minutes: 60 })],
+    });
   });
   it('falls back to safe values for an unknown category, repeat or reminder', () => {
     const r = validateDraftEvents(event({ date: '2026-12-05', category: 'party', repeat: 'daily', reminder_minutes: 5 }), ctx);
@@ -186,5 +206,39 @@ describe('prompts', () => {
     }
     expect(QUICK_ADD_SYSTEM).toMatch(/all.day/i);
     expect(CHAT_SUGGEST_SYSTEM).toMatch(/at most 2/i);
+  });
+});
+
+describe('draftToPayload (the shape create_event takes)', () => {
+  it('turns an all-day draft into a start date', () => {
+    expect(draftToPayload(dinner, 'Asia/Kuala_Lumpur')).toEqual({
+      payload: expect.objectContaining({ title: 'Dinner', all_day: true, start_date: '2026-12-05', starts_at: null, source: 'ai_quick_add' }),
+      participantIds: [],
+    });
+  });
+  it('turns local wall-clock times into UTC instants in the member time zone', () => {
+    const d = { ...dinner, all_day: false, start_time: '19:00', end_time: '21:00', participants: [MUM] };
+    const r = draftToPayload(d, 'Asia/Kuala_Lumpur');
+    expect(r.payload).toMatchObject({ starts_at: '2026-12-05T11:00:00.000Z', ends_at: '2026-12-05T13:00:00.000Z', start_date: null });
+    expect(r.participantIds).toEqual([MUM]);
+  });
+  it('fills the event form for Edit', () => {
+    expect(draftToFormValues({ ...dinner, reminder_minutes: 60 })).toMatchObject({
+      title: 'Dinner', all_day: true, date: '2026-12-05', start_time: '', reminder_minutes: '60', participants: [],
+    });
+  });
+});
+
+describe('fakeIlmu (AI_FAKE=1: local runs and tests without the key)', () => {
+  const user = (text: string) => ({ text, today: '2026-12-04', weekday: 'Friday', time_zone: 'Asia/Kuala_Lumpur', members: ['Mum', 'Dad'] });
+  it('resolves a weekday and a time', async () => {
+    const r = await fakeIlmu(QUICK_ADD_SYSTEM, user('dinner next Saturday at 7 PM'));
+    expect(r).toEqual({ status: 'ok', events: [expect.objectContaining({ title: 'Dinner', date: '2026-12-05', start_time: '19:00' })] });
+  });
+  it('asks when there is no date', async () => {
+    expect(await fakeIlmu(QUICK_ADD_SYSTEM, user('dinner sometime'))).toMatchObject({ status: 'unclear' });
+  });
+  it('can simulate an outage', async () => {
+    await expect(fakeIlmu(QUICK_ADD_SYSTEM, user('[ai-down] dinner tomorrow'))).rejects.toBeInstanceOf(AiUnavailableError);
   });
 });

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { Sheet } from '@/components/ui/sheet';
 import { useMe } from '@/features/auth/SessionContext';
+import { QuickAddBox } from '@/features/ai/QuickAddBox';
 import { addLocalDays } from '@shared/recurrence';
 import { useEvents } from './api';
 import { AgendaView } from './AgendaView';
@@ -13,6 +14,7 @@ import { CATEGORIES } from './categories';
 import { EventDetails } from './EventDetails';
 import { EventForm } from './EventForm';
 import { expandEvents, type Category, type EventInstance, type EventRow } from './expand';
+import type { EventFormValues } from './schema';
 
 const FullCalendarView = lazy(() => import('./FullCalendarView'));
 
@@ -28,7 +30,7 @@ export function defaultView(width: number, textSize: string): View {
 }
 
 type Panel =
-  | { kind: 'new'; date?: string }
+  | { kind: 'new'; date?: string; initial?: Partial<EventFormValues>; source?: 'ai_quick_add' }
   | { kind: 'details'; instance: EventInstance }
   | { kind: 'edit'; event: EventRow }
   | null;
@@ -77,7 +79,11 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
         <h1 className="text-2xl font-semibold">{t('calendar.title')}</h1>
         {addButton}
       </div>
-      {top}
+      {top ?? (
+        <QuickAddBox
+          onOpenForm={(initial) => setPanel({ kind: 'new', initial, source: 'ai_quick_add' })}
+        />
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <div role="group" aria-label={t('calendar.views.label')} className="flex gap-1">
           {(['agenda', 'week', 'month'] as const).map((v) => (
@@ -150,7 +156,8 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
         ) : panel?.kind === 'new' ? (
           <EventForm
             event={null}
-            initial={panel.date ? { date: panel.date } : undefined}
+            initial={panel.initial ?? (panel.date ? { date: panel.date } : undefined)}
+            source={panel.source}
             timeZone={me.timeZone}
             onSaved={() => setPanel(null)}
           />
