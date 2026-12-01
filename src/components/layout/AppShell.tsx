@@ -68,17 +68,17 @@ function TabLink({ item }: { item: Item }) {
       aria-label={label}
       className={({ isActive }) =>
         cn(
-          'relative flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs',
+          'relative flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs',
           isActive ? 'font-semibold text-text' : 'text-muted',
         )
       }
     >
       {({ isActive }) => (
         <>
-          <span className={cn('rounded-full px-3 py-0.5', isActive && 'bg-primary')}>
+          <span className={cn('rounded-full px-2 py-0.5', isActive && 'bg-primary')}>
             <Icon className="h-5 w-5" aria-hidden />
           </span>
-          <span>{item.label}</span>
+          <span className="max-w-full truncate">{item.label}</span>
           {item.badge ? (
             <span className="absolute right-2 top-0 min-w-[1.25rem] rounded-full bg-accent px-1 text-center text-xs font-semibold text-text">
               {item.badge > 99 ? '99+' : item.badge}
@@ -113,15 +113,17 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <Link
           to="/"
-          className="flex min-h-touch items-center gap-2 rounded-lg px-1"
+          className="flex min-h-touch min-w-0 items-center gap-2 rounded-lg px-1"
           aria-label={f?.name ?? t('nav.home')}
         >
           {f ? (
-            <FamilyAvatar name={f.name} kind={f.avatar_kind} value={f.avatar_value} size="md" />
+            <span className="shrink-0">
+              <FamilyAvatar name={f.name} kind={f.avatar_kind} value={f.avatar_value} size="md" />
+            </span>
           ) : null}
           <span className="truncate text-lg font-semibold">{f?.name ?? t('app.name')}</span>
         </Link>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <TopBarActions />
         </div>
       </header>
@@ -160,11 +162,11 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
           <TabLink key={item.to} item={item} />
         ))}
         <Menu.Root>
-          <Menu.Trigger className="flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs text-muted">
-            <span className="rounded-full px-3 py-0.5">
+          <Menu.Trigger className="flex min-h-touch min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs text-muted">
+            <span className="rounded-full px-2 py-0.5">
               <MoreHorizontal className="h-5 w-5" aria-hidden />
             </span>
-            <span>{t('nav.more')}</span>
+            <span className="max-w-full truncate">{t('nav.more')}</span>
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content

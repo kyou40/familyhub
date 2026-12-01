@@ -20,9 +20,9 @@ export function RemindersStrip() {
 
   return (
     <section aria-label={t('reminders.title')} className="flex flex-col gap-2 border-b-2 border-border p-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{t('reminders.title')}</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" aria-hidden />
             {t('reminders.add')}

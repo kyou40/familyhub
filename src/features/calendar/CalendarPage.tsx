@@ -104,7 +104,7 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
         />
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label={t('calendar.views.label')} className="flex gap-1">
+        <div role="group" aria-label={t('calendar.views.label')} className="flex flex-wrap gap-1">
           {(['agenda', 'week', 'month'] as const).map((v) => (
             <Button
               key={v}

@@ -88,7 +88,7 @@ export function QuickAddBox({ onOpenForm }: { onOpenForm: (initial: Partial<Even
     <div className="flex flex-col gap-3">
       <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-2">
         <TextField
-          className="min-w-[16rem] flex-1"
+          className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1"
           label={t('ai.quickAdd.label')}
           hint={t('ai.quickAdd.hint')}
           value={text}
