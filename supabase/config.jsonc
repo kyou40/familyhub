@@ -504,5 +504,34 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+  // signup is public (it checks the CAPTCHA and the registration/invite code itself);
+  // publishable keys are not JWTs, so the gateway JWT check must be off for it.
+  "functions": {
+    "signup": { "verify_jwt": false }
+  },
+
+  // Overrides for the hosted project (supabase config push). Everything not listed
+  // here comes from the base config above, except auth.sms.test_otp: maps merge, so
+  // scripts/hosted-config.mjs drops it from the copy that gets pushed. Twilio is
+  // switched on once real credentials exist (P4).
+  "remotes": {
+    "production": {
+      "project_id": "xrgcofkuhuzqlxvedbvw",
+      "auth": {
+        "site_url": "https://kyou40.github.io/familyhub/",
+        "additional_redirect_urls": [
+          "https://kyou40.github.io/familyhub/",
+          "https://kyou40.github.io/familyhub/verify",
+          "https://kyou40.github.io/familyhub/settings"
+        ],
+        "sms": {
+          "enabled": false,
+          "twilio": { "enabled": false }
+        }
+      },
+      "db": { "pooler": { "default_pool_size": 15, "max_client_conn": 200 } },
+      "storage": { "vector": { "enabled": false } }
+    }
   }
 }
