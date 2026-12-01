@@ -440,13 +440,89 @@
       "addedBy": "Added to calendar by {{name}}",
       "reminderBy": "Reminder added by {{name}}",
       "dismissedBy": "Dismissed by {{name}}",
-      "messageDeleted": "Message deleted",
-      "reminderSoon": "Reminders arrive in the next update. The card stays here until then."
+      "messageDeleted": "Message deleted"
     },
     "notice": {
       "title": "About AI suggestions",
       "body": "Messages in this chat are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and the time zone are sent. Any member can switch this off in Settings.",
       "ok": "Got it"
+    }
+  },
+  "reminders": {
+    "title": "Reminders",
+    "add": "Add reminder",
+    "seeAll": "See all",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "family": "Family",
+    "empty": "Nothing for today.",
+    "done": "Done",
+    "taken": "Taken",
+    "skip": "Skip",
+    "doneLate": "Done late",
+    "status": {
+      "upcoming": "Later",
+      "due": "Due now",
+      "overdue": "Overdue",
+      "done": "Done",
+      "skipped": "Skipped",
+      "missed": "Missed"
+    },
+    "forWhom": "for {{name}}",
+    "actedBy": "{{status}} by {{name}}",
+    "alreadyRecorded": "Already recorded.",
+    "categories": {
+      "medication": "Medication",
+      "appointment": "Appointment",
+      "other": "Other"
+    },
+    "visibility": {
+      "private": "Only us",
+      "everyone": "Everyone"
+    },
+    "alert": {
+      "none": "Nobody",
+      "member": "One member",
+      "everyone": "Everyone"
+    },
+    "repeat": {
+      "none": "Does not repeat",
+      "daily": "Every day",
+      "weekly": "Weekly on chosen days",
+      "monthly": "Every month",
+      "yearly": "Every year",
+      "interval": "Every few days"
+    },
+    "weekdays": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "form": {
+      "newTitle": "New reminder",
+      "editTitle": "Edit reminder",
+      "title": "Title",
+      "category": "Category",
+      "date": "Date",
+      "time": "Time",
+      "for": "For",
+      "visibility": "Who can see it",
+      "alert": "Alert if missed",
+      "alertWho": "Who to alert",
+      "choose": "Choose a member",
+      "repeat": "Repeat",
+      "days": "On these days",
+      "everyDays": "Every how many days",
+      "endDate": "End date (optional)",
+      "note": "Note (optional)",
+      "save": "Save reminder",
+      "saved": "Reminder saved.",
+      "medUnderstood": "I understand",
+      "medEveryone": "The whole family will see this medication's title and whether it was taken."
     }
   }
 }

@@ -6,13 +6,17 @@ import { useSuggestions } from '@/features/ai/api';
 import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
 import { EventForm } from '@/features/calendar/EventForm';
 import type { EventFormValues } from '@/features/calendar/schema';
+import { ReminderForm } from '@/features/reminders/ReminderForm';
+import { RemindersPanel } from '@/features/reminders/RemindersPanel';
+import { RemindersStrip } from '@/features/reminders/RemindersStrip';
+import type { ReminderFormValues } from '@/features/reminders/schema';
 import { AiNotice } from './AiNotice';
 import { HomePage } from './HomePage';
 import { PinnedBanner } from './PinnedBanner';
 import { useMessages, usePinned } from './api';
 import { usePinning } from './usePinning';
 
-/** Home: the chat, the pinned banner and AI cards. A later task adds the reminders panel. */
+/** Home: the chat, the pinned banner, AI cards and the Reminders panel (strip below 1024 px). */
 export function ChatHome() {
   const { t } = useTranslation();
   const me = useMe();
@@ -21,6 +25,7 @@ export function ChatHome() {
   const suggestions = useSuggestions();
   const { toggle, dialog } = usePinning(pinned.data ?? []);
   const [editing, setEditing] = useState<{ initial: Partial<EventFormValues>; suggestionId: string } | null>(null);
+  const [reminding, setReminding] = useState<{ initial: Partial<ReminderFormValues>; suggestionId: string } | null>(null);
 
   const byMessage = useMemo(() => {
     const map = new Map<string, SuggestionRow[]>();
@@ -56,11 +61,19 @@ export function ChatHome() {
       <HomePage
         banner={
           <div className="flex flex-col gap-2">
+            <div className="lg:hidden">
+              <RemindersStrip />
+            </div>
             <AiNotice />
             <PinnedBanner pinned={pinned.data ?? []} onJump={(id) => void jump(id)} />
           </div>
         }
         onPinToggle={(m) => void toggle(m)}
+        side={
+          <aside className="hidden w-80 shrink-0 overflow-y-auto border-l-2 border-border p-4 lg:block">
+            <RemindersPanel />
+          </aside>
+        }
         renderBelow={(m) =>
           byMessage.get(m.id)?.map((s) => (
             <SuggestionCard
@@ -68,6 +81,7 @@ export function ChatHome() {
               suggestion={s}
               messageDeleted={Boolean(m.deleted_at)}
               onEditEvent={(initial, suggestionId) => setEditing({ initial, suggestionId })}
+              onAddReminder={(initial, suggestionId) => setReminding({ initial, suggestionId })}
             />
           ))
         }
@@ -85,6 +99,20 @@ export function ChatHome() {
             suggestionId={editing.suggestionId}
             timeZone={me.timeZone}
             onSaved={() => setEditing(null)}
+          />
+        ) : null}
+      </Sheet>
+      <Sheet
+        open={reminding !== null}
+        onOpenChange={(o) => !o && setReminding(null)}
+        title={t('reminders.form.newTitle')}
+      >
+        {reminding ? (
+          <ReminderForm
+            reminder={null}
+            initial={reminding.initial}
+            suggestionId={reminding.suggestionId}
+            onSaved={() => setReminding(null)}
           />
         ) : null}
       </Sheet>

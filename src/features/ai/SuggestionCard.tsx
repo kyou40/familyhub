@@ -7,6 +7,8 @@ import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { createEvent, deleteEvent } from '@/features/calendar/api';
 import type { EventFormValues } from '@/features/calendar/schema';
+import type { ReminderFormValues } from '@/features/reminders/schema';
+import { formatInTimeZone } from 'date-fns-tz';
 import { useMembers } from '@/features/family/api';
 import { rpc } from '@/lib/rpc';
 import { toAppError } from '@/lib/errors';
@@ -49,10 +51,12 @@ export function SuggestionCard({
   suggestion: s,
   messageDeleted,
   onEditEvent,
+  onAddReminder,
 }: {
   suggestion: SuggestionRow;
   messageDeleted: boolean;
   onEditEvent: (initial: Partial<EventFormValues>, suggestionId: string) => void;
+  onAddReminder: (initial: Partial<ReminderFormValues>, suggestionId: string) => void;
 }) {
   const { t } = useTranslation();
   const me = useMe();
@@ -130,11 +134,26 @@ export function SuggestionCard({
       toast.success(t('ai.quickAdd.saved'));
     });
 
+  // FR-052: the form opens filled in; nothing is saved until the member taps Save.
   const addReminder = () =>
     run(async () => {
-      await rpc('accept_suggestion', { p_id: s.id, p_action: 'reminder' });
-      // The reminder form arrives with reminders (Task 21).
-      toast.success(t('ai.card.reminderSoon'));
+      const r = await rpc<{
+        form: { title: string; category: ReminderFormValues['category']; for_user_id: string; starts_at: string | null };
+      }>('accept_suggestion', { p_id: s.id, p_action: 'reminder' });
+      const at = r.form.starts_at ? new Date(r.form.starts_at) : null;
+      onAddReminder(
+        {
+          title: r.form.title,
+          category: r.form.category,
+          for_user_id: r.form.for_user_id,
+          ...(at
+            ? { date: formatInTimeZone(at, me.timeZone, 'yyyy-MM-dd'), time: formatInTimeZone(at, me.timeZone, 'HH:mm') }
+            : s.details.date
+              ? { date: s.details.date }
+              : {}),
+        },
+        s.id,
+      );
     });
 
   const dismiss = () =>

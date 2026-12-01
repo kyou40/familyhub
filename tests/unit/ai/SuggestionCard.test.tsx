@@ -4,6 +4,7 @@ import '@/i18n';
 import { ToastProvider } from '@/components/feedback/Toaster';
 
 const rpc = vi.fn();
+const onAddReminder = vi.fn();
 const createEvent = vi.fn();
 let hideAiCards = false;
 vi.mock('@/lib/rpc', () => ({ rpc: (...a: unknown[]) => rpc(...a) }));
@@ -37,7 +38,12 @@ function show(s: Partial<SuggestionRow>, messageDeleted = false) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastProvider>
-        <SuggestionCard suggestion={{ ...base, ...s }} messageDeleted={messageDeleted} onEditEvent={vi.fn()} />
+        <SuggestionCard
+          suggestion={{ ...base, ...s }}
+          messageDeleted={messageDeleted}
+          onEditEvent={vi.fn()}
+          onAddReminder={onAddReminder}
+        />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -45,6 +51,7 @@ function show(s: Partial<SuggestionRow>, messageDeleted = false) {
 
 beforeEach(() => {
   rpc.mockReset();
+  onAddReminder.mockReset();
   createEvent.mockReset().mockResolvedValue({ id: 'e1' });
   hideAiCards = false;
 });
@@ -77,6 +84,14 @@ describe('SuggestionCard (FR-070 to FR-072)', () => {
     show({ kind: 'reminder', title: 'Buy milk', details: { date: null, time: null, person: null } });
     expect(screen.getByText('Buy milk (time to choose)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add reminder' })).toBeInTheDocument();
+  });
+
+  it('Add reminder opens the reminder form filled in from the card (FR-052)', async () => {
+    rpc.mockResolvedValue({ form: { title: 'Buy milk', category: 'other', for_user_id: 'dad', starts_at: null, suggestion_id: 's1' } });
+    show({ kind: 'reminder', title: 'Buy milk', details: { date: null, time: null, person: null } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add reminder' }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('accept_suggestion', { p_id: 's1', p_action: 'reminder' }));
+    expect(onAddReminder).toHaveBeenCalledWith(expect.objectContaining({ title: 'Buy milk', for_user_id: 'dad' }), 's1');
   });
 
   it('dismiss calls the server', async () => {
