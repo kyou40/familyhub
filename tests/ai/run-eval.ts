@@ -1,0 +1,131 @@
+// AI evaluation (spec SC-6, AC-6.3; plan Task 19). Runs the real pipeline: the
+// production prompts, the ILMU client and the server validators, on fixed dates.
+//   ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
+// Targets: quick-add >= 18/20, snippets >= 16/20, casual false positives <= 2/20.
+import { readFileSync } from 'node:fs';
+import { callIlmuJson, ILMU_MODEL } from '../../supabase/functions/_shared/ai/ilmu.ts';
+import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '../../supabase/functions/_shared/ai/prompts.ts';
+import { validateDraftEvents, validateSuggestions } from '../../supabase/functions/_shared/ai/schemas.ts';
+import { isSkippableMessage } from '../../supabase/functions/_shared/ai/normalise.ts';
+
+type QuickCase = {
+  text: string;
+  today: string;
+  tz: string;
+  expect: { unclear: true } | { title_contains: string; date: string; all_day: boolean; time?: string };
+};
+type SnippetCase = {
+  messages: { author: string; body: string }[];
+  today: string;
+  expect: { kind: 'event' | 'reminder'; title_contains: string; date?: string | null; time?: string } | null;
+};
+
+const TZ = 'Asia/Kuala_Lumpur';
+const MEMBERS = ['Mum', 'Dad', 'Aisyah', 'Adam'];
+const memberFirstNames = Object.fromEntries(MEMBERS.map((m, i) => [m, `00000000-0000-4000-8000-00000000000${i}`]));
+const apiKey = process.env.ILMU_API_KEY;
+if (!apiKey) {
+  console.error('Set ILMU_API_KEY in the shell.');
+  process.exit(2);
+}
+
+const load = <T>(name: string): T[] => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url), 'utf8'));
+const weekday = (date: string) =>
+  ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${date}T12:00:00Z`).getUTCDay()];
+const titleMatches = (title: string, wanted: string) =>
+  wanted.split('|').some((w) => title.toLowerCase().includes(w.toLowerCase()));
+
+async function quickAdd(c: QuickCase): Promise<[boolean, string]> {
+  const reply = await callIlmuJson({
+    apiKey: apiKey!,
+    system: QUICK_ADD_SYSTEM,
+    user: { text: c.text, today: c.today, weekday: weekday(c.today), time_zone: c.tz, days: upcomingDays(c.today), members: MEMBERS },
+    timeoutMs: 20_000,
+  });
+  const r = validateDraftEvents(reply, { today: c.today, tz: c.tz, memberFirstNames, text: c.text });
+  const got = JSON.stringify(r);
+  if ('unclear' in c.expect) return ['unclear' in r, got];
+  const e = c.expect;
+  const ok =
+    'ok' in r &&
+    r.ok.some(
+      (d) =>
+        titleMatches(d.title, e.title_contains) &&
+        d.date === e.date &&
+        d.all_day === e.all_day &&
+        (e.time === undefined || d.start_time === e.time),
+    );
+  return [ok, got];
+}
+
+async function suggest(c: SnippetCase) {
+  if (c.messages.every((m) => isSkippableMessage(m.body))) return [];
+  const reply = await callIlmuJson({
+    apiKey: apiKey!,
+    system: CHAT_SUGGEST_SYSTEM,
+    user: {
+      today: c.today,
+      weekday: weekday(c.today),
+      time_zone: TZ,
+      days: upcomingDays(c.today),
+      members: MEMBERS,
+      messages: c.messages.map((m, index) => ({ index, from: m.author, text: m.body })),
+    },
+    timeoutMs: 20_000,
+  });
+  return validateSuggestions(reply, {
+    today: c.today,
+    tz: TZ,
+    memberFirstNames,
+    messageCount: c.messages.length,
+    messageTexts: c.messages.map((m) => m.body),
+  }).filter((s) => s.kind === 'reminder' || s.date !== null);
+}
+
+async function snippet(c: SnippetCase): Promise<[boolean, string]> {
+  const got = await suggest(c);
+  const e = c.expect!;
+  const ok = got.some(
+    (s) =>
+      s.kind === e.kind &&
+      titleMatches(s.title, e.title_contains) &&
+      (e.date === undefined || s.date === e.date) &&
+      (e.time === undefined || s.time === e.time),
+  );
+  return [ok, JSON.stringify(got)];
+}
+
+async function casual(c: SnippetCase): Promise<[boolean, string]> {
+  const got = await suggest(c);
+  return [got.length === 0, JSON.stringify(got)];
+}
+
+async function runSet<C>(label: string, cases: C[], run: (c: C) => Promise<[boolean, string]>, describe: (c: C) => string) {
+  let passed = 0;
+  for (const c of cases) {
+    let ok = false;
+    let got = '';
+    try {
+      [ok, got] = await run(c);
+    } catch (e) {
+      got = String(e);
+    }
+    if (ok) passed++;
+    else console.log(`  MISS ${label}: ${describe(c)}\n       got ${got.slice(0, 300)}`);
+  }
+  return passed;
+}
+
+const q = await runSet('quick-add', load<QuickCase>('quick-add'), quickAdd, (c) => c.text);
+const s = await runSet('snippet', load<SnippetCase>('chat-snippets'), snippet, (c) => c.messages.map((m) => m.body).join(' / '));
+const casualCases = load<SnippetCase>('casual');
+const cOk = await runSet('casual', casualCases, casual, (c) => c.messages.map((m) => m.body).join(' / '));
+const falsePositives = casualCases.length - cOk;
+
+console.log(`\nmodel ${ILMU_MODEL}`);
+console.log(`quick-add ${q}/20 (target 18)`);
+console.log(`snippets ${s}/20 (target 16)`);
+console.log(`casual false ${falsePositives}/20 (target at most 2)`);
+const pass = q >= 18 && s >= 16 && falsePositives <= 2;
+console.log(pass ? 'PASS' : 'FAIL');
+process.exit(pass ? 0 : 1);

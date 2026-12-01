@@ -53,12 +53,21 @@ function namedIn(text: string | undefined, name: string): boolean {
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-/** When the text names weekdays, the date must fall on one of them (models miscount days). */
-function onNamedWeekday(text: string | undefined, date: string): boolean {
-  if (text === undefined) return true;
+/**
+ * Models miscount weekdays even with a day table. When the text names weekdays, the
+ * date must fall on one of them. With exactly one named, a miscounted date moves to
+ * that weekday's next occurrence (today only when the text says today or tonight);
+ * with several, a mismatched date is dropped (null).
+ */
+function alignToWeekday(text: string | undefined, date: string, today: string): string | null {
+  if (text === undefined) return date;
   const named = WEEKDAYS.filter((d) => new RegExp(`\\b${d}\\b`, 'i').test(text));
-  if (named.length === 0) return true;
-  return named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!);
+  if (named.length === 0 || named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!)) return date;
+  if (named.length > 1) return null;
+  const start = new Date(`${today}T12:00:00Z`);
+  const ahead = (WEEKDAYS.indexOf(named[0]!) - start.getUTCDay() + 7) % 7;
+  start.setUTCDate(start.getUTCDate() + (ahead === 0 && !/\b(today|tonight)\b/i.test(text) ? 7 : ahead));
+  return start.toISOString().slice(0, 10);
 }
 
 const loose = z.object({}).passthrough();
@@ -113,8 +122,9 @@ const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
 
 function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
   const title = text(raw.title, LIMITS.eventTitle.max);
-  const date = dateInWindow(raw.date, ctx.today);
-  if (!title || !date || !onNamedWeekday(ctx.text, date)) return null;
+  const proposed = dateInWindow(raw.date, ctx.today);
+  const date = proposed && alignToWeekday(ctx.text, proposed, ctx.today);
+  if (!title || !date) return null;
   const start = time(raw.start_time);
   let end = start ? time(raw.end_time) : null;
   if (start && end && end <= start) end = null;
@@ -179,8 +189,9 @@ export function validateSuggestions(
         ? s.source
         : latest;
     const sourceText = ctx.messageTexts?.[source];
-    const date = s.date == null ? null : dateInWindow(s.date, ctx.today);
-    if (s.date != null && (date === null || !onNamedWeekday(sourceText, date))) continue;
+    const proposed = s.date == null ? null : dateInWindow(s.date, ctx.today);
+    const date = proposed && alignToWeekday(sourceText, proposed, ctx.today);
+    if (s.date != null && !date) continue;
     const person = findMember(s.person, ctx.memberFirstNames)?.[0] ?? null;
     out.push({
       kind: s.kind,

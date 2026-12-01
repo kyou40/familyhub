@@ -74,7 +74,14 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
       ok: [expect.objectContaining({ repeat: 'weekly', reminder_minutes: 60 })],
     });
   });
-  it('drops a date that is not on a weekday the sentence names', () => {
+  it('moves a miscounted date onto the one weekday the sentence names', () => {
+    // ctx.today is Friday 4 December: "on Wednesday" is 9 December, whatever the model said.
+    const raw = { status: 'ok', events: [{ title: 'Library', date: '2026-12-10' }] };
+    expect(validateDraftEvents(raw, { ...ctx, text: 'return the library books on Wednesday' })).toEqual({
+      ok: [expect.objectContaining({ date: '2026-12-09' })],
+    });
+  });
+  it('drops a date that is not on any of several weekdays the sentence names', () => {
     const raw = { status: 'ok', events: [{ title: 'Swim', date: '2026-12-08' }, { title: 'Piano', date: '2026-12-04' }] };
     const r = validateDraftEvents(raw, { ...ctx, text: 'swimming on Tuesday and piano on Thursday' });
     expect(r).toEqual({ ok: [expect.objectContaining({ title: 'Swim', date: '2026-12-08' })] });
@@ -128,7 +135,7 @@ describe('validateSuggestions (FR-069)', () => {
       { kind: 'reminder', title: 'Ok', date: null, time: null, person: null, source: 2 },
     ]);
   });
-  it('keeps a person only when the source message names them, and a date only on a named weekday', () => {
+  it('keeps a person only when the source message names them, and puts the date on the named weekday', () => {
     const raw = {
       suggestions: [
         { kind: 'event', title: 'Dinner', date: '2026-12-07', person: 'Mum', source: 1 },
@@ -136,7 +143,8 @@ describe('validateSuggestions (FR-069)', () => {
       ],
     };
     const r = validateSuggestions(raw, { ...ctx, messageCount: 2, messageTexts: ['hi', 'There will be a dinner this Sunday'] });
-    expect(r).toEqual([{ kind: 'event', title: 'Dinner', date: '2026-12-06', time: null, person: null, source: 1 }]);
+    const dinner = { kind: 'event', title: 'Dinner', date: '2026-12-06', time: null, person: null, source: 1 };
+    expect(r).toEqual([dinner, dinner]);
   });
   it('returns nothing for a malformed reply', () => {
     expect(validateSuggestions(null, { ...ctx, messageCount: 1 })).toEqual([]);

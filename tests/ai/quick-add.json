@@ -1,0 +1,215 @@
+[
+  {
+    "text": "dinner next Saturday at 7 PM",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "dinner",
+      "date": "2026-12-05",
+      "all_day": false,
+      "time": "19:00"
+    }
+  },
+  {
+    "text": "Dentist for Dad on Thursday at 9:30am",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "dentist",
+      "date": "2026-12-03",
+      "all_day": false,
+      "time": "09:30"
+    }
+  },
+  {
+    "text": "Aisyah's piano lesson tomorrow 4pm",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "piano",
+      "date": "2026-12-02",
+      "all_day": false,
+      "time": "16:00"
+    }
+  },
+  {
+    "text": "Grandma's birthday on 18 December",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "birthday",
+      "date": "2026-12-18",
+      "all_day": true
+    }
+  },
+  {
+    "text": "Parent-teacher meeting Friday 2:15 PM",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "meeting",
+      "date": "2026-12-04",
+      "all_day": false,
+      "time": "14:15"
+    }
+  },
+  {
+    "text": "Family picnic at Taman Tasik this Sunday",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "picnic",
+      "date": "2026-12-06",
+      "all_day": true
+    }
+  },
+  {
+    "text": "Swimming class every Tuesday at 5pm",
+    "today": "2026-12-02",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "swim",
+      "date": "2026-12-08",
+      "all_day": false,
+      "time": "17:00"
+    }
+  },
+  {
+    "text": "Flight to Penang on 23 December at 8:45am",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "flight",
+      "date": "2026-12-23",
+      "all_day": false,
+      "time": "08:45"
+    }
+  },
+  {
+    "text": "Car service on Monday at 10am",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "service",
+      "date": "2026-12-07",
+      "all_day": false,
+      "time": "10:00"
+    }
+  },
+  {
+    "text": "Adam's football match Saturday 3pm",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "football",
+      "date": "2026-12-05",
+      "all_day": false,
+      "time": "15:00"
+    }
+  },
+  {
+    "text": "Christmas lunch at Auntie Mei's on 25 December at 1 PM",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "lunch",
+      "date": "2026-12-25",
+      "all_day": false,
+      "time": "13:00"
+    }
+  },
+  {
+    "text": "Pay the electricity bill on 15 December",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "bill",
+      "date": "2026-12-15",
+      "all_day": true
+    }
+  },
+  {
+    "text": "Doctor appointment for Mum on Friday at 3",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "doctor|appointment",
+      "date": "2026-12-04",
+      "all_day": false,
+      "time": "15:00"
+    }
+  },
+  {
+    "text": "Movie night tonight at 8",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "movie",
+      "date": "2026-12-01",
+      "all_day": false,
+      "time": "20:00"
+    }
+  },
+  {
+    "text": "School concert on Wednesday 9 December at 6:30pm",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "concert",
+      "date": "2026-12-09",
+      "all_day": false,
+      "time": "18:30"
+    }
+  },
+  {
+    "text": "New Year's Eve party on 31 December at 9 PM",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "party",
+      "date": "2026-12-31",
+      "all_day": false,
+      "time": "21:00"
+    }
+  },
+  {
+    "text": "Open house at Uncle Lim's on 2 January",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "open house",
+      "date": "2027-01-02",
+      "all_day": true
+    }
+  },
+  {
+    "text": "dinner sometime",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "unclear": true
+    }
+  },
+  {
+    "text": "Book club on 10 Dec at 19:30",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "book",
+      "date": "2026-12-10",
+      "all_day": false,
+      "time": "19:30"
+    }
+  },
+  {
+    "text": "vet appointment for the cat tomorrow at noon",
+    "today": "2026-12-01",
+    "tz": "Asia/Kuala_Lumpur",
+    "expect": {
+      "title_contains": "vet",
+      "date": "2026-12-02",
+      "all_day": false,
+      "time": "12:00"
+    }
+  }
+]
