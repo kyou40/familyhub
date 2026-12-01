@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { LocationPage } from '@/features/location/LocationPage';
 import { WhoCanSeePage } from '@/features/settings/WhoCanSeePage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { DevicesSection } from '@/features/notifications/DevicesSection';
@@ -41,7 +42,7 @@ export function AppRoutes() {
         <Route index element={<ChatHome />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
+        <Route path="/location" element={<LocationPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings/who-can-see" element={<WhoCanSeePage />} />

@@ -208,5 +208,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json(200, { occurrences, missed: missed.length, eventReminders: eventNotes.length, pushes });
+  // 5. Expired location shares go, with their viewer lists (FR-083).
+  const { data: expired } = await db
+    .from('location_shares')
+    .delete()
+    .lte('expires_at', now.toISOString())
+    .select('user_id');
+  const expiredOwners = ((expired ?? []) as { user_id: string }[]).map((e) => e.user_id);
+  if (expiredOwners.length) await db.from('location_viewers').delete().in('owner_id', expiredOwners);
+
+  return json(200, { occurrences, missed: missed.length, eventReminders: eventNotes.length, pushes, expiredShares: expiredOwners.length });
 });

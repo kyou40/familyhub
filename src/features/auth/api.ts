@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
-import { invokeFunction } from '@/lib/rpc';
+import { invokeFunction, rpc } from '@/lib/rpc';
 import type { SignupInput } from './schema';
 
 export function appBaseUrl(): string {
@@ -46,7 +46,13 @@ export async function setNewPassword(password: string): Promise<void> {
   await supabase.auth.signOut({ scope: 'others' });
 }
 
+/** FR-083: logging out stops location sharing first, so the position is deleted. */
 export async function signOut(): Promise<void> {
+  try {
+    await rpc<void>('stop_location_share');
+  } catch {
+    // No family or no share: nothing to stop.
+  }
   await supabase.auth.signOut();
 }
 

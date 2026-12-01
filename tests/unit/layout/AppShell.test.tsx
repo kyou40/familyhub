@@ -12,6 +12,8 @@ vi.mock('@/features/auth/SessionContext', () => ({
   useMe: () => ({ id: 'u1', displayName: 'Mum', avatarColor: 'rose', isDemo: false }),
 }));
 vi.mock('@/features/chat/useUnread', () => ({ useUnreadCount: () => 3 }));
+// The sharing banner has its own data; this test is about navigation.
+vi.mock('@/features/location/SharingBanner', () => ({ SharingBanner: () => null }));
 
 import { AppShell } from '@/components/layout/AppShell';
 

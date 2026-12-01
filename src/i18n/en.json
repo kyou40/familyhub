@@ -602,5 +602,37 @@
     "viewer": "{{name}} can see your location.",
     "revoke": "Revoke",
     "family": "Members of your family see your name, avatar and chat messages. Manage the family in"
+  },
+  "location": {
+    "explainTitle": "Share where you are, only when you choose",
+    "explain1": "You pick who can see you and for how long. Sharing stops on its own when the time is up.",
+    "explain2": "FamilyHub keeps only your latest position, never a history, and updates it at most once a minute while the app is open.",
+    "explain3": "Your browser asks for permission only after you tap Start sharing. You can stop at any time.",
+    "startSharing": "Start sharing",
+    "start": "Share my location",
+    "viewers": "Who can see me",
+    "noOthers": "There is no one else in your family yet.",
+    "chooseViewer": "Choose at least one person.",
+    "duration": "For how long",
+    "durations": {
+      "1h": "1 hour",
+      "4h": "4 hours",
+      "midnight": "Until midnight",
+      "until_stopped": "Until I stop"
+    },
+    "denied": "Location is blocked for FamilyHub. Allow location for this site in your browser settings, then try again.",
+    "unavailable": "Your location is not available right now. Check that location services are on, then try again.",
+    "youShare": "You are sharing your location",
+    "until": "Until {{when}}.",
+    "untilStopped": "Until you stop.",
+    "with": "Visible to {{names}}.",
+    "editViewers": "Change who can see",
+    "lastViewer": "Removing everyone stops sharing.",
+    "stop": "Stop sharing",
+    "banner_one": "Sharing your location with {{count}} person",
+    "banner_other": "Sharing your location with {{count}} people",
+    "shared": "Shared with you",
+    "nobody": "No one is sharing their location with you.",
+    "accuracy": "accurate to about {{metres}} m"
   }
 }
