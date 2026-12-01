@@ -37,3 +37,18 @@ test('TS-20: extra large text at 320 px has no horizontal scrolling', async ({ p
     expect(overflow, `${path} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
   }
 });
+
+test('keyboard: a sheet opens with Enter, closes with Esc and returns focus to its button', async ({ page }) => {
+  await signUpAndVerify(page, { name: 'Mum Tay', email: uniqueEmail('mum') });
+  await createFamily(page, `E2E keys ${Date.now()}`);
+  await page.goto('dashboard');
+  const add = page.getByRole('button', { name: 'Add reminder' }).first();
+  await add.focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByLabel('Title')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(add).toBeFocused();
+});

@@ -4,7 +4,6 @@ import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 
 declare global {
   // Replaced at build time by vite-plugin-pwa (injectManifest).
-  // eslint-disable-next-line no-var
   var __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
 }
 

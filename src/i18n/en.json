@@ -28,7 +28,9 @@
       "forgot": "Forgot password?",
       "noAccount": "New to FamilyHub?",
       "signup": "Sign up",
-      "captchaNeeded": "Please complete the check above first."
+      "captchaNeeded": "Please complete the check above first.",
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password."
     },
     "signup": {
       "title": "Create your account",

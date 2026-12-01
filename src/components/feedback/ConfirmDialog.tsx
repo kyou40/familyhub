@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useReturnFocus } from '@/components/ui/useReturnFocus';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
@@ -26,12 +27,14 @@ export function ConfirmDialog({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const returnFocus = useReturnFocus(open);
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
+          onCloseAutoFocus={returnFocus}
           className="fixed left-1/2 top-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg bg-surface p-6 shadow-lg"
           onOpenAutoFocus={(e) => {
             e.preventDefault();

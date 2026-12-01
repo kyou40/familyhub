@@ -4,9 +4,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { useMe } from '@/features/auth/SessionContext';
 import { useSuggestions } from '@/features/ai/api';
 import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
-import { EventForm } from '@/features/calendar/EventForm';
 import type { EventFormValues } from '@/features/calendar/schema';
-import { ReminderForm } from '@/features/reminders/ReminderForm';
+import { LazyEventForm, LazyReminderForm } from '@/components/forms/LazyForms';
 import { RemindersPanel } from '@/features/reminders/RemindersPanel';
 import { RemindersStrip } from '@/features/reminders/RemindersStrip';
 import type { ReminderFormValues } from '@/features/reminders/schema';
@@ -93,7 +92,7 @@ export function ChatHome() {
         title={t('calendar.form.newTitle')}
       >
         {editing ? (
-          <EventForm
+          <LazyEventForm
             event={null}
             initial={editing.initial}
             suggestionId={editing.suggestionId}
@@ -108,7 +107,7 @@ export function ChatHome() {
         title={t('reminders.form.newTitle')}
       >
         {reminding ? (
-          <ReminderForm
+          <LazyReminderForm
             reminder={null}
             initial={reminding.initial}
             suggestionId={reminding.suggestionId}

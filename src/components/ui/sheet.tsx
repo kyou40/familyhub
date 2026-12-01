@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useReturnFocus } from '@/components/ui/useReturnFocus';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,11 +20,13 @@ export function Sheet({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const returnFocus = useReturnFocus(open);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
+          onCloseAutoFocus={returnFocus}
           aria-describedby={undefined}
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-surface sm:inset-auto sm:left-1/2 sm:top-1/2 sm:max-h-[90vh] sm:w-[36rem] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:shadow-lg lg:inset-y-0 lg:left-auto lg:right-0 lg:top-0 lg:max-h-none lg:w-[32rem] lg:translate-x-0 lg:translate-y-0 lg:rounded-none"
         >

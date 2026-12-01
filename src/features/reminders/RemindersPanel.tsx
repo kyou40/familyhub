@@ -11,7 +11,7 @@ import { useMembers } from '@/features/family/api';
 import { toAppError } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
 import { actOnOccurrence, useReminderLogs, useReminders } from './api';
-import { ReminderForm } from './ReminderForm';
+import { LazyReminderForm } from '@/components/forms/LazyForms';
 import { buildPanel, type ReminderItem } from './selectors';
 
 /** Panel data, refreshed every minute so Due becomes Overdue without a reload. */
@@ -182,7 +182,7 @@ export function RemindersPanel() {
       {panel.upcoming.length > 0 ? section('upcoming', panel.upcoming) : null}
       {panel.family.length > 0 ? section('family', panel.family) : null}
       <Sheet open={adding} onOpenChange={setAdding} title={t('reminders.form.newTitle')}>
-        {adding ? <ReminderForm reminder={null} onSaved={() => setAdding(false)} /> : null}
+        {adding ? <LazyReminderForm reminder={null} onSaved={() => setAdding(false)} /> : null}
       </Sheet>
     </div>
   );

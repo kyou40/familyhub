@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { useMe } from '@/features/auth/SessionContext';
-import { ReminderForm } from './ReminderForm';
+import { LazyReminderForm } from '@/components/forms/LazyForms';
 import { ReminderRowView, useFirstNames, usePanelData, useTick } from './RemindersPanel';
 
 /** Phone and tablet: the next three reminders at the top of the chat (FR-051). */
@@ -42,7 +42,7 @@ export function RemindersStrip() {
         </ul>
       )}
       <Sheet open={adding} onOpenChange={setAdding} title={t('reminders.form.newTitle')}>
-        {adding ? <ReminderForm reminder={null} onSaved={() => setAdding(false)} /> : null}
+        {adding ? <LazyReminderForm reminder={null} onSaved={() => setAdding(false)} /> : null}
       </Sheet>
     </section>
   );
