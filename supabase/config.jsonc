@@ -513,8 +513,8 @@
 
   // Overrides for the hosted project (supabase config push). Everything not listed
   // here comes from the base config above, except auth.sms.test_otp: maps merge, so
-  // scripts/hosted-config.mjs drops it from the copy that gets pushed. Twilio is
-  // switched on once real credentials exist (P4).
+  // scripts/hosted-config.mjs drops it from the copy that gets pushed. Credentials come
+  // from env(...) at push time, loaded from the git-ignored supabase/.env.hosted-auth.
   "remotes": {
     "production": {
       "project_id": "xrgcofkuhuzqlxvedbvw",
@@ -525,9 +525,32 @@
           "https://kyou40.github.io/familyhub/verify",
           "https://kyou40.github.io/familyhub/settings"
         ],
+        // The base 2/hour is the local default; with custom SMTP the hosted default is 30.
+        "rate_limit": { "email_sent": 30 },
+        "captcha": {
+          "enabled": true,
+          "provider": "turnstile",
+          "secret": "env(TURNSTILE_SECRET_KEY)"
+        },
+        "email": {
+          "smtp": {
+            "enabled": true,
+            "host": "env(SMTP_HOST)",
+            "port": "env(SMTP_PORT)",
+            "user": "env(SMTP_USER)",
+            "pass": "env(SMTP_PASS)",
+            "admin_email": "env(SMTP_SENDER_EMAIL)",
+            "sender_name": "env(SMTP_SENDER_NAME)"
+          }
+        },
         "sms": {
-          "enabled": false,
-          "twilio": { "enabled": false }
+          "enabled": true,
+          "twilio": {
+            "enabled": true,
+            "account_sid": "env(TWILIO_ACCOUNT_SID)",
+            "message_service_sid": "env(TWILIO_MESSAGE_SERVICE_SID)",
+            "auth_token": "env(TWILIO_AUTH_TOKEN)"
+          }
         }
       },
       "db": { "pooler": { "default_pool_size": 15, "max_client_conn": 200 } },

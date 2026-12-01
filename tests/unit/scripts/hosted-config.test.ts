@@ -17,6 +17,22 @@ describe('hosted-config', () => {
     expect(config.auth.sms.test_otp).toBeDefined();
     expect(hosted.auth.enable_signup).toBe(false);
     expect(hosted.remotes.production.auth.site_url).toBe('https://kyou40.github.io/familyhub/');
-    expect(hosted.remotes.production.auth.sms.twilio.enabled).toBe(false);
+    const auth = hosted.remotes.production.auth;
+    expect(auth.captcha).toMatchObject({ enabled: true, provider: 'turnstile' });
+    expect(auth.sms.twilio.enabled).toBe(true);
+    expect(auth.email.smtp.enabled).toBe(true);
+  });
+
+  it('keeps every production credential as an env() reference, never a literal', () => {
+    const { auth } = parseJsonc(readFileSync('supabase/config.jsonc', 'utf8')).remotes.production;
+    const secrets = [
+      auth.captcha.secret,
+      auth.email.smtp.user,
+      auth.email.smtp.pass,
+      auth.sms.twilio.account_sid,
+      auth.sms.twilio.message_service_sid,
+      auth.sms.twilio.auth_token,
+    ];
+    for (const value of secrets) expect(value).toMatch(/^env\([A-Z_]+\)$/);
   });
 });
