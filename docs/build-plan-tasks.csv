@@ -1,50 +1,50 @@
 Deadline,"8 Dec 2026, 12:00 (Malaysia time)"
-Tasks done,2 of 43
-Progress,5%
-Hours left,67.05 h
-Next task,Get the ILMU API key from the organiser (replaces the Anthropic Console account) and set its spending limit
+Tasks done,31 of 43
+Progress,72%
+Hours left,159.60 h
+Next task,"Finish Task 31 (owner edits, final review), then the owner checks in docs/acceptance-run.md"
 Plan,docs/superpowers/plans/2026-12-01-familyhub-v0.md
 
 "Build tasks, 30 Nov to 8 Dec"
 Date,Task,Status,Priority,Est. hours,Done when,Phase,Spec ref,Plan task
 Mon 30 Nov,"Create accounts and keys: Supabase, SMS provider (e.g. Twilio trial), Resend",Done,Must,1,Every key saved in a password manager; spending limit set on the SMS account; no key in any project folder,0. Prep (no commits),"H.3, K","P1, P3"
-Tue 1 Dec,Get the ILMU API key from the organiser (replaces the Anthropic Console account) and set its spending limit,To do,Must,0.1,Key saved in the password manager; needed by Day 4,0. Prep (no commits),"H.3, K",P2
+Tue 1 Dec,Get the ILMU API key from the organiser (replaces the Anthropic Console account) and set its spending limit,In progress,Must,0.1,Key saved in the password manager; needed by Day 4,0. Prep (no commits),"H.3, K",P2
 Mon 30 Nov,"Install the toolchain: Node LTS, Git, Supabase CLI, Docker",Done,Must,1,supabase start runs a local database,0. Prep (no commits),H,-
 Tue 1 Dec,Agree the test days with your real-family tester,To do,Must,0.25,Tester knows they will use it from 5 to 7 Dec and will give a screenshot or quote,0. Prep (no commits),SC-7,P6
-Tue 1 Dec,"Decide email sending: verified Resend domain, or Gmail app password fallback; create a Turnstile site",To do,Must,0.25,SMTP credentials and Turnstile keys saved in the password manager,0. Prep (no commits),"H.3, L.2","P4, P5"
-Tue 1 Dec,"Repo, scaffold (Vite, React 18, TS, Tailwind, shadcn), lint, tests, CI, GitHub Pages deploy",To do,Must,2.5,First commit dated 1 Dec; .env ignored; a push updates the live link; deep links work via 404.html,1. Setup,"B.5, H.3, K",1
-Tue 1 Dec,"Supabase local stack, hosted project link, shared limits and HTTP helpers",To do,Must,0.75,supabase start works; CLI linked to the hosted project,1. Setup,H,2
-Tue 1 Dec,"Identity migration: profiles, families, members, invites, audit, helpers, row-level security, test helpers",To do,Must,2,pgTAP: a user reads only their own profile; no family rows without membership,2. Backend,"G, K",3
-Tue 1 Dec,"Family functions: create, invite, preview, accept, leave",To do,Must,1.5,"pgTAP: expired, revoked and used codes rejected; one family per user; last member deletes family",2. Backend,"D.2, FR-011 to FR-019",4
-Tue 1 Dec,"Auth spike, then registration-gated sign-up, email and SMS verification, login, reset",To do,Must,3,Wrong code refused before any email or SMS; both email and phone verified; routing per FR-010,2. Backend,"D.1, FR-001 to FR-010",5
-Tue 1 Dec,"Onboarding: create family, invites, join",To do,Must,1.5,Exit check: a second account joins the family on the live link,3. Frontend,D.2,6
-Wed 2 Dec,"App shell, design tokens, large text, toasts, banners, status chips",To do,Must,2.5,Every route reachable on phone and desktop widths; text on blue passes contrast,3. Frontend,"E, F",7
-Wed 2 Dec,"Live signals hook (family and user broadcast channels, 30 s polling fallback)",To do,Must,0.75,A signal refetches only the mapped queries,3. Frontend,"H.5, NFR-13",8
-Wed 2 Dec,"Chat migration: messages, reads, pins, system lines, rate limit",To do,Must,1.5,pgTAP: non-member reads no chat (TS-03); 31st message in a minute refused,4. Features,"G, D.3",9
-Wed 2 Dec,"Chat UI: send, live updates, load 30 older, delete own, unread badge",To do,Must,2.5,A message appears on a second device within 2 seconds; failed send keeps the text,4. Features,"FR-020 to FR-026, FR-032",10
-Wed 2 Dec,Pinned messages banner; fourth pin asks which to unpin,To do,Cut line,1,Exit check: a pinned message shows on both devices,4. Features,FR-027 to FR-030,11
-Thu 3 Dec,Shared repeat-rule module with unit tests,To do,Must,1.5,All recurrence tests pass; 80% coverage,4. Features,"FR-038, FR-056",12
-Thu 3 Dec,"Events migration: events, participants, create and update functions",To do,Must,1,pgTAP: non-creator cannot edit (AC-5.4); stale edit returns conflict,4. Features,"G, D.5",13
-Thu 3 Dec,Calendar: agenda view and event form; month and week views,To do,Must,3,Exit check: an event created on one device appears live in all three views on another,4. Features,"D.5, FR-053 to FR-060",14
-Thu 3 Dec,"Profile and Settings, including Account (password, contact, delete)",To do,Must,3,Each setting saves and reaches other devices; account deletion leaves chat as Former member,4. Features,"D.9, FR-098 to FR-105, FR-008, FR-009",15
+Tue 1 Dec,"Decide email sending: verified Resend domain, or Gmail app password fallback; create a Turnstile site",Done,Must,0.25,SMTP credentials and Turnstile keys saved in the password manager,0. Prep (no commits),"H.3, L.2","P4, P5"
+Tue 1 Dec,"Repo, scaffold (Vite, React 18, TS, Tailwind, shadcn), lint, tests, CI, GitHub Pages deploy",Done,Must,2.5,First commit dated 1 Dec; .env ignored; a push updates the live link; deep links work via 404.html,1. Setup,"B.5, H.3, K",1
+Tue 1 Dec,"Supabase local stack, hosted project link, shared limits and HTTP helpers",Done,Must,0.75,supabase start works; CLI linked to the hosted project,1. Setup,H,2
+Tue 1 Dec,"Identity migration: profiles, families, members, invites, audit, helpers, row-level security, test helpers",Done,Must,2,pgTAP: a user reads only their own profile; no family rows without membership,2. Backend,"G, K",3
+Tue 1 Dec,"Family functions: create, invite, preview, accept, leave",Done,Must,1.5,"pgTAP: expired, revoked and used codes rejected; one family per user; last member deletes family",2. Backend,"D.2, FR-011 to FR-019",4
+Tue 1 Dec,"Auth spike, then registration-gated sign-up, email and SMS verification, login, reset",Done,Must,3,Wrong code refused before any email or SMS; both email and phone verified; routing per FR-010,2. Backend,"D.1, FR-001 to FR-010",5
+Tue 1 Dec,"Onboarding: create family, invites, join",Done,Must,1.5,Exit check: a second account joins the family on the live link,3. Frontend,D.2,6
+Wed 2 Dec,"App shell, design tokens, large text, toasts, banners, status chips",Done,Must,2.5,Every route reachable on phone and desktop widths; text on blue passes contrast,3. Frontend,"E, F",7
+Wed 2 Dec,"Live signals hook (family and user broadcast channels, 30 s polling fallback)",Done,Must,0.75,A signal refetches only the mapped queries,3. Frontend,"H.5, NFR-13",8
+Wed 2 Dec,"Chat migration: messages, reads, pins, system lines, rate limit",Done,Must,1.5,pgTAP: non-member reads no chat (TS-03); 31st message in a minute refused,4. Features,"G, D.3",9
+Wed 2 Dec,"Chat UI: send, live updates, load 30 older, delete own, unread badge",Done,Must,2.5,A message appears on a second device within 2 seconds; failed send keeps the text,4. Features,"FR-020 to FR-026, FR-032",10
+Wed 2 Dec,Pinned messages banner; fourth pin asks which to unpin,Done,Cut line,1,Exit check: a pinned message shows on both devices,4. Features,FR-027 to FR-030,11
+Thu 3 Dec,Shared repeat-rule module with unit tests,Done,Must,1.5,All recurrence tests pass; 80% coverage,4. Features,"FR-038, FR-056",12
+Thu 3 Dec,"Events migration: events, participants, create and update functions",Done,Must,1,pgTAP: non-creator cannot edit (AC-5.4); stale edit returns conflict,4. Features,"G, D.5",13
+Thu 3 Dec,Calendar: agenda view and event form; month and week views,Done,Must,3,Exit check: an event created on one device appears live in all three views on another,4. Features,"D.5, FR-053 to FR-060",14
+Thu 3 Dec,"Profile and Settings, including Account (password, contact, delete)",Done,Must,3,Each setting saves and reaches other devices; account deletion leaves chat as Former member,4. Features,"D.9, FR-098 to FR-105, FR-008, FR-009",15
 Thu 3 Dec,Recruit the real-family tester and share the live link,To do,Must,0.25,Tester has the registration code or an invite,6. Testing,SC-7,P6
-Fri 4 Dec,"AI foundations: ILMU client, prompts, reply validation, suggestion tables, accept and dismiss; store AI and cron secrets",To do,Must,3,Key not in the repo or browser bundle; two Adds on one card create one item,5. Integration,"D.6, K",16
-Fri 4 Dec,"Quick-add function and preview card (Add, Edit, Cancel); add-without-asking with Undo",To do,Must,2.5,Correct preview within 5 seconds; AI down opens the form pre-filled,5. Integration,"FR-061 to FR-064, DEC-06",17
-Fri 4 Dec,Chat-suggestion function and cards; family switch and AI notice,To do,Must,3,Cards within 10 seconds; nothing created until a tap; switch off stops AI calls,5. Integration,"D.6, FR-065 to FR-077",18
-Fri 4 Dec,Write and run the three AI test sets; record results,To do,Must,1.5,"Exit check: 18/20 quick-add, 16/20 snippets, at most 2/20 false cards",6. Testing,"SC-6, NFR-06",19
-Sat 5 Dec,"Reminders migration: visibility, lock, occurrence actions, clear done, time zone move",To do,Must,2,pgTAP: Only us unreadable by others (TS-08); lock holds (TS-09),4. Features,FR-034 to FR-046,20
-Sat 5 Dec,"Reminder form, Home panel and phone strip; medication notices; AI reminder cards",To do,Must,3,A tick shows for everyone who can see it within 2 seconds,4. Features,FR-034 to FR-052,21
-Sat 5 Dec,"Notifications schema and Scheduler: occurrences, missed, event reminders, push sender, pg_cron",To do,Must,3,A reminder 1 minute ahead gives one notification even when run twice (TS-06),5. Integration,"FR-039 to FR-042, L",22
-Sat 5 Dec,"Web Push client, service worker actions, notification centre and bell, iPhone guide",To do,Must,2.5,Exit check: a reminder and an event reminder reach a real phone within 60 seconds,5. Integration,D.8,23
+Fri 4 Dec,"AI foundations: ILMU client, prompts, reply validation, suggestion tables, accept and dismiss; store AI and cron secrets",Done,Must,3,Key not in the repo or browser bundle; two Adds on one card create one item,5. Integration,"D.6, K",16
+Fri 4 Dec,"Quick-add function and preview card (Add, Edit, Cancel); add-without-asking with Undo",Done,Must,2.5,Correct preview within 5 seconds; AI down opens the form pre-filled,5. Integration,"FR-061 to FR-064, DEC-06",17
+Fri 4 Dec,Chat-suggestion function and cards; family switch and AI notice,Done,Must,3,Cards within 10 seconds; nothing created until a tap; switch off stops AI calls,5. Integration,"D.6, FR-065 to FR-077",18
+Fri 4 Dec,Write and run the three AI test sets; record results,Done,Must,1.5,"Exit check: 18/20 quick-add, 16/20 snippets, at most 2/20 false cards",6. Testing,"SC-6, NFR-06",19
+Sat 5 Dec,"Reminders migration: visibility, lock, occurrence actions, clear done, time zone move",Done,Must,2,pgTAP: Only us unreadable by others (TS-08); lock holds (TS-09),4. Features,FR-034 to FR-046,20
+Sat 5 Dec,"Reminder form, Home panel and phone strip; medication notices; AI reminder cards",Done,Must,3,A tick shows for everyone who can see it within 2 seconds,4. Features,FR-034 to FR-052,21
+Sat 5 Dec,"Notifications schema and Scheduler: occurrences, missed, event reminders, push sender, pg_cron",Done,Must,3,A reminder 1 minute ahead gives one notification even when run twice (TS-06),5. Integration,"FR-039 to FR-042, L",22
+Sat 5 Dec,"Web Push client, service worker actions, notification centre and bell, iPhone guide",In progress,Must,2.5,Exit check: a reminder and an event reminder reach a real phone within 60 seconds,5. Integration,D.8,23
 Sat 5 Dec,Tester joins the family on the live link and starts using it,To do,Must,0.25,Tester's first day of use recorded,6. Testing,SC-7,P6
-Sun 6 Dec,"Dashboard: Today and Next 7 days, reminder tabs, Done section and Clear done",To do,Must,2.5,Events and reminders in time order; Clear done after a confirmation (TS-10),4. Features,"DEC-14, FR-048, FR-050",24
-Sun 6 Dec,Who can see my data screen,To do,Must,0.75,Switch to Only us and Revoke take effect within 5 seconds,4. Features,FR-101,25
-Sun 6 Dec,"Location sharing: opt-in, duration, viewers, banner, map pins that grey after 15 minutes",To do,Cut line,3,Exit check: location shows only for chosen viewers; Stop deletes it (TS-17),4. Features,"D.7, FR-078 to FR-088",26
-Sun 6 Dec,Row-level security matrix and end-to-end core journeys,To do,Should,2,pgTAP and Playwright pass locally and in GitHub Actions,6. Testing,"M, NFR-09",27
-Sun 6 Dec,Fix bugs reported by the tester,To do,Must,1.5,No open blocker or high bug in a main flow,6. Testing,M.3,28
-Mon 7 Dec,"Retention clean-up, demo family seed, nightly reset and Demo login",To do,Must,1.5,Two browsers log in as different demo members without sign-up (TS-23),7. Deployment,"G.5, B.5",29
-Mon 7 Dec,"Accessibility pass, Content Security Policy, PWA icons and install check",To do,Should,1.5,Lighthouse accessibility 90 or more; no critical axe issues; initial JS 250 KB or less,6. Testing,"J, K.4",30
-Mon 7 Dec,"Production settings, README, secret scan, backup and acceptance run",To do,Must,2.5,Every Must item passes; no key in history; README runs in 10 steps or fewer,7. Deployment,"M.3, NFR-17, NFR-20",31
+Sun 6 Dec,"Dashboard: Today and Next 7 days, reminder tabs, Done section and Clear done",Done,Must,2.5,Events and reminders in time order; Clear done after a confirmation (TS-10),4. Features,"DEC-14, FR-048, FR-050",24
+Sun 6 Dec,Who can see my data screen,Done,Must,0.75,Switch to Only us and Revoke take effect within 5 seconds,4. Features,FR-101,25
+Sun 6 Dec,"Location sharing: opt-in, duration, viewers, banner, map pins that grey after 15 minutes",Done,Cut line,3,Exit check: location shows only for chosen viewers; Stop deletes it (TS-17),4. Features,"D.7, FR-078 to FR-088",26
+Sun 6 Dec,Row-level security matrix and end-to-end core journeys,Done,Should,2,pgTAP and Playwright pass locally and in GitHub Actions,6. Testing,"M, NFR-09",27
+Sun 6 Dec,Fix bugs reported by the tester,Done,Must,1.5,No open blocker or high bug in a main flow,6. Testing,M.3,28
+Mon 7 Dec,"Retention clean-up, demo family seed, nightly reset and Demo login",In progress,Must,1.5,Two browsers log in as different demo members without sign-up (TS-23),7. Deployment,"G.5, B.5",29
+Mon 7 Dec,"Accessibility pass, Content Security Policy, PWA icons and install check",Done,Should,1.5,Lighthouse accessibility 90 or more; no critical axe issues; initial JS 250 KB or less,6. Testing,"J, K.4",30
+Mon 7 Dec,"Production settings, README, secret scan, backup and acceptance run",In progress,Must,2.5,Every Must item passes; no key in history; README runs in 10 steps or fewer,7. Deployment,"M.3, NFR-17, NFR-20",31
 Mon 7 Dec,"Collect proof from the tester: screenshot, quote or photo",To do,Must,0.25,Proof saved (outside the repo if it holds personal data),8. Submission,SC-7,31
 Mon 7 Dec,Last commit and push before midnight,To do,Must,0.1,Last commit dated 7 Dec,7. Deployment,B.5,31
 Tue 8 Dec,Record the 2-minute demo video of the live link,To do,Must,1.5,"Under 2 minutes: sign-up gate, demo login, chat AI card, quick-add, reminder, Dashboard",8. Submission,B.5,32

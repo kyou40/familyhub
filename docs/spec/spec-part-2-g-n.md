@@ -245,8 +245,8 @@ flowchart LR
 | --- | --- | --- |
 | VITE\_SUPABASE\_URL (browser); SUPABASE\_URL (functions, injected by the platform) | Browser and functions | No |
 | VITE\_SUPABASE\_ANON\_KEY | Browser | No (public; protected by row-level security) |
-| VITE\_VAPID\_PUBLIC\_KEY (browser); VAPID\_PUBLIC\_KEY (functions) | Browser and functions | No |
-| VAPID\_PRIVATE\_KEY | Edge Functions | Yes |
+| VITE\_VAPID\_PUBLIC\_KEY | Browser (push subscription) | No |
+| VAPID\_KEYS\_JSON (the VAPID key pair as JWK, the push library's format) | Edge Functions (send-reminders) | Yes |
 | SMTP credentials (Resend, or the Gmail fallback) | Supabase Auth settings | Yes |
 | REGISTRATION\_CODE | Edge Functions (signup) | Yes |
 | VITE\_DEMO\_MODE | Browser build (v0 only: shows the Demo login) | No |
@@ -255,10 +255,12 @@ flowchart LR
 | Turnstile secret key | Supabase Auth CAPTCHA settings | Yes |
 | SMS provider credentials (v1 only, DEC-20) | Supabase Auth phone settings | Yes |
 | APP\_URL | Edge Functions (links in notifications) | No |
-| VAPID\_SUBJECT | Edge Functions (mailto: contact for push services) | No |
+| VAPID\_SUBJECT | Edge Functions (contact for push services: the app's https URL, so no personal email is sent) | No |
 | ILMU\_API\_KEY | Edge Functions | Yes |
 | SUPABASE\_SERVICE\_ROLE\_KEY | Edge Functions only | Yes |
 | CRON\_SECRET | pg\_cron, the chat trigger, send-reminders and chat-suggest (stored in Supabase Vault for the database side) | Yes |
+| Vault demo\_password | pg\_cron (hourly demo credential reset; same value as VITE\_DEMO\_PASSWORD) | No (public by design) |
+| AI\_FAKE | Edge Functions, local and tests only (1 = the deterministic stand-in instead of ILMU) | No |
 
 Custom function secrets cannot start with SUPABASE\_; the platform injects SUPABASE\_URL, SUPABASE\_ANON\_KEY and SUPABASE\_SERVICE\_ROLE\_KEY into Edge Functions.
 
