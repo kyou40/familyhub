@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/ui/avatar';
@@ -18,6 +19,7 @@ export function FamilySection() {
   const me = useMe();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const family = useFamily();
   const members = useMembers();
   const f = family.data;
@@ -64,6 +66,8 @@ export function FamilySection() {
     try {
       await leaveFamily();
       await queryClient.invalidateQueries();
+      // Without a family the member's next step is to create or join one (C.1).
+      navigate('/welcome', { replace: true });
     } catch (e) {
       toast.error(toAppError(e).message);
     } finally {

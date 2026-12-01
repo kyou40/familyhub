@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(16);
 
 select tests.create_user('mum');
 select tests.create_user('dad');
@@ -89,6 +89,12 @@ select is(public.ai_usage_on((select fam from ids), tests.uid('mum'), 'quick_add
   1, 'ai_usage counts by profile time zone');
 select is(public.ai_usage_on((select fam from ids), tests.uid('mum'), 'quick_add', 'Asia/Kuala_Lumpur', '2026-12-04'),
   0, 'the UTC day does not count');
+
+-- chat-suggest waits ~5 s (FR-066) before answering, so pg_net's default 5 s timeout
+-- cut every call short on the hosted project. The trigger allows 30 s.
+select ok((select prosrc ilike '%timeout_milliseconds := 30000%' from pg_proc
+            where oid = 'public.tg_chat_after_insert_ai'::regproc),
+  'the chat trigger gives chat-suggest 30 seconds');
 
 select * from finish();
 rollback;
