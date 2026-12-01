@@ -2,7 +2,6 @@
 export type RouteState = {
   hasSession: boolean;
   emailConfirmed: boolean;
-  phoneConfirmed: boolean;
   familyId: string | null;
   pendingInvite: string | null;
   path: string;
@@ -25,7 +24,8 @@ export function resolveRoute(s: RouteState): string | null {
   // A new account has no session until the email link is opened, so /verify is public too.
   if (!s.hasSession) return isPublic || path === '/verify' ? null : '/login';
 
-  if (!(s.emailConfirmed && s.phoneConfirmed)) return path === '/verify' ? null : '/verify';
+  // DEC-20: a confirmed email is enough; v0 collects no phone number.
+  if (!s.emailConfirmed) return path === '/verify' ? null : '/verify';
 
   if (!s.familyId) {
     // C.1: without a family a user reaches onboarding and settings only.

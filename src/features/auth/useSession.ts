@@ -16,13 +16,11 @@ export type QuietHours = { start: string; end: string } | null;
 export type Me = {
   id: string;
   email: string | null;
-  phone: string | null;
   displayName: string;
   avatarColor: AvatarColor;
   timeZone: string;
   textSize: TextSize;
   emailConfirmed: boolean;
-  phoneConfirmed: boolean;
   familyId: string | null;
   isDemo: boolean;
   prefs: NotificationPrefs;
@@ -46,7 +44,6 @@ type ProfileRow = {
   ai_events_without_asking: boolean;
   med_notice_ack_at: string | null;
   is_demo: boolean;
-  phone: string | null;
 };
 
 export async function fetchMe(session: Session): Promise<Me> {
@@ -61,13 +58,11 @@ export async function fetchMe(session: Session): Promise<Me> {
   return {
     id: user.id,
     email: user.email ?? null,
-    phone: user.phone ? `+${user.phone.replace(/^\+/, '')}` : (p?.phone ?? null),
     displayName: p?.display_name ?? 'Member',
     avatarColor: p?.avatar_color ?? 'sky',
     timeZone: p?.time_zone ?? 'Asia/Kuala_Lumpur',
     textSize: p?.text_size ?? 'normal',
     emailConfirmed: Boolean(user.email_confirmed_at),
-    phoneConfirmed: Boolean(user.phone_confirmed_at),
     familyId: (member.data as { family_id: string } | null)?.family_id ?? null,
     isDemo: p?.is_demo ?? false,
     prefs: p?.notification_prefs ?? { missed: true, event: true, chat: false, chat_muted: false },

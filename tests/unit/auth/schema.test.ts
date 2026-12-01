@@ -3,7 +3,6 @@ import { signupSchema } from '@/features/auth/schema';
 const valid = {
   display_name: 'Mum',
   email: 'mum@example.com',
-  phone: '+60123456789',
   password: 'garden2026',
   consent: true as const,
   code: 'FAMILY-CODE',
@@ -24,9 +23,8 @@ describe('signupSchema (D.1 validation)', () => {
       signupSchema.safeParse({ ...valid, email: 'mum1@x.co', password: 'mum1@x.co' }).success,
     ).toBe(false);
   });
-  it('accepts an international phone number and rejects a local one', () => {
-    expect(signupSchema.safeParse({ ...valid, phone: '+60123456789' }).success).toBe(true);
-    expect(signupSchema.safeParse({ ...valid, phone: '0123456789' }).success).toBe(false);
+  it('needs no phone number (DEC-20)', () => {
+    expect('phone' in signupSchema.innerType().shape).toBe(false);
   });
   it('rejects a one-character display name', () => {
     expect(signupSchema.safeParse({ ...valid, display_name: 'A' }).success).toBe(false);

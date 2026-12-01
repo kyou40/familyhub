@@ -39,7 +39,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const target = resolveRoute({
     hasSession: Boolean(session),
     emailConfirmed: me?.emailConfirmed ?? false,
-    phoneConfirmed: me?.phoneConfirmed ?? false,
     familyId: me?.familyId ?? null,
     pendingInvite: localStorage.getItem(PENDING_INVITE_KEY),
     path: location.pathname,

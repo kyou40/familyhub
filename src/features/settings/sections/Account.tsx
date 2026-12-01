@@ -5,14 +5,14 @@ import { FormAlert, TextField } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
-import { signOut, normalisePhone, appBaseUrl } from '@/features/auth/api';
-import { passwordSchema, phoneSchema } from '@/features/auth/schema';
+import { signOut, appBaseUrl } from '@/features/auth/api';
+import { passwordSchema } from '@/features/auth/schema';
 import { useMembers } from '@/features/family/api';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/rpc';
 import { toAppError } from '@/lib/errors';
 
-/** Password, email, phone, log out and delete (FR-007 to FR-009). */
+/** Password, email, log out and delete (FR-007 to FR-009). No phone in v0 (DEC-20). */
 export function AccountSection() {
   const { t } = useTranslation();
   const me = useMe();
@@ -22,7 +22,6 @@ export function AccountSection() {
   const [next, setNext] = useState('');
   const [pwError, setPwError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('+60');
   const [contactNote, setContactNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -54,21 +53,14 @@ export function AccountSection() {
     }
   };
 
-  const changeContact = async (kind: 'email' | 'phone') => {
-    setBusy(kind);
+  const changeEmail = async () => {
+    setBusy('email');
     setContactNote(null);
     try {
-      if (kind === 'phone' && !phoneSchema.safeParse(phone).success) {
-        setContactNote(t('errors.validation_error.default'));
-        return;
-      }
-      const { error } =
-        kind === 'email'
-          ? await supabase.auth.updateUser(
-              { email: email.trim() },
-              { emailRedirectTo: `${appBaseUrl()}settings` },
-            )
-          : await supabase.auth.updateUser({ phone: normalisePhone(phone) });
+      const { error } = await supabase.auth.updateUser(
+        { email: email.trim() },
+        { emailRedirectTo: `${appBaseUrl()}settings` },
+      );
       if (error) throw error;
       setContactNote(t('settings.account.contactPending'));
     } catch (e) {
@@ -96,8 +88,6 @@ export function AccountSection() {
       <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
         <dt className="text-muted">{t('settings.account.email')}</dt>
         <dd className="break-all">{me.email}</dd>
-        <dt className="text-muted">{t('settings.account.phone')}</dt>
-        <dd>{me.phone}</dd>
       </dl>
 
       {me.isDemo ? (
@@ -148,23 +138,7 @@ export function AccountSection() {
               className="self-start"
               loading={busy === 'email'}
               disabled={!email.includes('@')}
-              onClick={() => void changeContact('email')}
-            >
-              {t('settings.account.saveContact')}
-            </Button>
-            <h3 className="text-lg font-semibold">{t('settings.account.changePhone')}</h3>
-            <TextField
-              label={t('settings.account.newPhone')}
-              type="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-            <Button
-              variant="secondary"
-              className="self-start"
-              loading={busy === 'phone'}
-              onClick={() => void changeContact('phone')}
+              onClick={() => void changeEmail()}
             >
               {t('settings.account.saveContact')}
             </Button>

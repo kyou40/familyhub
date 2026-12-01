@@ -14,7 +14,6 @@ import { DemoLogin } from './DemoLogin';
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<'email' | 'phone'>('email');
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
@@ -43,29 +42,11 @@ export function LoginPage() {
   return (
     <AuthLayout title={t('auth.login.title')}>
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <div className="flex gap-2" role="group" aria-label={t('auth.login.title')}>
-          <Button
-            variant={mode === 'email' ? 'primary' : 'secondary'}
-            aria-pressed={mode === 'email'}
-            onClick={() => setMode('email')}
-          >
-            {t('auth.login.useEmail')}
-          </Button>
-          <Button
-            variant={mode === 'phone' ? 'primary' : 'secondary'}
-            aria-pressed={mode === 'phone'}
-            onClick={() => setMode('phone')}
-          >
-            {t('auth.login.usePhone')}
-          </Button>
-        </div>
         <TextField
-          key={mode}
-          label={mode === 'email' ? t('auth.login.email') : t('auth.login.phone')}
-          type={mode === 'email' ? 'email' : 'tel'}
-          autoComplete={mode === 'email' ? 'email' : 'tel'}
-          inputMode={mode === 'email' ? 'email' : 'tel'}
-          defaultValue={mode === 'phone' ? '+60' : ''}
+          label={t('auth.login.email')}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
           error={errors.identifier?.message}
           required
           {...register('identifier')}

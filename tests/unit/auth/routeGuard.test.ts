@@ -3,7 +3,6 @@ import { resolveRoute, type RouteState } from '@/features/auth/routeGuard';
 const base: RouteState = {
   hasSession: true,
   emailConfirmed: true,
-  phoneConfirmed: true,
   familyId: 'fam-1',
   pendingInvite: null,
   path: '/',
@@ -25,11 +24,14 @@ describe('resolveRoute (FR-010)', () => {
     expect(resolveRoute({ ...base, hasSession: false, path: '/join/ABCD2345' })).toBeNull();
   });
   it('routes an unverified user to /verify', () => {
-    expect(resolveRoute({ ...base, phoneConfirmed: false })).toBe('/verify');
+    expect(resolveRoute({ ...base, emailConfirmed: false })).toBe('/verify');
     expect(resolveRoute({ ...base, emailConfirmed: false, path: '/calendar' })).toBe('/verify');
   });
   it('keeps an unverified user on /verify', () => {
-    expect(resolveRoute({ ...base, phoneConfirmed: false, path: '/verify' })).toBeNull();
+    expect(resolveRoute({ ...base, emailConfirmed: false, path: '/verify' })).toBeNull();
+  });
+  it('treats a confirmed email as verified: no phone is needed (DEC-20)', () => {
+    expect(resolveRoute({ ...base, familyId: null })).toBe('/welcome');
   });
   it('routes a verified user with a pending invite and no family to the join screen', () => {
     expect(resolveRoute({ ...base, familyId: null, pendingInvite: 'ABCD2345' })).toBe(

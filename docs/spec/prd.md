@@ -122,7 +122,7 @@ Location and reminders follow sharing rules set by their owner. No member has au
 
 **Purpose:** get a family into a shared workspace quickly.
 
-- Sign up with an email address, a mobile phone number and a password (and, in v0, the owner's registration code or a family invite code). Log in with either the email address or the phone number. Both are verified, by an email link and an SMS code; password reset uses either.
+- Sign up with an email address and a password (and, in v0, the owner's registration code or a family invite code). The email address is verified by a link and is used to log in and reset the password. Adding a phone number in Settings is planned for v1 (spec DEC-20).
 - Create a family with a name and an avatar (a colour with initials, or an emoji); there are no admins, so every member has the same permissions, and any member can change the family name and avatar.
 - Any member can invite others through a shareable link or short code that expires after 7 days and can be revoked by the member who created it.
 - Profile (its own page): display name, avatar colour and time zone (default Asia/Kuala\_Lumpur). Language and large text mode are in Settings.
@@ -380,7 +380,7 @@ Location and reminders follow sharing rules set by their owner. No member has au
 | Backend platform | Supabase: PostgreSQL, Auth, Row Level Security, Realtime, Edge Functions, pg\_cron | Replaces a custom backend; auth, database, live sync and scheduling in one service |
 | Push notifications | Web Push (VAPID) with a service worker; sent from a Supabase Edge Function | Works without a native app |
 | Email | Resend (free tier) as the custom SMTP server of Supabase Auth; Resend needs a verified sending domain, otherwise Gmail SMTP with an app password is the fallback | Verification and password-reset emails |
-| Sign-up and login | Supabase Auth: email address and phone number with a password, verified by an email link and a one-time SMS code through an SMS provider (for example Twilio) | Verified sign-up without writing it; SMS costs money per message, so sending is capped |
+| Sign-up and login | Supabase Auth: email address with a password, verified by an email link sent through a custom SMTP server, behind a CAPTCHA | Verified sign-up without writing it; no paid SMS in v0 (spec DEC-20) |
 | PWA | vite-plugin-pwa | Installable app, service worker and offline shell |
 | Internationalisation | react-i18next | Ready for English, Bahasa Malaysia and Chinese |
 | Hosting | GitHub Pages (frontend, deployed from the public repository by GitHub Actions; Vercel or Netlify are alternatives); Supabase cloud (backend) | Free tiers, automatic HTTPS (required for service workers and geolocation), deploy on every push to the public GitHub repository |
@@ -394,7 +394,7 @@ Location and reminders follow sharing rules set by their owner. No member has au
 - **Why the AI only suggests:** reading conversation is error-prone and the chat is private. Suggestion cards keep a person in control, make mistakes cheap (Dismiss, Undo) and keep the app trustworthy.
 - **Why no photos yet:** photos need storage, resizing and extra privacy handling, so posts with photos and the shared album are left until after v0.
 - **Fallback if React feels too heavy:** the same Supabase backend works with a plain JavaScript and Vite frontend. The database design, security rules and reminder job do not change.
-- **Free-tier caution:** free Supabase projects may pause after a period of inactivity, so keep the project active and check current limits before any demo. The AI service and SMS codes are pay-per-use, so set a spending limit with each provider.
+- **Free-tier caution:** free Supabase projects may pause after a period of inactivity, so keep the project active and check current limits before any demo. The AI service is pay-per-use, so set a spending limit with the provider.
 
 ### 11.2 System Overview
 
@@ -478,7 +478,7 @@ This PRD describes v0: one public GitHub repository with a live link (with demo 
 
 | Day | Focus |
 | --- | --- |
-| 1 | Public repository (first commit on 1 December), Supabase project (database), schema with security rules, sign-up and login with email and phone and the registration-code gate, family creation and invite flow |
+| 1 | Public repository (first commit on 1 December), Supabase project (database), schema with security rules, sign-up and login with email and the registration-code gate, family creation and invite flow |
 | 2 | App shell and navigation (top bar with the family avatar and name, left sidebar, bottom tab bar); Home as the family chat: live messages, pinning and unread badge |
 | 3 | Shared calendar with month, week and agenda views and the event reminder setting (delivery arrives with the Scheduler on Day 5); Profile and Settings; recruit the real-family tester |
 | 4 | AI: calendar quick-add and chat suggestion cards (Edge Functions, AI service, accept and dismiss, preview with Add, Edit and Cancel, 20 test sentences and 20 chat snippets) |
@@ -497,17 +497,17 @@ This PRD describes v0: one public GitHub repository with a live link (with demo 
 | The AI suggests things nobody meant, or misses real plans | Annoying cards, forgotten plans | Cautious instructions, at most 5 cards per family per hour, easy Dismiss, nothing created without a tap, tested with 20 chat snippets |
 | AI misreads a date or time | A wrong event or reminder | Show the interpreted date in words, show a preview with Add, Edit and Cancel, never invent a time, ask for clarification when unsure, test with 20 sample sentences |
 | Family messages are sent to a third-party AI service | Privacy concern inside a private chat | A notice in the chat and in the privacy notice, send only the latest messages with first names, a family setting to switch it off, provider settings that do not use data for training, no other data |
-| AI service cost or outage | Unexpected bill, suggestions unavailable | Small model, daily caps per member and per family, spending limits with the providers (AI and SMS), the chat and forms work without the AI |
+| AI service cost or outage | Unexpected bill, suggestions unavailable | Small model, daily caps per member and per family, a spending limit with the AI provider, the chat and forms work without the AI |
 | A reminder set to Everyone exposes health information | Unwanted disclosure inside the family | Private by default, a notice before choosing Everyone for medication, the person it is for always sees who can see it and can switch it back |
 | Sensitive data (location, reminders, chat) | Loss of trust, privacy harm | Private by default, row-level security, explicit consent, deletion on request, no location history |
 | Elderly users find the interface hard | Low adoption | Familiar chat layout, large text mode, three taps or fewer, test with a real parent by Day 5 |
 | Free-tier limits or project pausing | Failure during demo | Keep the project active, check quotas, test the full flow the day before |
 | No real family available to test | Success criterion 7 unmet | Recruit a tester by Day 3 and share the deployed link early |
 | Time zone and recurrence bugs | Reminders at the wrong time | Store UTC, unit tests for recurrence and reminder rules |
-| Anyone can sign up on the public live link | Unexpected AI cost, strangers in the app | Daily caps per member and per family, a spending limit with the AI provider, email and phone verification, a nightly reset of the demo family, and a required registration code or invite code so only the owner's family can create accounts |
-| A secret key is committed to the public repository | Account takeover, unexpected AI or SMS bill | Keys only in environment variables, .env git-ignored from the first commit, a secret scan before the first push, and rotation of any key that leaks |
+| Anyone can sign up on the public live link | Unexpected AI cost, strangers in the app | Daily caps per member and per family, a spending limit with the AI provider, email verification, a CAPTCHA, a nightly reset of the demo family, and a required registration code or invite code so only the owner's family can create accounts |
+| A secret key is committed to the public repository | Account takeover, unexpected AI bill | Keys only in environment variables, .env git-ignored from the first commit, a secret scan before the first push, and rotation of any key that leaks |
 | Too few commits, or commits outside 1 to 7 December | The host cannot see the work | First commit on Day 1, at least one commit each day, nothing committed before 1 December |
-| SMS codes for phone sign-up cost money per message | Unexpected bill, sign-up abuse | The registration-code gate, a CAPTCHA at sign-up and login, one resend per 60 seconds and a project-wide hourly SMS cap in Supabase Auth, and a spending limit with the provider |
+| SMS codes for phone verification cost money per message | Unexpected bill, sign-up abuse | v0 sends no SMS: phone numbers are left out until v1 (spec DEC-20); the v1 feature keeps the CAPTCHA, a 60-second resend limit, an hourly cap and a spending limit |
 
 ## 15. Assumptions and Open Questions
 
@@ -524,7 +524,7 @@ This PRD describes v0: one public GitHub repository with a live link (with demo 
 - **AI-created events are confirmed before saving.** Quick-add and suggestion cards show a preview with Add, Edit and Cancel. A member can switch on Add AI events without asking in Settings; the event is then saved at once and the member is notified of each one.
 - **AI service data:** the AI service receives only the typed or chat text (the latest message and up to 10 before it), today's date, the time zone and member first names. It is a paid per-use service with daily caps.
 - **Removed from scope:** to-do lists, chores, projects, the admin role, the separate groceries feature and shopping category, the announcement function, the Instagram-style feed and the family check-in feature (it was not in the core list and can return as a future enhancement).
-- **Accounts:** one family per user; sign-up with both an email address and a phone number and a password. Sign-up needs the owner's registration code or a valid invite code, so v0 stays within the owner's family. Every sign-up sends one SMS code, which costs money per message through the SMS provider.
+- **Accounts:** one family per user; sign-up with an email address and a password. Sign-up needs the owner's registration code or a valid invite code, so v0 stays within the owner's family. No phone number is collected in v0; adding one in Settings is a v1 feature (spec DEC-20).
 - **Notifications:** new chat messages notify only members who opt in; pinning sends no notification. Due and missed reminders arrive as in-app notifications and by Web Push. There is no chat-app, email or SMS fallback, so a member who has not opened the app sees a missed alert when they next do.
 - **v0 live link:** a public GitHub repository with commits made between 1 and 7 December; the frontend is on GitHub Pages (free for a public repository); a Demo login with ready-made demo accounts lets a reviewer try several members without signing up. v0 is for the owner's own family: sign-up needs the registration code or a valid invite code.
 
@@ -537,7 +537,7 @@ This PRD describes v0: one public GitHub repository with a live link (with demo 
 - AI suggestions are on by default.
 - AI-created events are confirmed before saving, with a setting to add without asking (the member is then notified).
 - A member cannot remove another member.
-- Members register with both an email address and a phone number.
+- Members register with an email address; a phone number is a v1 feature (spec DEC-20).
 - A user belongs to one family only.
 - Due and missed reminders arrive as notifications inside the FamilyHub app (and by Web Push). There is no chat-app, email or SMS fallback.
 - No legal-review question is needed at this stage.

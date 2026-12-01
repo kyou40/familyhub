@@ -127,17 +127,17 @@ Secondary users: extended family members and families spread across several hous
 
 | ID | Assumption |
 | --- | --- |
-| A-01 | One developer, one week, free-tier hosting and services. The AI service and SMS codes are pay-per-use, so both have caps. |
+| A-01 | One developer, one week, free-tier hosting and services. The AI service is pay-per-use, so it has caps. SMS codes are not used in v0 (DEC-20). |
 | A-02 | Users have a smartphone or computer with a current browser. Older users may need help with first-time setup. |
 | A-03 | A user belongs to exactly one family in v0. |
-| A-04 | Members register with both an email address and a mobile phone number, plus a password. An older relative can have the account created for them by a family member sitting beside them. |
+| A-04 | Members register with an email address and a password (DEC-20: no phone number in v0). An older relative can have the account created for them by a family member sitting beside them. |
 | A-05 | Primary region is Malaysia: default time zone Asia/Kuala\_Lumpur; the v0 interface is in English only. |
 | A-06 | Web Push is the main reminder channel. When push is unavailable, reminders and missed alerts still appear in the in-app notification centre. |
 | A-07 | Free-tier quotas are sufficient for fewer than 50 families (about 500 users). |
 | A-08 | Location is the last known browser position, updated only while the app is open. There is no background tracking. |
 | A-09 | There are no photos or file uploads in v0. Avatars are colours with initials, or emojis. |
 | A-10 | FamilyHub is a reminder aid, not a medical device. It does not validate clinical information. |
-| A-11 | Verification (an email link and an SMS code) is required before the user can create or join a family. |
+| A-11 | Verification (an email link) is required before the user can create or join a family. |
 | A-12 | A family has at most 20 members. |
 | A-13 | There is no admin role. Any member can invite, pin messages and change the family name and avatar. Members can only leave on their own; no member can remove another. |
 | A-14 | The chat is text only, with 12 months of history. FamilyHub cannot read a WhatsApp group; the AI works only on messages sent inside the app. |
@@ -145,7 +145,7 @@ Secondary users: extended family members and families spread across several hous
 | A-16 | Sessions refresh until the member logs out. An inactivity timeout (30 days) is a paid-plan feature of the auth provider and is deferred to v1. There is no field-level encryption beyond transport encryption and the hosting platforms' encryption at rest. |
 | A-17 | v0 is a public GitHub repository with a live link on free-tier hosting, built in one week (commits made between 1 and 7 December) and tested by a real family member. No secret key is ever committed. The real-life implementation is v1. |
 | A-18 | Reminders are delivered in the app (the notification centre) and by Web Push only. There is no email, SMS or chat-app fallback for reminders. |
-| A-19 | Every sign-up sends one SMS code, so FamilyHub needs an SMS provider configured in Supabase Auth (for example Twilio, MessageBird, Vonage or TextLocal) and costs money per message. Rate limits and a CAPTCHA keep the cost under control. |
+| A-19 | v0 sends no SMS (DEC-20), so no paid SMS provider is needed. Adding and verifying a phone number in Settings is a v1 feature; it will need an SMS provider configured in Supabase Auth (for example Twilio), rate limits and a CAPTCHA to keep the cost under control. |
 | A-20 | Shopping is not a separate feature. An errand such as Buy milk is an ordinary reminder that is ticked off with Done. |
 | A-21 | v0 is for the owner's own family. Sign-up needs a registration code set by the owner, or a valid family invite code, so strangers cannot create accounts. The live link and the repository stay public because the host needs them, and a reviewer sees the app through the demo accounts. |
 
@@ -160,7 +160,7 @@ Secondary users: extended family members and families spread across several hous
 | DEC-05 | AI suggestions are on by default. |
 | DEC-06 | AI-created events are confirmed before saving. A member can switch on adding without asking in Settings, and is then notified of each event. |
 | DEC-07 | A member cannot remove another member. |
-| DEC-08 | Members register with both an email address and a phone number. |
+| DEC-08 | Members register with an email address. A phone number was originally required as well; DEC-20 moves it to v1. |
 | DEC-09 | A user belongs to one family only. |
 | DEC-10 | Due and missed reminders arrive as notifications inside the FamilyHub app (and by Web Push). There is no chat-app, email or SMS fallback. |
 | DEC-11 | No legal-review question is needed at this stage. |
@@ -182,6 +182,7 @@ Secondary users: extended family members and families spread across several hous
 | DEC-17 | The product keeps the name FamilyHub for v0, and the repository is `familyhub`. |
 | DEC-18 | In-app notifications and Web Push are the only reminder channels in v0 (confirms DEC-10). |
 | DEC-19 | Where the hosted platforms cannot enforce a rule as first written (per-account login lockout, SMS codes per number per day, five wrong SMS codes, session inactivity timeout, custom response headers on GitHub Pages), the requirement states what v0 enforces and the rest moves to v1. See the review table at the end of Part 2. |
+| DEC-20 | v0 collects no phone number. Sign-up, verification, login and password reset use the email address only; the SMS code is dropped. Reason: every SMS costs money, and a Twilio trial only sends to numbers verified by hand, so testers could not finish sign-up. The registration or invite code, email verification and the CAPTCHA still gate access. Adding and verifying a phone number in Settings (and logging in or resetting with it) is a v1 feature; profiles.phone and the phone-change trigger stay for it. |
 
 ## B. Product Scope
 
@@ -199,7 +200,7 @@ Secondary users: extended family members and families spread across several hous
 
 | ID | Feature | Summary |
 | --- | --- | --- |
-| F1 | Accounts and authentication | Register with an email address and a phone number, verify both, log in with either, reset password, delete account |
+| F1 | Accounts and authentication | Register with an email address, verify it, log in, reset password, delete account (phone number: v1, DEC-20) |
 | F2 | Family and membership | Create a family with a name and avatar, invite by link or code, leave |
 | F8 | Notifications | In-app notification centre and Web Push |
 | F9 | Profile and settings | Profile page; settings for the family, notifications, AI suggestions, appearance and account |
@@ -234,8 +235,8 @@ Because the build time is one week, a **cut line** exists as a contingency, not 
 **v0 deliverables**
 
 - A public GitHub repository, with commits made between 1 and 7 December, containing the app, the database migrations, the Edge Functions, the tests and a README (what FamilyHub is, how to run it in 10 steps or fewer, the environment variables and the live link). The repository is public, so no secret key is committed: keys live in environment variables and `.env` is git-ignored from the first commit.
-- A live link where every function in section D works in a normal browser. The frontend is hosted on GitHub Pages (free for a public repository) and the backend on Supabase, with spending limits set for the AI service and SMS codes.
-- Demo accounts: a ready-made demo family (for example Mum, Dad and a child) with a Demo login on the live link, so a reviewer can try several accounts without signing up or receiving a code. Sign-up by email or phone stays available for real use.
+- A live link where every function in section D works in a normal browser. The frontend is hosted on GitHub Pages (free for a public repository) and the backend on Supabase, with a spending limit set for the AI service.
+- Demo accounts: a ready-made demo family (for example Mum, Dad and a child) with a Demo login on the live link, so a reviewer can try several accounts without signing up or confirming an email. Sign-up by email or phone stays available for real use.
 - A 2-minute demo video of the live link.
 - One line on who the app is for, with proof that they used it (a screenshot, a quote or a photo).
 - A short demo script.
@@ -324,53 +325,53 @@ Each feature follows the same structure: description, objective and outcome, use
 
 ### D.1 Accounts and Authentication (FR-001 to FR-010)
 
-**Description.** Accounts use an email address and a mobile phone number plus a password. This feature covers registration, verification (an email link and an SMS code), login, password reset, security settings and account deletion.
+**Description.** Accounts use an email address plus a password. This feature covers registration, verification (an email link), login, password reset, security settings and account deletion. A phone number is not collected in v0 (DEC-20).
 
-**Objective and outcome.** Only verified people reach a family's private data. Requiring both an email address and a phone number gives two ways to recover an account.
+**Objective and outcome.** Only verified people reach a family's private data. A verified email address is the recovery route; a phone number as a second route is a v1 feature.
 
-**Users and dependencies.** Visitors (not signed in) see only the public pages. Members manage only their own account. Verification uses the email service and the SMS provider.
+**Users and dependencies.** Visitors (not signed in) see only the public pages. Members manage only their own account. Verification uses the email service.
 
 **Workflow**
 
 1. A visitor opens the app and chooses Sign up or Log in.
-2. To sign up, the visitor enters a display name, an email address, a phone number (with country code, +60 by default) and a password, adds the registration code or an invite code, and ticks the privacy notice.
-3. The system creates the account and sends a verification link by email and a 6-digit code by SMS.
+2. To sign up, the visitor enters a display name, an email address and a password, adds the registration code or an invite code, and ticks the privacy notice.
+3. The system creates the account and sends a verification link by email.
 4. The visitor opens the link and types the code on the Verify screen. Once both are confirmed, the visitor is signed in.
-5. A returning member logs in with the same email address or phone number and the password.
-6. A member who forgot the password enters the email address or phone number and receives a reset link or code.
-7. From Settings, a member can change the password, change the email or phone number, log out or delete the account.
+5. A returning member logs in with the same email address and the password.
+6. A member who forgot the password enters the email address and receives a reset link.
+7. From Settings, a member can change the password, change the email address, log out or delete the account.
 
 **Requirements**
 
 | ID | Requirement |
 | --- | --- |
-| FR-001 | Registration MUST collect a display name, an email address, a mobile phone number and a password, and MUST require the privacy-notice checkbox before the form can be submitted. In v0 it MUST also require a registration code set by the owner, or a valid family invite code, checked on the server before any email or SMS is sent. |
+| FR-001 | Registration MUST collect a display name, an email address and a password, and MUST require the privacy-notice checkbox before the form can be submitted. In v0 it MUST also require a registration code set by the owner, or a valid family invite code, checked on the server before any email is sent. A phone number is not collected in v0 (DEC-20). |
 | FR-002 | The system MUST create a profile linked to the account at sign-up, with time zone Asia/Kuala\_Lumpur and language en as defaults. |
-| FR-003 | The system MUST send a verification link by email and a 6-digit code by SMS at sign-up. The SMS is sent from the Verify screen, which the sign-up form opens. The email link expires after 24 hours and the SMS code after 10 minutes. Resending is limited to once per 60 seconds per user, SMS sending is capped project-wide by the auth provider's rate limits (30 per hour in v0), wrong codes are rate-limited by the auth provider, and a CAPTCHA MUST be passed at sign-up and login, so no SMS can be sent without one. |
-| FR-004 | A user who has not confirmed both the email address and the phone number MUST be blocked from creating or joining a family and shown a screen offering Resend and Change email or number. |
-| FR-005 | Login MUST accept an email address or a phone number with the password, MUST be protected by a CAPTCHA and the auth provider's rate limits, and MUST show one generic error on failure. A per-account lockout (5 failures in 15 minutes) is deferred to v1 because the hosted auth provider does not offer it (DEC-19). |
-| FR-006 | Login and sign-up messages MUST NOT reveal whether an email address or a phone number is registered. |
-| FR-007 | Password reset MUST send a one-time link (email, valid 1 hour) or a code (SMS, valid 10 minutes). Using it MUST end all other sessions. |
-| FR-008 | Changing the password MUST require the current password. Changing the email address or phone number MUST require re-verification before it takes effect. |
+| FR-003 | The system MUST send a verification link by email at sign-up and show the Verify screen. The email link expires after 24 hours. Resending is limited to once per 60 seconds per user and capped project-wide by the auth provider's rate limits, and a CAPTCHA MUST be passed at sign-up and login. (The SMS code is v1, DEC-20.) |
+| FR-004 | A user who has not confirmed the email address MUST be blocked from creating or joining a family and shown a screen offering Resend and Use a different email address. |
+| FR-005 | Login MUST accept an email address with the password, MUST be protected by a CAPTCHA and the auth provider's rate limits, and MUST show one generic error on failure. A per-account lockout (5 failures in 15 minutes) is deferred to v1 because the hosted auth provider does not offer it (DEC-19). |
+| FR-006 | Login and sign-up messages MUST NOT reveal whether an email address is registered. |
+| FR-007 | Password reset MUST send a one-time link by email, valid 1 hour. Using it MUST end all other sessions. |
+| FR-008 | Changing the password MUST require the current password. Changing the email address MUST require re-verification before it takes effect. |
 | FR-009 | Account deletion MUST require the password and a typed confirmation. It deletes the profile, location share, push subscriptions, notifications and reminders set for the member; chat messages stay attributed to Former member. If the member is the last in the family, the family and its data are deleted after an explicit warning (C.4). |
 | FR-010 | After login the system MUST route: unverified to the verification screen; no family to onboarding; a pending invite code to the join screen; otherwise to Home. |
 
-**v0 demo accounts.** In the v0 deployment the login screen also shows a Demo login. It lists the members of a ready-made demo family (for example Mum, Dad and a child) and signs in with one tap, so a reviewer can try several accounts without signing up or receiving a code. Demo accounts hold only fake data, are reset every night, and cannot change a password, email address or phone number or delete themselves. Demo login is switched off outside v0.
+**v0 demo accounts.** In the v0 deployment the login screen also shows a Demo login. It lists the members of a ready-made demo family (for example Mum, Dad and a child) and signs in with one tap, so a reviewer can try several accounts without signing up or confirming an email. Demo accounts hold only fake data, are reset every night, and cannot change a password or email address or delete themselves. Demo login is switched off outside v0.
 
-**Validation.** Display name: 2 to 50 characters. Email address: valid format, at most 254 characters, unique. Phone number: international format with country code (for example +60123456789), unique. Password: 8 to 72 characters with at least one letter and one number. The privacy-notice checkbox is required.
+**Validation.** Display name: 2 to 50 characters. Email address: valid format, at most 254 characters, unique. Password: 8 to 72 characters with at least one letter and one number, and not the email address. The privacy-notice checkbox is required.
 
 **Errors and edge cases**
 
 - A verification link opened on a different device still verifies the account.
 - An expired link or code shows Resend.
-- An SMS that does not arrive can be resent after 60 seconds.
+- An email that does not arrive can be resent after 60 seconds.
 - Repeated wrong codes are slowed by the auth provider's rate limits; an expired code shows Resend.
-- Signing up with an email address or phone number that is already registered shows the same generic message as a new sign-up.
+- Signing up with an email address that is already registered shows the same generic message as a new sign-up.
 - A network failure keeps the typed values and shows a retry message.
 
 **Acceptance criteria**
 
-- AC-1.1 A new user can register with an email address and a phone number, confirm both and reach onboarding in under 2 minutes.
+- AC-1.1 A new user can register with an email address, confirm it and reach onboarding in under 2 minutes.
 - AC-1.2 A wrong password shows one generic error, and login cannot be attempted without passing the CAPTCHA.
 - AC-1.3 A reset link or code works once and then expires.
 - AC-1.4 An unverified user cannot read or write family data.
@@ -773,7 +774,7 @@ Each feature follows the same structure: description, objective and outcome, use
 | ID | Requirement |
 | --- | --- |
 | FR-098 | Profile MUST let the member edit display name, avatar colour (8 options) and time zone (default Asia/Kuala\_Lumpur). |
-| FR-099 | Settings MUST contain these sections: Family (name, avatar, members, invites), Notifications, AI suggestions, Appearance (large text mode), Language (English only in v0), Account (password, email address, phone number, log out, delete) and Privacy and about. |
+| FR-099 | Settings MUST contain these sections: Family (name, avatar, members, invites), Notifications, AI suggestions, Appearance (large text mode), Language (English only in v0), Account (password, email address, log out, delete; a phone number is v1, DEC-20) and Privacy and about. |
 | FR-100 | Large text mode MUST offer Normal, Large (125%) and Extra large (150%), apply immediately and persist per account. |
 | FR-101 | A Who can see my data screen MUST list the reminders about the member that are set to Everyone, every alert recipient, and every location viewer with its expiry, each with a Revoke or Switch to Only us button that takes effect within 5 seconds. |
 | FR-102 | The AI suggestions section MUST show the family setting (FR-075) a personal switch to hide AI cards, and a switch Add AI events without asking (off by default), which saves AI-created events at once and notifies the member of each. |
@@ -820,18 +821,18 @@ flowchart TD
   J --> H
 ```
 
-1. A visitor signs up with a display name, an email address, a phone number and a password, and accepts the privacy notice.
-2. The system sends a verification link by email and a 6-digit code by SMS, and shows the Verify screen.
+1. A visitor signs up with a display name, an email address and a password, and accepts the privacy notice.
+2. The system sends a verification link by email and shows the Verify screen.
 3. The visitor opens the link and types the code, is signed in and reaches onboarding.
 4. They choose Create a family (name and avatar) or Join with a code.
 5. They land on Home, the family chat, which invites them to say hello and add a first reminder.
 
 ### E.2 Authentication and Account Management
 
-1. Returning users log in with their email address or phone number and password and land on Home.
+1. Returning users log in with their email address and password and land on Home.
 2. A forgotten password is reset by a link or a code; other sessions end.
 3. Sessions refresh silently until the member logs out (an inactivity timeout is deferred to v1, A-16).
-4. Profile and Settings let the member change name, password, email address or phone number, review what is shared, and delete the account.
+4. Profile and Settings let the member change name, password and email address, review what is shared, and delete the account.
 5. Deleting an account asks for the password, then a typed confirmation, then removes private data as in FR-009.
 
 ### E.3 Chat and Pinned Messages
@@ -902,7 +903,7 @@ flowchart TD
 | Scenario | System behaviour | What the user sees |
 | --- | --- | --- |
 | Invite code expired | Join is rejected | This invite has expired. Ask a family member for a new one. |
-| Wrong password | Login is rejected | Email, phone number or password is incorrect. |
+| Wrong password | Login is rejected | Email address or password is incorrect. |
 | Too many login attempts | The auth provider's rate limit refuses further attempts for a while | Too many attempts. Try again in a few minutes or reset your password. |
 | Message sent while offline | The send fails and the text is kept | You are offline. Your message was not sent. Retry when you are connected. |
 | Browser notifications blocked | Push stays off; in-app notifications continue | Notifications are blocked in your browser. Turn them on in browser settings to get reminders. |
@@ -973,10 +974,10 @@ For each page: what the user sees, what they can do, and how the interface respo
 
 | Page and route | What users see | What they can do | How the interface responds |
 | --- | --- | --- | --- |
-| Log in (/login) | An Email or Phone number choice with its field, a password field, a Show password toggle, links to Forgot password and Sign up, and in v0 a Demo login listing the demo members | Log in | The button shows a spinner; errors appear under the fields and focus moves to the first one; success routes by FR-010 |
-| Sign up (/signup) | Display name, email address, phone number, password with a live rule checklist, a registration code field, a privacy checkbox with link | Register | The button stays disabled until the form is valid; success shows the Verify screen |
-| Verify (/verify) | The email address and whether it is confirmed, the phone number with Send code (after a CAPTCHA), a 6-digit code field, Resend, and Change email or number | Send or resend, change the address | Resend is disabled with a 60-second countdown; the page routes on automatically once verified |
-| Reset password (/reset) | An email or phone field, then a new-password form from the emailed link or the SMS code | Request a link, set a password | The same confirmation is always shown; success links to Log in |
+| Log in (/login) | An email field, a password field, a Show password toggle, links to Forgot password and Sign up, and in v0 a Demo login listing the demo members | Log in | The button shows a spinner; errors appear under the fields and focus moves to the first one; success routes by FR-010 |
+| Sign up (/signup) | Display name, email address, password with a live rule checklist, a registration code field, a privacy checkbox with link | Register | The button stays disabled until the form is valid; success shows the Verify screen |
+| Verify (/verify) | The email address and whether it is confirmed, Resend (after a CAPTCHA), and Use a different email address | Resend, change the address | Resend is disabled with a 60-second countdown; the page routes on automatically once verified |
+| Reset password (/reset) | An email field, then a new-password form from the emailed link | Request a link, set a password | The same confirmation is always shown; success links to Log in |
 | Welcome (/welcome) | Two large buttons: Create a family and Join with a code | Create or join | Create opens a name field and an avatar picker; Join opens an 8-character code entry that capitalises as you type |
 | Join (/join/:code) | Family name and avatar, who invited you, Join and Cancel | Confirm | A spinner, then Home with a welcome toast; an invalid code explains why and offers another entry |
 

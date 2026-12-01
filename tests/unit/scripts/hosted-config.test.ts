@@ -19,7 +19,10 @@ describe('hosted-config', () => {
     expect(hosted.remotes.production.auth.site_url).toBe('https://kyou40.github.io/familyhub/');
     const auth = hosted.remotes.production.auth;
     expect(auth.captcha).toMatchObject({ enabled: true, provider: 'turnstile' });
-    expect(auth.sms.twilio.enabled).toBe(true);
+    // DEC-20: SMS is off in v0; the Twilio settings stay wired for the v1 phone feature.
+    expect(auth.sms.enabled).toBe(false);
+    expect(auth.sms.twilio.enabled).toBe(false);
+    expect(hosted.auth.sms.enabled).toBe(false);
     expect(auth.email.smtp.enabled).toBe(true);
   });
 

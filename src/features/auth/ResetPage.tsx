@@ -7,16 +7,15 @@ import { toAppError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { AuthLayout } from './AuthLayout';
 import { Captcha, captchaEnabled, type CaptchaHandle } from './Captcha';
-import { requestReset, setNewPassword, verifyPhoneCode } from './api';
-import { otpSchema, passwordSchema } from './schema';
+import { requestReset, setNewPassword } from './api';
+import { passwordSchema } from './schema';
 
-type Step = 'request' | 'code' | 'password' | 'done';
+type Step = 'request' | 'password' | 'done';
 
 export function ResetPage() {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>('request');
-  const [identifier, setIdentifier] = useState('');
-  const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -47,8 +46,8 @@ export function ResetPage() {
 
   const onRequest = () =>
     run(async () => {
-      if (!identifier.trim()) {
-        setFieldError(t('auth.reset.identifier'));
+      if (!email.trim()) {
+        setFieldError(t('auth.reset.email'));
         return;
       }
       if (captchaEnabled && !captchaToken) {
@@ -56,22 +55,9 @@ export function ResetPage() {
         return;
       }
       setFieldError(undefined);
-      const kind = await requestReset(identifier, captchaToken);
+      await requestReset(email, captchaToken);
       captcha.current?.reset();
       setNotice(t('auth.reset.sent'));
-      if (kind === 'phone') setStep('code');
-    });
-
-  const onCode = () =>
-    run(async () => {
-      const parsed = otpSchema.safeParse(code);
-      if (!parsed.success) {
-        setFieldError(parsed.error.issues[0]?.message);
-        return;
-      }
-      setFieldError(undefined);
-      await verifyPhoneCode(identifier, parsed.data);
-      setStep('password');
     });
 
   const onPassword = () =>
@@ -92,31 +78,17 @@ export function ResetPage() {
         {step === 'request' ? (
           <>
             <TextField
-              label={t('auth.reset.identifier')}
-              autoComplete="username"
-              value={identifier}
+              label={t('auth.reset.email')}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
               error={fieldError}
-              onChange={(e) => setIdentifier(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
             />
             <Captcha ref={captcha} onToken={setCaptchaToken} />
             <Button onClick={onRequest} loading={busy}>
               {t('auth.reset.submit')}
-            </Button>
-          </>
-        ) : null}
-        {step === 'code' ? (
-          <>
-            <TextField
-              label={t('auth.reset.code')}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              error={fieldError}
-              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-            />
-            <Button onClick={onCode} loading={busy}>
-              {t('auth.reset.confirmCode')}
             </Button>
           </>
         ) : null}

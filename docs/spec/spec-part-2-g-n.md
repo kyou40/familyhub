@@ -162,8 +162,6 @@ flowchart LR
   Fn -->|text and date| AI[AI service]
   Fn -->|Web Push| Push[Browser push services]
   Auth -->|SMTP| Mail[Resend]
-  
-  Auth -->|SMS codes| SMS[SMS provider]
   Push --> PWA
   PWA -->|Map tiles| OSM[OpenStreetMap]
 ```
@@ -179,11 +177,11 @@ flowchart LR
 | Calendar and dates | FullCalendar (month, week and list views), date-fns and date-fns-tz | The list view gives the agenda directly; reliable time zone and recurrence arithmetic |
 | Maps | Leaflet with OpenStreetMap tiles | Free and keyless; enough for pins and accuracy circles; attribution required |
 | Backend platform | Supabase: PostgreSQL, row-level security, Realtime, Edge Functions, pg\_cron | Replaces a custom API server; privacy rules live in the database; chat, scheduling and functions in one place |
-| Authentication | Supabase Auth: email address and phone number with a password, verified by an email link and a one-time SMS code through an SMS provider | Verified email and phone number, password reset, rate limiting and secure hashing without writing them |
+| Authentication | Supabase Auth: email address with a password, verified by an email link (no phone number in v0, DEC-20) | Verified email, password reset, rate limiting and secure hashing without writing them |
 | AI service | ILMU API (YTL AI Labs, key provided by the organiser), called only from Edge Functions through its OpenAI-compatible endpoint (https://api.ilmu.ai/v1) with the model ilmu-mini-v3.3, asking for JSON output | One narrow job: turn text into a suggested item; the key never reaches the browser; every field is validated |
 | Push notifications | Web Push (VAPID) with a service worker; web-push library inside an Edge Function | Works without a native app and is standards based |
 | Email | Resend (free tier) as the custom SMTP provider for Auth emails; Resend needs a verified sending domain, otherwise Gmail SMTP with an app password is the fallback | The platform's built-in email sender only reaches project team members and has small limits, so a dedicated provider is configured |
-| SMS codes | An SMS provider (Twilio, MessageBird, Vonage or TextLocal) configured in Supabase Auth, with rate limits and a CAPTCHA | Phone sign-up needs an SMS provider; each message costs money, so sending is capped |
+| SMS codes (v1) | Not used in v0 (DEC-20). The v1 phone feature will use an SMS provider (for example Twilio) configured in Supabase Auth, with rate limits and a CAPTCHA | Each message costs money and a trial account only reaches hand-verified numbers |
 | Installable app | vite-plugin-pwa | Manifest, service worker and an offline shell |
 | Internationalisation | react-i18next | Ready for English, Bahasa Malaysia and Chinese |
 | Hosting | GitHub Pages (free for a public repository), deployed by a GitHub Actions workflow, for the static app, with the Vite base path set to the repository name and client-side routes served through a 404.html fallback; Vercel or Netlify are alternatives; Supabase cloud for the backend | Free tiers, automatic HTTPS (required for service workers and geolocation), deploy on every push |
@@ -197,7 +195,7 @@ flowchart LR
 - **Why the AI runs on the server and only suggests.** The key must stay private and every field must be checked before anything is saved. Reading conversation is error-prone and the chat is private, so suggestion cards keep a person in control and make mistakes cheap.
 - **Why no photos yet.** Photos need storage, resizing and extra privacy handling, so photo sharing is left until after v0.
 - **Fallback if React feels too heavy.** Plain JavaScript with Vite on the same Supabase backend. The schema, security rules and Scheduler are unchanged.
-- **Free-tier cautions.** Free Supabase projects may pause after a period of inactivity. The AI service and SMS codes are pay-per-use, so set a spending limit with each provider. The repository is public, so keep every key in environment variables and git-ignore .env from the first commit. Check current limits before any demonstration.
+- **Free-tier cautions.** Free Supabase projects may pause after a period of inactivity. The AI service is pay-per-use, so set a spending limit with the provider. The repository is public, so keep every key in environment variables and git-ignore .env from the first commit. Check current limits before any demonstration.
 
 ### H.5 Pipelines
 
@@ -227,7 +225,7 @@ flowchart LR
 2. The function checks the 20-per-day limit, sends the sentence, date, time zone and first names to the AI service, and validates the reply.
 3. It returns up to 3 draft events so the app can show the preview card with Add, Edit and Cancel. If the member has switched on Add AI events without asking, it saves them and the app shows a notice with Undo.
 
-**Registration gate (v0).** Public sign-up is switched off in Supabase Auth. Sign-up goes through a signup Edge Function: it checks the registration code (the REGISTRATION\_CODE secret) or a valid family invite code, and only then creates the user through the admin API (email and phone unconfirmed) and asks Supabase Auth to send the email link through the custom SMTP server. A wrong code is refused before any message is sent. The SMS code is requested from the Verify screen after a CAPTCHA. The v0 sign-up form therefore has a registration code field; the Demo login does not need one.
+**Registration gate (v0).** Public sign-up is switched off in Supabase Auth. Sign-up goes through a signup Edge Function: it checks the registration code (the REGISTRATION\_CODE secret) or a valid family invite code, and only then creates the user through the admin API (email unconfirmed) and asks Supabase Auth to send the email link through the custom SMTP server. A wrong code is refused before any message is sent. No phone number is collected (DEC-20). The v0 sign-up form therefore has a registration code field; the Demo login does not need one.
 
 **Demo reset (v0 only).** Every night the Scheduler restores the demo family to its seed data (members, a few chat messages, reminders and events) and removes anything else created in it. Demo accounts are marked with profiles.is\_demo. The interface hides password, email and phone changes for them, the delete-account function refuses them, and the Scheduler restores their credentials every hour, because the auth provider cannot refuse a credential change by itself.
 
@@ -255,7 +253,7 @@ flowchart LR
 | VITE\_DEMO\_PASSWORD | Browser build (v0 only; public by design) | No |
 | VITE\_TURNSTILE\_SITE\_KEY | Browser (CAPTCHA widget) | No |
 | Turnstile secret key | Supabase Auth CAPTCHA settings | Yes |
-| SMS provider credentials | Supabase Auth phone settings | Yes |
+| SMS provider credentials (v1 only, DEC-20) | Supabase Auth phone settings | Yes |
 | APP\_URL | Edge Functions (links in notifications) | No |
 | VAPID\_SUBJECT | Edge Functions (mailto: contact for push services) | No |
 | ILMU\_API\_KEY | Edge Functions | Yes |
@@ -279,7 +277,7 @@ Custom function secrets cannot start with SUPABASE\_; the platform injects SUPAB
 This is the logical API contract between the interface and the backend. The frontend data layer maps each endpoint to the platform calls described below.
 
 - **Implementation.** Simple resource operations are PostgREST calls (/rest/v1/table) protected by row-level security. Multi-step operations are database functions (/rest/v1/rpc/name) or Edge Functions (/functions/v1/name). Database functions raise errors whose message is an error code below, followed by a colon and the reason where there is one (for example invite\_invalid:expired); the frontend data layer converts every platform error into the error format below.
-- **Authentication.** Every endpoint except those marked public requires an Authorization header with a Bearer access token valid for 1 hour. A user with an unverified email address or phone number is refused on every family endpoint.
+- **Authentication.** Every endpoint except those marked public requires an Authorization header with a Bearer access token valid for 1 hour. A user with an unverified email address is refused on every family endpoint.
 - **Formats.** JSON over HTTPS. Identifiers are uuids, timestamps are ISO 8601 in UTC, dates without a time are YYYY-MM-DD.
 - **Pagination.** List endpoints accept limit (default 30, maximum 100) and before or after (a cursor) and return newest first unless stated.
 - **Concurrency.** Reminder and event edits send if\_updated\_at; a mismatch returns 409 conflict.
@@ -302,7 +300,7 @@ This is the logical API contract between the interface and the backend. The fron
 | --- | --- | --- |
 | 400 | validation\_error | A field fails validation; fields lists them |
 | 401 | unauthenticated | Missing, expired or invalid token, or wrong credentials |
-| 403 | forbidden | The caller lacks permission, or the email address or phone number is unverified |
+| 403 | forbidden | The caller lacks permission, or the email address is unverified |
 | 404 | not\_found | The item does not exist or the caller cannot see it |
 | 409 | conflict | Stale edit, duplicate, limit reached, already used, already acted on, or visibility locked |
 | 429 | rate\_limited | Too many requests; the Retry-After header gives seconds |
@@ -318,12 +316,12 @@ Permissions are stated in the Purpose column. All endpoints require authenticati
 | Method and path | Purpose and permission | Request | Success | Errors |
 | --- | --- | --- | --- | --- |
 | POST /auth/signup (public) | Register an account | email, phone, password, display\_name, consent, registration\_code | 200 user pending verification | 400 validation\_error; 429 rate\_limited |
-| POST /auth/verify-otp (public) | Confirm a phone number, or sign in, with an SMS code | phone, code | 200 access and refresh tokens | 400 validation\_error; 429 rate\_limited |
+| POST /auth/verify-otp (public, v1) | Confirm a phone number with an SMS code (not used in v0, DEC-20) | phone, code | 200 access and refresh tokens | 400 validation\_error; 429 rate\_limited |
 | POST /auth/login (public) | Log in | email or phone, password | 200 access and refresh tokens | 401 unauthenticated; 429 rate\_limited |
 | POST /auth/logout | End this session | None | 204 | 401 unauthenticated |
-| POST /auth/recover (public) | Send a password reset link or SMS code | email or phone | 200, always the same body | 429 rate\_limited |
+| POST /auth/recover (public) | Send a password reset link | email | 200, always the same body | 429 rate\_limited |
 | PUT /auth/password | Set a new password (reset link or current password) | new\_password, current\_password | 200 | 400 validation\_error; 401 unauthenticated |
-| PUT /auth/contact | Change email address or phone number; requires re-verification | email or phone | 200 pending verification | 400 validation\_error; 409 conflict |
+| PUT /auth/contact | Change email address (phone number: v1); requires re-verification | email | 200 pending verification | 400 validation\_error; 409 conflict |
 | GET and PATCH /me | Read or update own profile and settings | display\_name, avatar\_color, time\_zone, text\_size, language, notification\_prefs, quiet\_hours, show\_med\_titles\_in\_push, hide\_ai\_cards, ai\_events\_without\_asking | 200 profile | 400 validation\_error |
 | DELETE /me | Delete own account | password | 204 | 400 validation\_error |
 
@@ -482,7 +480,7 @@ Targets are measurable and each has a verification method. Section M describes h
 | --- | --- | --- | --- |
 | NFR-12 | Reliability | At least 95% of reminders arrive within 60 s; the Scheduler is idempotent and recovers from missed runs (FR-039) | Three-day test run |
 | NFR-13 | Reliability | When live updates fail, data refreshes every 30 s; when push fails, the in-app notification centre still lists every notification; when the AI service is down or capped, the chat and forms work normally | Fault injection tests |
-| NFR-14 | Cost | AI use and SMS sending stay within daily caps and monthly spending limits set with the providers | Usage report and provider limit |
+| NFR-14 | Cost | AI use stays within daily caps and monthly spending limits set with the providers | Usage report and provider limit |
 | NFR-15 | Maintainability | TypeScript strict mode; ESLint and Prettier report zero errors in CI | CI |
 | NFR-16 | Maintainability | At least 80% line coverage of business-logic modules (repeat rules, occurrence creation, permission helpers, validation schemas, suggestion validation) | Vitest coverage report |
 | NFR-17 | Maintainability | Database changes exist only as versioned migration files in the repository; a new developer can run the app locally in 10 steps or fewer from the README | Code review and dry run |
@@ -496,20 +494,20 @@ Targets are measurable and each has a verification method. Section M describes h
 
 ### K.1 Authentication and Authorisation
 
-- Authentication uses Supabase Auth with a verified email address and phone number and a password. Access tokens last 1 hour and refresh silently until logout; an inactivity timeout is deferred to v1 (A-16). Sign-up and login are protected by a CAPTCHA (Cloudflare Turnstile, verified by Supabase Auth).
+- Authentication uses Supabase Auth with a verified email address and a password (DEC-20). Access tokens last 1 hour and refresh silently until logout; an inactivity timeout is deferred to v1 (A-16). Sign-up and login are protected by a CAPTCHA (Cloudflare Turnstile, verified by Supabase Auth).
 - Authorisation is enforced in the database with row-level security on every table. The interface hides what a user cannot do, but the database is the authority (C, G.4).
 - Rules such as the pin limit, the invite limit, the reminder visibility lock and the AI caps are checked in database functions and policies, not only in the interface.
 - The service role key and the AI key exist only in Edge Functions and CI secrets, never in browser code or the repository.
 - Cross-family access is impossible by construction: every policy requires the caller's family to match the row's family.
 
-**Demo accounts (v0 only).** The demo family's credentials are public by design. The family holds only fake data, is reset every night, cannot change a password, email address or phone number or delete itself (the interface hides these actions, the delete function refuses them, and the Scheduler restores demo credentials every hour), and is subject to the same daily caps for AI use and SMS.
+**Demo accounts (v0 only).** The demo family's credentials are public by design. The family holds only fake data, is reset every night, cannot change a password or email address or delete itself (the interface hides these actions, the delete function refuses them, and the Scheduler restores demo credentials every hour), and is subject to the same daily caps for AI use and SMS.
 
-**Public repository.** No secret is ever committed: the AI key, the service role key, the VAPID private key, the registration code and the SMS provider credentials live only in environment variables and function secrets. `.env` is git-ignored from the first commit and `.env.example` lists names only. A secret scan runs before the first push, and any key that leaks is rotated at once.
+**Public repository.** No secret is ever committed: the AI key, the service role key, the VAPID private key, the registration code, the SMTP password and the CAPTCHA secret live only in environment variables and function secrets. `.env` is git-ignored from the first commit and `.env.example` lists names only. A secret scan runs before the first push, and any key that leaks is rotated at once.
 
 ### K.2 Password Protection
 
 - Passwords are hashed by the authentication provider with a modern salted algorithm. The application never stores or logs them.
-- The policy is 8 to 72 characters with a letter and a number, and not equal to the email address or phone number (D.1). Breached-password checking SHOULD be enabled if the plan supports it.
+- The policy is 8 to 72 characters with a letter and a number, and not equal to the email address (D.1). Breached-password checking SHOULD be enabled if the plan supports it.
 - Failed logins are throttled (FR-005); reset links are single use and valid for 1 hour; changing a password ends other sessions.
 - Passwords and tokens never appear in URLs, logs or error messages.
 
@@ -533,7 +531,7 @@ Targets are measurable and each has a verification method. Section M describes h
 | Insecure design | Privacy by default, opt-in sharing, and a threat review of the sharing and AI features before release |
 | Security misconfiguration | Least-privilege keys; secret scanning in CI. GitHub Pages cannot set custom response headers: it supplies HTTPS and HSTS, the Content Security Policy and Referrer-Policy are meta tags, and frame-ancestors and X-Content-Type-Options (which need Netlify or Vercel header files) are an accepted gap for v0 |
 | Vulnerable components | npm audit and Dependabot alerts; lock files committed |
-| Authentication failures | Rate limits, verified email and phone number, generic error messages |
+| Authentication failures | Rate limits, verified email address, CAPTCHA, generic error messages |
 | Server-side request forgery | The push sender calls only endpoints stored from browser subscriptions, and only over HTTPS; the AI function calls only the configured AI service |
 
 Accepted risk: the Supabase client keeps the session in browser storage, so an injected script could read it. The Content Security Policy, plain-text content and dependency hygiene reduce that risk.
@@ -605,7 +603,7 @@ The audit log is kept for 12 months (G.5) and is not readable by clients.
 | In-app | The record is written first, in the same transaction as the triggering event; a live subscription updates the bell | No retry needed. If the live connection is down, the list refreshes every 30 s |
 | Web Push | Sent to every stored subscription of the recipient | A 404 or 410 response removes the subscription. After a timeout or 5xx response, retry after 1, 5 and 15 minutes: for reminder due and missed notifications only while the occurrence is still within 30 minutes or 1 hour respectively, for others for up to 1 hour. Every attempt is written to delivery\_log |
 | Email | Sent by Supabase Auth through the custom SMTP server (Resend, or the Gmail fallback) for verification links and password resets | Handled by Supabase Auth; the member can press Resend after 60 seconds |
-| SMS | Verification and password-reset codes, sent by Supabase Auth through the SMS provider | Resend is limited to once per 60 seconds per user and a project-wide hourly cap; a CAPTCHA protects sign-up and login; a failed send shows Resend |
+| SMS (v1) | Not used in v0 (DEC-20). In v1, phone verification codes sent by Supabase Auth through the SMS provider | Resend once per 60 seconds per user and a project-wide hourly cap, behind a CAPTCHA |
 
 - Each notification has a dedupe key, so a repeated Scheduler run cannot create it twice.
 - A device receives at most one push per notification. When the app is in the foreground, an in-app toast replaces the push.
@@ -622,7 +620,7 @@ Members control notifications in Settings (FR-093 to FR-096): a toggle per type 
 | Supabase | Database, authentication, live updates, scheduled functions | All application data | New data cannot load; the installed app shell opens read-only with an Offline banner |
 | AI service | Turning chat text and quick-add sentences into suggested items | The latest message and up to 10 before it, first names, today's date, the time zone | No cards appear; quick-add opens the plain form; the chat and reminders are unaffected |
 | Resend | Authentication emails | Recipient address, subject and message text | Emails are delayed or lost; in-app notifications are unaffected; one retry as in L.2 |
-| SMS provider (through Supabase Auth) | Verification and password-reset codes for phone numbers | The phone number and the one-time code | Codes are delayed; the member can resend or use email instead |
+| SMS provider (through Supabase Auth, v1 only) | Phone verification codes; not used in v0 (DEC-20) | The phone number and the one-time code | Codes are delayed; the member can resend or use email instead |
 | Browser push services (run by browser vendors) | Delivering Web Push | An encrypted payload and the device endpoint | Push is missed; the in-app centre remains |
 | OpenStreetMap tile servers | Map background | Tile requests, which reveal the viewer's IP address and map area | The map background is blank; the list of people and update times remains |
 | GitHub Pages (or Vercel or Netlify) | Serving the static app | Page requests | The app cannot be opened; an installed app opens from its cache |
@@ -669,7 +667,7 @@ Members control notifications in Settings (FR-093 to FR-096): a toggle per type 
 | TS-18 | Browser notifications are blocked | In-app notifications still work and a banner explains | D.8 |
 | TS-19 | The last member deletes their account | A warning first; afterwards no family data remains | D.1, D.2 |
 | TS-20 | Extra large text at 200% zoom | No horizontal scrolling on the main pages | D.9 |
-| TS-21 | Register with an email address and a phone number and confirm both; try a wrong registration code; enter a wrong SMS code | Both confirmations are needed to reach onboarding; a wrong registration code is refused before any email or SMS is sent; a wrong SMS code is rejected | D.1 |
+| TS-21 | Register with an email address and confirm it; try a wrong registration code | The email confirmation is needed to reach onboarding; no phone number is asked for (DEC-20); a wrong registration code is refused before any email is sent | D.1 |
 | TS-22 | A Missed reminder with push unavailable for the alert recipient | One in-app notification for the recipient, shown with the bell count as soon as the app is open; no other channel is used | D.4, D.8 |
 | TS-23 | Demo login as two different demo members on the live link, in two browsers | Both sessions work without sign-up and see the same chat; a password change is refused; the demo data resets overnight | D.1 |
 
@@ -712,7 +710,7 @@ These are build phases of v0, the GitHub repository with a live link, not featur
 | 4. Main feature implementation | The features in section D | Chat and pinned messages, calendar, reminders, location sharing, Profile and Settings | Phases 2 and 3 | Days 2 to 6, in the order of N.2 |
 | 5. Integration and notifications | AI, push, email and scheduling | AI Edge Functions (quick-add and chat suggestions), send-reminders function, pg\_cron schedule, service worker and push subscription flow, Resend integration, notification centre | Phase 4 (chat, calendar, reminders) | Days 4 to 5 |
 | 6. Testing and bug fixing | Verify against the acceptance criteria | Unit, database, end-to-end, accessibility, security and AI evaluation results; fixes; a test with a real family member | Phases 4 and 5 | Days 6 to 7 |
-| 7. Deployment and handover | Deployment to the live link and a complete GitHub repository | Production Supabase project, secrets, PWA install check, backup export and restore drill, uptime monitor, spending limits for the AI service and SMS, README | Phase 6 | Day 7 |
+| 7. Deployment and handover | Deployment to the live link and a complete GitHub repository | Production Supabase project, secrets, PWA install check, backup export and restore drill, uptime monitor, spending limit for the AI service, README | Phase 6 | Day 7 |
 | 8. v1: real-life implementation | Make v0 ready for real families | The v1 candidate scope in B.6 (rollout to real families, privacy notice and terms, production hosting, monitoring, reminder reliability, accessibility audit) and chosen enhancements, ordered by feedback from the real-family test | Release of v0 | After v0 |
 
 ### N.2 Day-by-Day Build Plan
@@ -749,7 +747,7 @@ While writing, the specification was reviewed for missing requirements, contradi
 | With no admin, a member added by mistake cannot be removed | Accepted for v0; they can leave on their own (A-13, DEC-07) |
 | The scope is large for one week | Flagged as a risk in the PRD tab; the cut line and build order are defined in N.2 |
 | Earlier drafts called the one-week build v1 | Renamed v0 throughout. v1 now means the real-life implementation; its candidate scope is in B.6 and N.1 |
-| A public live link lets anyone sign up | Sign-up needs the owner's registration code or a valid family invite code, checked on the server before any email or SMS is sent (DEC-15); daily caps, spending limits on the AI service and SMS, and a nightly reset of the demo family. The repository and the live link are both public (DEC-12), so no secret key is committed |
+| A public live link lets anyone sign up | Sign-up needs the owner's registration code or a valid family invite code, checked on the server before any email is sent (DEC-15); daily caps, a spending limit on the AI service, and a nightly reset of the demo family. The repository and the live link are both public (DEC-12), so no secret key is committed |
 | A reviewer should be able to try several accounts without signing up or receiving a code | A Demo login with a ready-made demo family on the v0 live link; demo accounts hold only fake data, are reset nightly and cannot change credentials (B.5, D.1, K) |
 | The host checks commits made between 1 and 7 December | A public repository, a first commit on Day 1 (1 December) and at least one commit on each working day; nothing committed earlier (B.5, N.2) |
 | Reminder repeat options differed: the PRD listed yearly, FR-038 listed every N days | Both are supported: none, daily, weekly on chosen days, monthly, yearly, every N days; missing dates fall on the month's last day (PRD 7.3, FR-038, G.2) |
@@ -766,6 +764,7 @@ While writing, the specification was reviewed for missing requirements, contradi
 | Demo accounts were to be "marked" with no column; the chat hand-over had no state; push retries had no state | profiles.is\_demo, families.ai\_checked\_until, notifications.push\_status, push\_attempts and next\_push\_at |
 | Browser variables need the VITE\_ prefix; CAPTCHA, APP\_URL and VAPID\_SUBJECT were missing | H.6 configuration table updated |
 | Supabase Auth on the hosted plan offers no per-account lockout, no per-number SMS cap, no five-wrong-codes rule and (on the free plan) no inactivity timeout | FR-003, FR-005, A-16, E.2, E.7, AC-1.2, K.1, L.2 and TS-21 state what v0 enforces (CAPTCHA, provider rate limits, hourly SMS cap); the rest is v1 (DEC-19) |
+| Phone verification needs a paid SMS provider, and a Twilio trial only texts numbers verified by hand, so testers could not finish sign-up | DEC-20: v0 is email-only (FR-001, FR-003 to FR-008, A-04, A-11, A-19, F1, TS-21, the auth screens); adding and verifying a phone number in Settings is v1. profiles.phone stays |
 | GitHub Pages cannot send custom security headers | CSP and Referrer-Policy as meta tags; the remaining headers are an accepted v0 gap (K.4) |
 | Sign-up through the public Auth API would bypass the registration code | Public sign-up is off; the signup function creates users through the admin API after checking the code (H.5) |
 | The auth provider cannot refuse a credential change for demo accounts | The interface hides it and the Scheduler restores demo credentials hourly (H.5, K.1) |

@@ -1,8 +1,8 @@
 // POST /functions/v1/signup (spec H.5 "Registration gate", FR-001, FR-006).
 // Public sign-up is off in Supabase Auth. This function checks the owner's
 // registration code or a valid family invite code BEFORE creating the user or
-// sending any email or SMS. The response is the same for new and existing
-// addresses so it never reveals who is registered.
+// sending any email. The response is the same for new and existing addresses
+// so it never reveals who is registered. v0 collects no phone number (DEC-20).
 import { z } from 'zod';
 import { adminClient, anonClient, env } from '../_shared/admin.ts';
 import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts';
@@ -10,10 +10,6 @@ import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts'
 const Body = z.object({
   display_name: z.string().trim().min(2).max(50),
   email: z.string().trim().toLowerCase().email().max(254),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+[1-9][0-9]{7,14}$/),
   password: z
     .string()
     .min(8)
@@ -67,14 +63,14 @@ Deno.serve(async (req) => {
     );
   }
   const b = parsed.data;
-  if (b.password.toLowerCase() === b.email || b.password === b.phone) {
+  if (b.password.toLowerCase() === b.email) {
     return errorResponse(
       400,
       'validation_error',
       'Please check the highlighted fields.',
       undefined,
       {
-        password: 'Do not use your email address or phone number as the password.',
+        password: 'Do not use your email address as the password.',
       },
     );
   }
@@ -93,13 +89,11 @@ Deno.serve(async (req) => {
   const { error: createError } = await admin.auth.admin.createUser({
     email: b.email,
     password: b.password,
-    phone: b.phone,
     email_confirm: false,
-    phone_confirm: false,
     user_metadata: { display_name: b.display_name, consent: true },
   });
   if (createError) {
-    // An address or number that is already registered gets the same answer (FR-006).
+    // An address that is already registered gets the same answer (FR-006).
     const msg = createError.message.toLowerCase();
     if (msg.includes('already') || msg.includes('exists') || createError.status === 422) {
       return json(200, PENDING);

@@ -32,7 +32,7 @@ export function SignupPage() {
   } = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
     mode: 'onBlur',
-    defaultValues: { phone: '+60', code: pendingInvite },
+    defaultValues: { code: pendingInvite },
   });
   const password = watch('password') ?? '';
   const rules = [
@@ -49,10 +49,7 @@ export function SignupPage() {
     }
     try {
       await signUp(values, captchaToken);
-      sessionStorage.setItem(
-        PENDING_VERIFY_KEY,
-        JSON.stringify({ email: values.email, phone: values.phone }),
-      );
+      sessionStorage.setItem(PENDING_VERIFY_KEY, JSON.stringify({ email: values.email }));
       if (/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/i.test(values.code)) {
         localStorage.setItem(PENDING_INVITE_KEY, values.code.toUpperCase());
       }
@@ -89,16 +86,6 @@ export function SignupPage() {
           error={errors.email?.message}
           required
           {...register('email')}
-        />
-        <TextField
-          label={t('auth.signup.phone')}
-          hint={t('auth.signup.phoneHint')}
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-          error={errors.phone?.message}
-          required
-          {...register('phone')}
         />
         <TextField
           id="signup-password"

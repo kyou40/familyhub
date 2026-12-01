@@ -23,9 +23,6 @@
     "login": {
       "title": "Log in",
       "email": "Email",
-      "phone": "Phone number",
-      "useEmail": "Use email",
-      "usePhone": "Use phone number",
       "password": "Password",
       "submit": "Log in",
       "forgot": "Forgot password?",
@@ -39,8 +36,6 @@
       "displayName": "Your name",
       "displayNameHint": "Shown to your family, for example Mum or Aisyah.",
       "email": "Email address",
-      "phone": "Mobile phone number",
-      "phoneHint": "With country code, for example +60123456789. We send a code to confirm it.",
       "password": "Password",
       "rules": {
         "length": "8 to 72 characters",
@@ -55,40 +50,29 @@
       "login": "Log in"
     },
     "verify": {
-      "title": "Confirm your email and phone",
-      "intro": "Both are needed before you can join your family.",
-      "emailHeading": "Email address",
+      "title": "Confirm your email address",
+      "intro": "Open the link we emailed you before you join your family.",
       "emailSent": "We sent a link to {{email}}. Open it on this or any device.",
       "emailConfirmed": "Email address confirmed.",
       "resendEmail": "Resend email",
-      "phoneHeading": "Phone number",
-      "phoneConfirmed": "Phone number confirmed.",
-      "emailFirst": "Open the email link first. Then you can confirm your phone number here.",
-      "sendCode": "Send code",
       "resendIn": "Resend in {{seconds}} s",
-      "code": "6-digit code from the SMS to {{phone}}",
-      "confirmCode": "Confirm code",
-      "codeSent": "Code sent.",
-      "codeRecent": "A code was sent less than a minute ago. Check your SMS, or wait and send a new one.",
-      "change": "Change email or number",
+      "change": "Use a different email address",
       "logout": "Log out",
-      "waiting": "This page moves on by itself once both are confirmed."
+      "waiting": "This page moves on by itself once your email is confirmed."
     },
     "reset": {
       "title": "Reset your password",
-      "identifier": "Email address or phone number",
-      "submit": "Send reset link or code",
-      "sent": "If that email address or phone number is registered, we sent a reset link or code.",
-      "code": "6-digit code from the SMS",
-      "confirmCode": "Confirm code",
+      "submit": "Send reset link",
+      "sent": "If that email address is registered, we sent a reset link.",
       "newPassword": "New password",
       "setPassword": "Set new password",
       "done": "Your password was changed. Other devices were logged out.",
-      "backToLogin": "Back to log in"
+      "backToLogin": "Back to log in",
+      "email": "Email address"
     },
     "privacy": {
       "title": "Privacy notice",
-      "body": "FamilyHub stores your name, email address, phone number, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+      "body": "FamilyHub stores your name, email address, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     }
   },
   "nav": {
@@ -182,18 +166,15 @@
     },
     "account": {
       "email": "Email address",
-      "phone": "Phone number",
       "changePassword": "Change password",
       "currentPassword": "Current password",
       "newPassword": "New password",
       "savePassword": "Save new password",
       "passwordChanged": "Password changed.",
       "changeEmail": "Change email address",
-      "changePhone": "Change phone number",
       "newEmail": "New email address",
-      "newPhone": "New phone number",
       "saveContact": "Send confirmation",
-      "contactPending": "Check your inbox or SMS to confirm the change. It takes effect once confirmed.",
+      "contactPending": "Check your inbox to confirm the change. It takes effect once confirmed.",
       "logout": "Log out",
       "delete": "Delete account",
       "deleteTitle": "Delete your account?",
@@ -215,7 +196,12 @@
     "title": "Calendar",
     "add": "Add event",
     "today": "Today",
-    "views": { "label": "Calendar view", "agenda": "Agenda", "week": "Week", "month": "Month" },
+    "views": {
+      "label": "Calendar view",
+      "agenda": "Agenda",
+      "week": "Week",
+      "month": "Month"
+    },
     "filter": "Category",
     "allCategories": "All categories",
     "empty": "No events in the next 60 days. Add the first one.",
@@ -383,24 +369,30 @@
       "family_full": "This family already has 20 members.",
       "default": "This invite cannot be used."
     },
-    "rate_limited": { "default": "You are doing that too quickly. Try again in a few minutes." },
-    "internal_error": { "default": "Something went wrong on our side. Please try again." },
+    "rate_limited": {
+      "default": "You are doing that too quickly. Try again in a few minutes."
+    },
+    "internal_error": {
+      "default": "Something went wrong on our side. Please try again."
+    },
     "offline": {
       "default": "You are offline. Check your connection and try again.",
       "message": "You are offline. Your message was not sent. Retry when you are connected."
     },
     "unauthenticated": {
-      "invalid_credentials": "Email, phone number or password is incorrect.",
+      "invalid_credentials": "Email address or password is incorrect.",
       "default": "Please log in again."
     },
     "forbidden": {
-      "unverified": "Confirm your email address and phone number first.",
+      "unverified": "Confirm your email address first.",
       "bad_code": "That registration or invite code is not valid.",
       "demo": "Demo accounts cannot do that.",
       "not_member": "Join or create a family first.",
       "default": "You do not have permission to do that."
     },
-    "not_found": { "default": "This item no longer exists." },
+    "not_found": {
+      "default": "This item no longer exists."
+    },
     "conflict": {
       "already_member": "You already belong to a family.",
       "invite_limit": "Your family already has 10 active invites. Revoke one first.",
@@ -418,6 +410,8 @@
       "password": "That password is not correct.",
       "default": "Please check the highlighted fields."
     },
-    "ai_unavailable": { "default": "The assistant is not available right now." }
+    "ai_unavailable": {
+      "default": "The assistant is not available right now."
+    }
   }
 }

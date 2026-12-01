@@ -307,9 +307,9 @@
     },
 
     "sms": {
-      // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
-      // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      // DEC-20: v0 collects no phone number, so the phone provider is off. The settings
+      // below stay for the v1 "add a phone number in Settings" feature.
+      "enabled": false,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": true,
       // Template for sending OTP to users
@@ -328,8 +328,8 @@
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
       "twilio": {
-        // Enabled locally with fake values so phone auth works; test_otp numbers never send.
-        "enabled": true,
+        // Off in v0 (DEC-20). Locally it used fake values with the test_otp numbers above.
+        "enabled": false,
         "account_sid": "env(SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID)",
         "message_service_sid": "env(SUPABASE_AUTH_SMS_TWILIO_MESSAGE_SERVICE_SID)",
         // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
@@ -543,10 +543,11 @@
             "sender_name": "env(SMTP_SENDER_NAME)"
           }
         },
+        // DEC-20: SMS off in v0; credentials stay wired for v1.
         "sms": {
-          "enabled": true,
+          "enabled": false,
           "twilio": {
-            "enabled": true,
+            "enabled": false,
             "account_sid": "env(TWILIO_ACCOUNT_SID)",
             "message_service_sid": "env(TWILIO_MESSAGE_SERVICE_SID)",
             "auth_token": "env(TWILIO_AUTH_TOKEN)"
