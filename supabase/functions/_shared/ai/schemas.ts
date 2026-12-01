@@ -1,0 +1,163 @@
+// Fixed reply shapes for the AI service and their server-side validation
+// (FR-062, FR-064, FR-069, FR-077). Runtime-agnostic: Deno functions and Vitest.
+// The model's reply is untrusted data: every field is checked, anything invalid is dropped.
+import { z } from 'zod';
+import { LIMITS, charLength } from '../limits.ts';
+import type { EventRepeat } from '../recurrence.ts';
+
+export const EVENT_CATEGORIES = ['medical', 'family', 'work_school', 'birthday', 'other'] as const;
+export type Category = (typeof EVENT_CATEGORIES)[number];
+const REPEATS: readonly EventRepeat[] = ['none', 'weekly', 'monthly', 'yearly'];
+const REMINDER_MINUTES = [15, 60, 1440] as const;
+
+export type DraftEvent = {
+  title: string;
+  all_day: boolean;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  place: string | null;
+  /** Member user ids; empty means Everyone. */
+  participants: string[];
+  category: Category;
+  repeat: EventRepeat;
+  reminder_minutes: 15 | 60 | 1440 | null;
+};
+
+export type Suggestion = {
+  kind: 'event' | 'reminder';
+  title: string;
+  date: string | null;
+  time: string | null;
+  /** The member's first name as known to the family, or null. */
+  person: string | null;
+  /** Index into the messages sent with the check (0 = oldest). */
+  source: number;
+};
+
+export type AiContext = {
+  /** The member's local date, YYYY-MM-DD. */
+  today: string;
+  tz: string;
+  /** First name → user id. */
+  memberFirstNames: Record<string, string>;
+};
+
+const loose = z.object({}).passthrough();
+const quickAddReply = z.union([
+  z.object({ status: z.literal('ok'), events: z.array(loose) }),
+  z.object({ status: z.literal('unclear'), question: z.string().optional() }),
+]);
+const chatSuggestReply = z.object({ suggestions: z.array(loose) });
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function dayNumber(date: string): number | null {
+  if (!DATE_RE.test(date)) return null;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return null;
+  return Math.round(ms / 86_400_000);
+}
+
+/** A real date between yesterday and today + 2 years (FR-064). */
+function dateInWindow(value: unknown, today: string): string | null {
+  if (typeof value !== 'string') return null;
+  const d = dayNumber(value);
+  const t = dayNumber(today);
+  if (d === null || t === null) return null;
+  const [y, m, day] = today.split('-');
+  const limit = dayNumber(`${Number(y) + LIMITS.reminderMaxYearsAhead}-${m}-${day}`) ?? t + 730;
+  return d >= t - 1 && d <= limit ? value : null;
+}
+
+function time(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim().padStart(5, '0');
+  return TIME_RE.test(v) ? v : null;
+}
+
+function text(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim().replace(/\s+/g, ' ');
+  return v && charLength(v) <= max ? v : null;
+}
+
+function findMember(name: unknown, members: Record<string, string>): [string, string] | null {
+  if (typeof name !== 'string') return null;
+  const wanted = name.trim().toLowerCase();
+  const hit = Object.entries(members).find(([first]) => first.toLowerCase() === wanted);
+  return hit ?? null;
+}
+
+function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
+  const title = text(raw.title, LIMITS.eventTitle.max);
+  const date = dateInWindow(raw.date, ctx.today);
+  if (!title || !date) return null;
+  const start = time(raw.start_time);
+  let end = start ? time(raw.end_time) : null;
+  if (start && end && end <= start) end = null;
+  const ids = Array.isArray(raw.participants)
+    ? raw.participants.map((n) => findMember(n, ctx.memberFirstNames)?.[1]).filter((id): id is string => Boolean(id))
+    : [];
+  const category = EVENT_CATEGORIES.includes(raw.category as Category) ? (raw.category as Category) : 'other';
+  const repeat = REPEATS.includes(raw.repeat as EventRepeat) ? (raw.repeat as EventRepeat) : 'none';
+  const reminder = REMINDER_MINUTES.find((m) => m === raw.reminder_minutes) ?? null;
+  return {
+    title,
+    // FR-062: no time means all-day; the AI never invents one.
+    all_day: start === null,
+    date,
+    start_time: start,
+    end_time: end,
+    place: text(raw.place, LIMITS.eventPlace.max),
+    participants: [...new Set(ids)],
+    category,
+    repeat,
+    reminder_minutes: reminder,
+  };
+}
+
+export function validateDraftEvents(
+  raw: unknown,
+  ctx: AiContext,
+): { ok: DraftEvent[] } | { unclear: string } | { invalid: true } {
+  const parsed = quickAddReply.safeParse(raw);
+  if (!parsed.success) return { invalid: true };
+  if (parsed.data.status === 'unclear') {
+    return { unclear: text(parsed.data.question, 200) ?? 'Which day?' };
+  }
+  const events = parsed.data.events
+    .map((e) => draftEvent(e, ctx))
+    .filter((e): e is DraftEvent => e !== null)
+    .slice(0, LIMITS.quickAddEventsMax);
+  return events.length > 0 ? { ok: events } : { invalid: true };
+}
+
+export function validateSuggestions(raw: unknown, ctx: AiContext & { messageCount: number }): Suggestion[] {
+  const parsed = chatSuggestReply.safeParse(raw);
+  if (!parsed.success || ctx.messageCount < 1) return [];
+  const latest = ctx.messageCount - 1;
+  const out: Suggestion[] = [];
+  for (const s of parsed.data.suggestions) {
+    if (s.kind !== 'event' && s.kind !== 'reminder') continue;
+    const title = text(s.title, LIMITS.eventTitle.max);
+    if (!title) continue;
+    const date = s.date == null ? null : dateInWindow(s.date, ctx.today);
+    if (s.date != null && date === null) continue;
+    const source =
+      typeof s.source === 'number' && Number.isInteger(s.source) && s.source >= 0 && s.source <= latest
+        ? s.source
+        : latest;
+    out.push({
+      kind: s.kind,
+      title,
+      date,
+      time: time(s.time),
+      person: findMember(s.person, ctx.memberFirstNames)?.[0] ?? null,
+      source,
+    });
+    if (out.length === LIMITS.cardsPerCheck) break;
+  }
+  return out;
+}
