@@ -35,3 +35,7 @@ Thumbs.db
 # Third-party agent skills (installed locally with `npx skills add supabase/agent-skills`)
 .claude/skills/
 skills-lock.json
+
+# Playwright output
+test-results/
+playwright-report/

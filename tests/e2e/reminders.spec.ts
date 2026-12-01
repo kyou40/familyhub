@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+import { twoMembers } from './helpers';
+
+/** The next whole minute on the Kuala Lumpur clock, as form values. */
+function nextMinute(): { date: string; time: string } {
+  const at = new Date(Math.ceil((Date.now() + 30_000) / 60_000) * 60_000 + 60_000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kuala_Lumpur',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
+}
+
+test('TS-10: a shared reminder ticked by the other member shows Done by them, then Clear done removes it', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { mum, dad } = await twoMembers(browser);
+  const when = nextMinute();
+
+  await mum.goto('dashboard');
+  await mum.getByRole('button', { name: 'Add reminder' }).click();
+  await mum.getByLabel('Title').fill('Buy milk');
+  await mum.getByLabel('Date').fill(when.date);
+  await mum.getByLabel('Time').fill(when.time);
+  await mum.getByLabel('For').selectOption({ label: 'Dad Tan' });
+  await mum.getByLabel('Who can see it').selectOption('everyone');
+  await mum.getByRole('button', { name: 'Save reminder' }).click();
+  await expect(mum.getByText('Reminder saved.')).toBeVisible();
+
+  // The Scheduler (pg_cron, every minute) creates the occurrence; then Dad can tick it.
+  await dad.goto('./');
+  const done = dad.getByRole('complementary').getByRole('button', { name: 'Done' });
+  await expect(async () => {
+    await dad.reload();
+    await expect(done).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 150_000, intervals: [10_000] });
+
+  await mum.goto('dashboard');
+  await done.click();
+  await expect(mum.getByText(/Done by Dad Tan/).first()).toBeVisible({ timeout: 2000 });
+
+  await mum.locator('details summary').click();
+  await mum.getByRole('button', { name: 'Clear done' }).click();
+  await mum.getByRole('dialog').getByRole('button', { name: 'Clear done' }).click();
+  await expect(mum.getByText('Buy milk')).toHaveCount(0);
+});
