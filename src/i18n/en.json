@@ -130,7 +130,9 @@
     },
     "family": {
       "name": "Family name",
-      "save": "Save family"
+      "save": "Save family",
+      "none": "You are not in a family yet.",
+      "createOrJoin": "Create or join a family"
     },
     "notifications": {
       "missed": "Missed reminder alerts",

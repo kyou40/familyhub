@@ -32,7 +32,7 @@ export function SettingsPage({ devices }: { devices?: ReactNode }) {
   const { me } = useAuth();
   const inFamily = Boolean(me?.familyId);
   const sections = [
-    inFamily && ['family', t('settings.sections.family')],
+    ['family', t('settings.sections.family')],
     inFamily && ['notifications', t('settings.sections.notifications')],
     inFamily && ['ai', t('settings.sections.ai')],
     ['appearance', t('settings.sections.appearance')],
@@ -55,6 +55,14 @@ export function SettingsPage({ devices }: { devices?: ReactNode }) {
           </a>
         ))}
       </nav>
+      {!inFamily ? (
+        <Section id="family" title={t('settings.sections.family')}>
+          <p>{t('settings.family.none')}</p>
+          <Link to="/welcome" className="self-start font-medium underline underline-offset-4">
+            {t('settings.family.createOrJoin')}
+          </Link>
+        </Section>
+      ) : null}
       {inFamily ? (
         <>
           <Section id="family" title={t('settings.sections.family')}>
