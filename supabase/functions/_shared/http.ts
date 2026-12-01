@@ -33,3 +33,17 @@ export function safeEqual(a: string, b: string): boolean {
   for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
 }
+
+/**
+ * Upper case without spaces or invisible format characters (\p{Cf}: zero-width
+ * spaces and joiners, byte-order marks), which copy and paste brings along.
+ */
+function normaliseCode(s: string): string {
+  return s.replace(/[\s\p{Cf}]/gu, '').toUpperCase();
+}
+
+/** The owner's registration code, compared like invite codes: case, spaces and invisible characters do not matter. */
+export function registrationCodeMatches(input: string, secret: string): boolean {
+  const want = normaliseCode(secret);
+  return want.length > 0 && safeEqual(normaliseCode(input), want);
+}

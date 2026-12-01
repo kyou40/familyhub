@@ -5,7 +5,7 @@
 // so it never reveals who is registered. v0 collects no phone number (DEC-20).
 import { z } from 'zod';
 import { adminClient, anonClient, env } from '../_shared/admin.ts';
-import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts';
+import { corsHeaders, errorResponse, json, registrationCodeMatches } from '../_shared/http.ts';
 
 const Body = z.object({
   display_name: z.string().trim().min(2).max(50),
@@ -25,7 +25,7 @@ const PENDING = { status: 'pending_verification' };
 
 async function codeIsValid(code: string): Promise<boolean> {
   const registration = Deno.env.get('REGISTRATION_CODE') ?? '';
-  if (registration && safeEqual(code, registration)) return true;
+  if (registrationCodeMatches(code, registration)) return true;
 
   const invite = code.toUpperCase();
   if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(invite)) return false;
