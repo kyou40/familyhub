@@ -73,6 +73,14 @@
     "privacy": {
       "title": "Privacy notice",
       "body": "FamilyHub stores your name, email address, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+    },
+    "demo": {
+      "title": "Try the demo family",
+      "body": "Log in as a member of a ready-made family with sample chat, reminders and events. It holds only made-up data and is reset every night.",
+      "captchaFirst": "Complete the check above first.",
+      "mum": "Mum",
+      "dad": "Dad",
+      "kid": "Kid"
     }
   },
   "nav": {
