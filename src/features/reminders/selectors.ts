@@ -62,7 +62,46 @@ export function defaultAlert(
   return forUserId === meId ? { scope: 'none' } : { scope: 'member', userId: meId };
 }
 
-const startOfLocalDay = (date: string, tz: string) => fromZonedTime(`${date}T00:00:00`, tz).toISOString();
+export const startOfLocalDay = (date: string, tz: string) => fromZonedTime(`${date}T00:00:00`, tz).toISOString();
+
+export const logKey = (reminderId: string, at: string) => `${reminderId}|${new Date(at).toISOString()}`;
+
+export function indexLogs(logs: LogRow[]): Map<string, LogRow> {
+  const m = new Map<string, LogRow>();
+  for (const l of logs) m.set(logKey(l.reminder_id, l.scheduled_for), l);
+  return m;
+}
+
+/** Occurrence instants of a reminder in [from, to), on the wall clock of the person it is for. */
+export const occurrencesOf = (r: ReminderRow, from: string, to: string) =>
+  occurrencesBetween({ rule: r.repeat_rule, startsAt: r.starts_at, timeZone: r.time_zone, endDate: r.end_date, from, to });
+
+/** One occurrence as a list item; a log (from the Scheduler) gives its status. */
+export function toItem(r: ReminderRow, at: string, log: LogRow | undefined, now: number): ReminderItem {
+  const due = Date.parse(at) <= now;
+  const status: ReminderItem['status'] = !log
+    ? due
+      ? 'due'
+      : 'upcoming'
+    : log.status === 'pending'
+      ? due
+        ? 'overdue'
+        : 'due'
+      : log.status;
+  return {
+    reminderId: r.id,
+    logId: log?.id ?? null,
+    title: r.title,
+    category: r.category,
+    forUserId: r.for_user_id,
+    at,
+    status,
+    late: log?.late ?? false,
+    actedBy: log?.acted_by ?? null,
+    actedAt: log?.acted_at ?? null,
+    visibility: r.visibility,
+  };
+}
 
 export function buildPanel(a: {
   reminders: ReminderRow[];
@@ -77,45 +116,9 @@ export function buildPanel(a: {
   const tomorrowStart = startOfLocalDay(addLocalDays(todayDate, 1), a.tz);
   const weekEnd = startOfLocalDay(addLocalDays(todayDate, 8), a.tz);
 
-  const logByKey = new Map<string, LogRow>();
-  for (const l of a.logs) logByKey.set(`${l.reminder_id}|${new Date(l.scheduled_for).toISOString()}`, l);
-
-  const occurrences = (r: ReminderRow, from: string, to: string) =>
-    occurrencesBetween({
-      rule: r.repeat_rule,
-      startsAt: r.starts_at,
-      timeZone: r.time_zone,
-      endDate: r.end_date,
-      from,
-      to,
-    });
-
-  const item = (r: ReminderRow, at: string): ReminderItem => {
-    const log = logByKey.get(`${r.id}|${at}`);
-    const due = Date.parse(at) <= now;
-    const status: ReminderItem['status'] = !log
-      ? due
-        ? 'due'
-        : 'upcoming'
-      : log.status === 'pending'
-        ? due
-          ? 'overdue'
-          : 'due'
-        : log.status;
-    return {
-      reminderId: r.id,
-      logId: log?.id ?? null,
-      title: r.title,
-      category: r.category,
-      forUserId: r.for_user_id,
-      at,
-      status,
-      late: log?.late ?? false,
-      actedBy: log?.acted_by ?? null,
-      actedAt: log?.acted_at ?? null,
-      visibility: r.visibility,
-    };
-  };
+  const logByKey = indexLogs(a.logs);
+  const occurrences = occurrencesOf;
+  const item = (r: ReminderRow, at: string) => toItem(r, at, logByKey.get(logKey(r.id, at)), now);
 
   const byTime = (x: ReminderItem, y: ReminderItem) => x.at.localeCompare(y.at);
   const mine = a.reminders.filter((r) => r.for_user_id === a.meId);

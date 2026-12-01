@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -63,6 +63,8 @@ export function ReminderRowView({
   names,
   act,
   busy,
+  showVisibility,
+  actions,
 }: {
   item: ReminderItem;
   meId: string;
@@ -70,6 +72,10 @@ export function ReminderRowView({
   names: Record<string, string>;
   act: (item: ReminderItem, action: 'done' | 'skip') => void;
   busy: string | null;
+  /** The Dashboard shows who can see each reminder (FR-050). */
+  showVisibility?: boolean;
+  /** Extra buttons such as Edit and Delete. */
+  actions?: ReactNode;
 }) {
   const { t } = useTranslation();
   const mine = item.forUserId === meId;
@@ -85,24 +91,40 @@ export function ReminderRowView({
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {!mine ? <span className="text-muted">{t('reminders.forWhom', { name: names[item.forUserId] ?? t('common.formerMember') })}</span> : null}
+        {showVisibility ? (
+          <span className="text-muted">
+            {t('reminders.visibleTo', { who: t(`reminders.visibility.${item.visibility}`) })}
+          </span>
+        ) : null}
         {showStatus ? (
           <span className={item.status === 'overdue' || item.status === 'missed' ? 'font-semibold text-danger' : 'text-muted'}>
             {item.actedBy && !mine
-              ? t('reminders.actedBy', { status: statusLabel, name: names[item.actedBy] ?? t('common.formerMember') })
-              : statusLabel}
+              ? t('reminders.actedBy', {
+                  status: statusLabel,
+                  name: names[item.actedBy] ?? t('common.formerMember'),
+                  time: item.actedAt ? formatTime(item.actedAt, timeZone) : '',
+                })
+              : item.actedAt
+                ? t('reminders.statusAt', { status: statusLabel, time: formatTime(item.actedAt, timeZone) })
+                : statusLabel}
           </span>
         ) : null}
       </div>
-      {mine && item.logId && TICKABLE.has(item.status) ? (
-        <div className="flex gap-2">
-          <Button size="sm" loading={busy === `${item.logId}:done`} onClick={() => act(item, 'done')}>
-            {doneLabel}
-          </Button>
-          {item.status !== 'missed' ? (
-            <Button size="sm" variant="secondary" loading={busy === `${item.logId}:skip`} onClick={() => act(item, 'skip')}>
-              {t('reminders.skip')}
-            </Button>
+      {(mine && item.logId && TICKABLE.has(item.status)) || actions ? (
+        <div className="flex flex-wrap gap-2">
+          {mine && item.logId && TICKABLE.has(item.status) ? (
+            <>
+              <Button size="sm" loading={busy === `${item.logId}:done`} onClick={() => act(item, 'done')}>
+                {doneLabel}
+              </Button>
+              {item.status !== 'missed' ? (
+                <Button size="sm" variant="secondary" loading={busy === `${item.logId}:skip`} onClick={() => act(item, 'skip')}>
+                  {t('reminders.skip')}
+                </Button>
+              ) : null}
+            </>
           ) : null}
+          {actions}
         </div>
       ) : null}
     </li>

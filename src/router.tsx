@@ -12,6 +12,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { DevicesSection } from '@/features/notifications/DevicesSection';
 
@@ -37,7 +38,7 @@ export function AppRoutes() {
       <Route path="/join/:code" element={<JoinPage />} />
       <Route element={<ShellLayout />}>
         <Route index element={<ChatHome />} />
-        <Route path="/dashboard" element={<PlaceholderPage titleKey="nav.dashboard" />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
         <Route path="/profile" element={<ProfilePage />} />

@@ -1,0 +1,239 @@
+import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { CalendarPlus, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/sheet';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { useToast } from '@/components/feedback/Toaster';
+import { useMe } from '@/features/auth/SessionContext';
+import { useEvents } from '@/features/calendar/api';
+import { EventForm } from '@/features/calendar/EventForm';
+import { clearDone, deleteReminder, useReminderLogs, useReminders } from '@/features/reminders/api';
+import { ReminderForm } from '@/features/reminders/ReminderForm';
+import { ReminderRowView, useFirstNames, useTick } from '@/features/reminders/RemindersPanel';
+import type { ReminderItem, ReminderRow } from '@/features/reminders/selectors';
+import { toAppError } from '@/lib/errors';
+import { formatTime } from '@/lib/time';
+import { buildDashboard, type DashItem } from './selectors';
+
+type Tab = 'mine' | 'setByMe' | 'family' | 'history';
+const TABS: Tab[] = ['mine', 'setByMe', 'family', 'history'];
+
+/** Upcoming events and reminders together, then the reminder tabs and Done (FR-048, FR-050). */
+export function DashboardPage() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const names = useFirstNames();
+  const { act, busy } = useTick();
+  const [since] = useState(() => new Date(Date.now() - 30 * 86_400_000).toISOString());
+  const reminders = useReminders();
+  const logs = useReminderLogs(since);
+  const events = useEvents();
+  const [tab, setTab] = useState<Tab>('mine');
+  const [sheet, setSheet] = useState<'reminder' | 'event' | { edit: ReminderRow } | null>(null);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [clearing, setClearing] = useState(false);
+  const [busyClear, setBusyClear] = useState(false);
+  const timers = useRef(new Map<string, number>());
+
+  const rows = useMemo(() => (reminders.data ?? []).filter((r) => !hidden.has(r.id)), [reminders.data, hidden]);
+  const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
+  const dash = useMemo(
+    () =>
+      buildDashboard({
+        reminders: rows,
+        logs: logs.data ?? [],
+        events: events.data ?? [],
+        meId: me.id,
+        now: new Date().toISOString(),
+        tz: me.timeZone,
+      }),
+    [rows, logs.data, events.data, me.id, me.timeZone],
+  );
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['reminders'] }),
+      queryClient.invalidateQueries({ queryKey: ['reminder_logs'] }),
+    ]);
+
+  // E.8: the delete waits 5 seconds behind an Undo.
+  const remove = (id: string) => {
+    setHidden((h) => new Set(h).add(id));
+    const timer = window.setTimeout(() => {
+      timers.current.delete(id);
+      deleteReminder(id)
+        .then(refresh)
+        .catch((e) => {
+          toast.error(toAppError(e).message);
+          setHidden((h) => {
+            const next = new Set(h);
+            next.delete(id);
+            return next;
+          });
+        });
+    }, 5000);
+    timers.current.set(id, timer);
+    toast.undo(t('dashboard.deleted'), () => {
+      window.clearTimeout(timers.current.get(id));
+      timers.current.delete(id);
+      setHidden((h) => {
+        const next = new Set(h);
+        next.delete(id);
+        return next;
+      });
+    });
+  };
+
+  const canEdit = (r: ReminderRow | undefined) => Boolean(r && (r.for_user_id === me.id || r.created_by === me.id));
+  const reminderRow = (i: ReminderItem, key: string, withActions = true) => {
+    const r = byId.get(i.reminderId);
+    return (
+      <ReminderRowView
+        key={key}
+        item={i}
+        meId={me.id}
+        timeZone={me.timeZone}
+        names={names}
+        act={(x, a) => void act(x, a)}
+        busy={busy}
+        showVisibility
+        actions={
+          withActions && r && canEdit(r) ? (
+            <>
+              <Button size="sm" variant="text" onClick={() => setSheet({ edit: r })}>
+                {t('dashboard.edit')}
+              </Button>
+              <Button size="sm" variant="text" onClick={() => remove(r.id)}>
+                {t('dashboard.delete')}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
+    );
+  };
+
+  const dashRow = (i: DashItem) =>
+    i.kind === 'reminder' ? (
+      reminderRow(i, `r-${i.reminderId}-${i.at}`)
+    ) : (
+      <li key={`e-${i.key}`} className="flex flex-col gap-1 rounded-lg border-2 border-border p-2">
+        <Link to={`/calendar?event=${i.eventId}`} className="flex items-baseline justify-between gap-2 font-medium underline-offset-4 hover:underline">
+          <span>{i.title}</span>
+          <span className="text-sm font-normal text-muted">
+            {i.allDay ? t('calendar.allDay') : formatTime(i.start, me.timeZone)}
+          </span>
+        </Link>
+        <span className="text-sm text-muted">{t('dashboard.event')}</span>
+      </li>
+    );
+
+  const section = (key: 'today' | 'next7', items: DashItem[]) => (
+    <section aria-labelledby={`dash-${key}`} className="flex flex-col gap-2">
+      <h2 id={`dash-${key}`} className="text-xl font-semibold">
+        {t(`dashboard.${key}`)}
+      </h2>
+      {items.length === 0 ? <p className="text-muted">{t('dashboard.nothing')}</p> : <ul className="flex flex-col gap-2">{items.map(dashRow)}</ul>}
+    </section>
+  );
+
+  const tabItems = dash.tabs[tab];
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{t('nav.dashboard')}</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setSheet('reminder')}>
+            <Plus className="h-5 w-5" aria-hidden />
+            {t('reminders.add')}
+          </Button>
+          <Button variant="secondary" onClick={() => setSheet('event')}>
+            <CalendarPlus className="h-5 w-5" aria-hidden />
+            {t('calendar.add')}
+          </Button>
+        </div>
+      </div>
+
+      {section('today', dash.today)}
+      {section('next7', dash.next7)}
+
+      <section aria-labelledby="dash-reminders" className="flex flex-col gap-3">
+        <h2 id="dash-reminders" className="text-xl font-semibold">
+          {t('reminders.title')}
+        </h2>
+        <div role="tablist" aria-label={t('reminders.title')} className="flex flex-wrap gap-2">
+          {TABS.map((k) => (
+            <Button key={k} role="tab" size="sm" aria-selected={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
+              {t(`dashboard.tabs.${k}`)}
+            </Button>
+          ))}
+        </div>
+        <div role="tabpanel">
+          {tabItems.length === 0 ? (
+            <p className="text-muted">{t('dashboard.emptyTab')}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {tabItems.map((i) => reminderRow(i, `${tab}-${i.reminderId}-${i.at}-${i.logId ?? ''}`, tab !== 'history'))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <details className="rounded-lg border-2 border-border p-3">
+        <summary className="cursor-pointer font-semibold">{t('dashboard.done', { count: dash.done.length })}</summary>
+        <div className="mt-3 flex flex-col gap-3">
+          {dash.done.length === 0 ? (
+            <p className="text-muted">{t('dashboard.doneEmpty')}</p>
+          ) : (
+            <>
+              <ul className="flex flex-col gap-2">{dash.done.map((i) => reminderRow(i, `done-${i.reminderId}`, false))}</ul>
+              <Button variant="secondary" className="self-start" onClick={() => setClearing(true)}>
+                {t('dashboard.clearDone')}
+              </Button>
+            </>
+          )}
+          <p className="text-sm text-muted">{t('dashboard.doneHint')}</p>
+        </div>
+      </details>
+
+      <ConfirmDialog
+        open={clearing}
+        onOpenChange={setClearing}
+        title={t('dashboard.clearTitle')}
+        body={t('dashboard.clearBody')}
+        confirmLabel={t('dashboard.clearDone')}
+        busy={busyClear}
+        onConfirm={() => {
+          setBusyClear(true);
+          void clearDone()
+            .then(refresh)
+            .catch((e) => toast.error(toAppError(e).message))
+            .finally(() => {
+              setBusyClear(false);
+              setClearing(false);
+            });
+        }}
+      />
+
+      <Sheet
+        open={sheet !== null}
+        onOpenChange={(o) => !o && setSheet(null)}
+        title={
+          sheet === 'event'
+            ? t('calendar.form.newTitle')
+            : typeof sheet === 'object' && sheet
+              ? t('reminders.form.editTitle')
+              : t('reminders.form.newTitle')
+        }
+      >
+        {sheet === 'reminder' ? <ReminderForm reminder={null} onSaved={() => setSheet(null)} /> : null}
+        {sheet === 'event' ? <EventForm event={null} timeZone={me.timeZone} onSaved={() => setSheet(null)} /> : null}
+        {typeof sheet === 'object' && sheet ? <ReminderForm reminder={sheet.edit} onSaved={() => setSheet(null)} /> : null}
+      </Sheet>
+    </div>
+  );
+}

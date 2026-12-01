@@ -471,7 +471,7 @@
       "missed": "Missed"
     },
     "forWhom": "for {{name}}",
-    "actedBy": "{{status}} by {{name}}",
+    "actedBy": "{{status}} by {{name}}, {{time}}",
     "alreadyRecorded": "Already recorded.",
     "categories": {
       "medication": "Medication",
@@ -525,7 +525,9 @@
       "saved": "Reminder saved.",
       "medUnderstood": "I understand",
       "medEveryone": "The whole family will see this medication's title and whether it was taken."
-    }
+    },
+    "visibleTo": "Visible to: {{who}}",
+    "statusAt": "{{status}}, {{time}}"
   },
   "notifications": {
     "title": "Notifications",
@@ -563,5 +565,28 @@
       "skip": "Skipped.",
       "already": "Already recorded."
     }
+  },
+  "dashboard": {
+    "today": "Today",
+    "next7": "Next 7 days",
+    "nothing": "Nothing planned.",
+    "event": "Event",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleted": "Reminder deleted.",
+    "tabs": {
+      "mine": "Mine",
+      "setByMe": "Set by me for others",
+      "family": "Family",
+      "history": "History"
+    },
+    "emptyTab": "No reminders here.",
+    "done_one": "Done ({{count}})",
+    "done_other": "Done ({{count}})",
+    "doneEmpty": "Nothing done yet.",
+    "doneHint": "Done reminders that do not repeat are removed automatically after 30 days.",
+    "clearDone": "Clear done",
+    "clearTitle": "Clear done reminders?",
+    "clearBody": "Done reminders that do not repeat will be deleted now, with their history. This cannot be undone."
   }
 }
