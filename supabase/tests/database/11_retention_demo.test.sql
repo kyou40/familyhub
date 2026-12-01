@@ -38,17 +38,17 @@ select public.accept_invite((select code from inv limit 1));
 select tests.login_as('demokid');
 select public.accept_invite((select code from inv offset 1 limit 1));
 insert into public.chat_messages (family_id, body) values (public.my_family_id(), 'Something a visitor typed');
+create temp table demo on commit drop as select public.my_family_id() as fam;
 select tests.logout();
 
 select public.reset_demo_family();
-select is((select count(*) from public.chat_messages m join public.families f on f.id = m.family_id
-            where f.name = 'Demo family' and m.kind = 'message'), 6::bigint,
+select is((select count(*) from public.chat_messages m where m.family_id = (select fam from demo) and m.kind = 'message'), 6::bigint,
   'reset_demo_family leaves exactly the 6 seed messages');
 select is((select count(*) from public.chat_messages where body = 'Something a visitor typed'), 0::bigint,
   'what visitors typed is gone');
-select is((select count(*) from public.reminders r join public.families f on f.id = r.family_id where f.name = 'Demo family'),
+select is((select count(*) from public.reminders r where r.family_id = (select fam from demo)),
   3::bigint, 'the 3 seed reminders are back');
-select is((select count(*) from public.events e join public.families f on f.id = e.family_id where f.name = 'Demo family'),
+select is((select count(*) from public.events e where e.family_id = (select fam from demo)),
   3::bigint, 'and the 3 seed events');
 
 -- Demo accounts cannot delete themselves.

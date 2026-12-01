@@ -50,7 +50,7 @@ select public.leave_family();
 select tests.logout();
 select is((select count(*) from public.location_viewers where viewer_id = tests.uid('dad')), 0::bigint,
   'leave_family cascades per C.4 rule 2: viewer rows go');
-select is((select author_id from public.chat_messages where body = 'On my way home'), null,
+select is((select author_id from public.chat_messages where body = 'On my way home' and family_id = (select family_id from ev)), null,
   'his messages stay, attributed to Former member');
 select is((select count(*) from public.event_participants where event_id = (select id from ev)), 0::bigint,
   'he drops out of event participants');
