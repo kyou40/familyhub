@@ -536,7 +536,7 @@
           "smtp": {
             "enabled": true,
             "host": "env(SMTP_HOST)",
-            "port": "env(SMTP_PORT)",
+            "port": 587,
             "user": "env(SMTP_USER)",
             "pass": "env(SMTP_PASS)",
             "admin_email": "env(SMTP_SENDER_EMAIL)",
