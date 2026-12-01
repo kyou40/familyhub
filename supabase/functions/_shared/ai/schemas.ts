@@ -51,6 +51,16 @@ function namedIn(text: string | undefined, name: string): boolean {
   return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, 'iu').test(text);
 }
 
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/** When the text names weekdays, the date must fall on one of them (models miscount days). */
+function onNamedWeekday(text: string | undefined, date: string): boolean {
+  if (text === undefined) return true;
+  const named = WEEKDAYS.filter((d) => new RegExp(`\\b${d}\\b`, 'i').test(text));
+  if (named.length === 0) return true;
+  return named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!);
+}
+
 const loose = z.object({}).passthrough();
 const quickAddReply = z.union([
   z.object({ status: z.literal('ok'), events: z.array(loose) }),
@@ -104,7 +114,7 @@ const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
 function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
   const title = text(raw.title, LIMITS.eventTitle.max);
   const date = dateInWindow(raw.date, ctx.today);
-  if (!title || !date) return null;
+  if (!title || !date || !onNamedWeekday(ctx.text, date)) return null;
   const start = time(raw.start_time);
   let end = start ? time(raw.end_time) : null;
   if (start && end && end <= start) end = null;
@@ -152,7 +162,10 @@ export function validateDraftEvents(
   return events.length > 0 ? { ok: events } : { invalid: true };
 }
 
-export function validateSuggestions(raw: unknown, ctx: AiContext & { messageCount: number }): Suggestion[] {
+export function validateSuggestions(
+  raw: unknown,
+  ctx: AiContext & { messageCount: number; /** Texts sent, by index: person and weekday checks. */ messageTexts?: string[] },
+): Suggestion[] {
   const parsed = chatSuggestReply.safeParse(raw);
   if (!parsed.success || ctx.messageCount < 1) return [];
   const latest = ctx.messageCount - 1;
@@ -161,18 +174,21 @@ export function validateSuggestions(raw: unknown, ctx: AiContext & { messageCoun
     if (s.kind !== 'event' && s.kind !== 'reminder') continue;
     const title = text(s.title, LIMITS.eventTitle.max);
     if (!title) continue;
-    const date = s.date == null ? null : dateInWindow(s.date, ctx.today);
-    if (s.date != null && date === null) continue;
     const source =
       typeof s.source === 'number' && Number.isInteger(s.source) && s.source >= 0 && s.source <= latest
         ? s.source
         : latest;
+    const sourceText = ctx.messageTexts?.[source];
+    const date = s.date == null ? null : dateInWindow(s.date, ctx.today);
+    if (s.date != null && (date === null || !onNamedWeekday(sourceText, date))) continue;
+    const person = findMember(s.person, ctx.memberFirstNames)?.[0] ?? null;
     out.push({
       kind: s.kind,
       title,
       date,
       time: time(s.time),
-      person: findMember(s.person, ctx.memberFirstNames)?.[0] ?? null,
+      // FR-062 applies to cards too: a person only when the message names them.
+      person: person && namedIn(ctx.messageTexts ? sourceText ?? '' : undefined, person) ? person : null,
       source,
     });
     if (out.length === LIMITS.cardsPerCheck) break;

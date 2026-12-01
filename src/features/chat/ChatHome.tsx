@@ -1,14 +1,36 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Sheet } from '@/components/ui/sheet';
+import { useMe } from '@/features/auth/SessionContext';
+import { useSuggestions } from '@/features/ai/api';
+import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
+import { EventForm } from '@/features/calendar/EventForm';
+import type { EventFormValues } from '@/features/calendar/schema';
+import { AiNotice } from './AiNotice';
 import { HomePage } from './HomePage';
 import { PinnedBanner } from './PinnedBanner';
 import { useMessages, usePinned } from './api';
 import { usePinning } from './usePinning';
 
-/** Home: the chat plus the pinned banner. Later tasks add cards and the reminders panel. */
+/** Home: the chat, the pinned banner and AI cards. A later task adds the reminders panel. */
 export function ChatHome() {
+  const { t } = useTranslation();
+  const me = useMe();
   const pinned = usePinned();
   const messages = useMessages();
+  const suggestions = useSuggestions();
   const { toggle, dialog } = usePinning(pinned.data ?? []);
+  const [editing, setEditing] = useState<{ initial: Partial<EventFormValues>; suggestionId: string } | null>(null);
+
+  const byMessage = useMemo(() => {
+    const map = new Map<string, SuggestionRow[]>();
+    for (const s of suggestions.data ?? []) {
+      const list = map.get(s.source_message_id) ?? [];
+      list.unshift(s);
+      map.set(s.source_message_id, list);
+    }
+    return map;
+  }, [suggestions.data]);
 
   // Scroll to a pinned message, loading older pages until it is on screen (FR-028).
   const jump = useCallback(
@@ -32,10 +54,40 @@ export function ChatHome() {
   return (
     <>
       <HomePage
-        banner={<PinnedBanner pinned={pinned.data ?? []} onJump={(id) => void jump(id)} />}
+        banner={
+          <div className="flex flex-col gap-2">
+            <AiNotice />
+            <PinnedBanner pinned={pinned.data ?? []} onJump={(id) => void jump(id)} />
+          </div>
+        }
         onPinToggle={(m) => void toggle(m)}
+        renderBelow={(m) =>
+          byMessage.get(m.id)?.map((s) => (
+            <SuggestionCard
+              key={s.id}
+              suggestion={s}
+              messageDeleted={Boolean(m.deleted_at)}
+              onEditEvent={(initial, suggestionId) => setEditing({ initial, suggestionId })}
+            />
+          ))
+        }
       />
       {dialog}
+      <Sheet
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={t('calendar.form.newTitle')}
+      >
+        {editing ? (
+          <EventForm
+            event={null}
+            initial={editing.initial}
+            suggestionId={editing.suggestionId}
+            timeZone={me.timeZone}
+            onSaved={() => setEditing(null)}
+          />
+        ) : null}
+      </Sheet>
     </>
   );
 }

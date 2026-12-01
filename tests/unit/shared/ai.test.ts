@@ -4,7 +4,7 @@ import { describeEvent } from '@shared/ai/describe';
 import { validateDraftEvents, validateSuggestions, type DraftEvent } from '@shared/ai/schemas';
 import { dedupeKey, isSkippableMessage, normaliseTitle } from '@shared/ai/normalise';
 import { shouldHandOver } from '@shared/ai/handover';
-import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM } from '@shared/ai/prompts';
+import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '@shared/ai/prompts';
 import { draftToPayload, draftToFormValues } from '@shared/ai/draft';
 import { fakeIlmu } from '@shared/ai/fake';
 
@@ -61,7 +61,7 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
     expect(validateDraftEvents(raw, { ...ctx, text: 'dinner next Saturday' })).toEqual({
       ok: [expect.objectContaining({ participants: [] })],
     });
-    expect(validateDraftEvents(raw, { ...ctx, text: 'dentist for dad on Monday' })).toEqual({
+    expect(validateDraftEvents(raw, { ...ctx, text: 'dentist for dad on the 5th' })).toEqual({
       ok: [expect.objectContaining({ participants: [DAD] })],
     });
   });
@@ -73,6 +73,11 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
     expect(validateDraftEvents(raw, { ...ctx, text: 'swimming every Saturday, remind me an hour before' })).toEqual({
       ok: [expect.objectContaining({ repeat: 'weekly', reminder_minutes: 60 })],
     });
+  });
+  it('drops a date that is not on a weekday the sentence names', () => {
+    const raw = { status: 'ok', events: [{ title: 'Swim', date: '2026-12-08' }, { title: 'Piano', date: '2026-12-04' }] };
+    const r = validateDraftEvents(raw, { ...ctx, text: 'swimming on Tuesday and piano on Thursday' });
+    expect(r).toEqual({ ok: [expect.objectContaining({ title: 'Swim', date: '2026-12-08' })] });
   });
   it('falls back to safe values for an unknown category, repeat or reminder', () => {
     const r = validateDraftEvents(event({ date: '2026-12-05', category: 'party', repeat: 'daily', reminder_minutes: 5 }), ctx);
@@ -122,6 +127,16 @@ describe('validateSuggestions (FR-069)', () => {
     expect(validateSuggestions(raw, { ...ctx, messageCount: 3 })).toEqual([
       { kind: 'reminder', title: 'Ok', date: null, time: null, person: null, source: 2 },
     ]);
+  });
+  it('keeps a person only when the source message names them, and a date only on a named weekday', () => {
+    const raw = {
+      suggestions: [
+        { kind: 'event', title: 'Dinner', date: '2026-12-07', person: 'Mum', source: 1 },
+        { kind: 'event', title: 'Dinner', date: '2026-12-06', person: 'Mum', source: 1 },
+      ],
+    };
+    const r = validateSuggestions(raw, { ...ctx, messageCount: 2, messageTexts: ['hi', 'There will be a dinner this Sunday'] });
+    expect(r).toEqual([{ kind: 'event', title: 'Dinner', date: '2026-12-06', time: null, person: null, source: 1 }]);
   });
   it('returns nothing for a malformed reply', () => {
     expect(validateSuggestions(null, { ...ctx, messageCount: 1 })).toEqual([]);
@@ -240,5 +255,16 @@ describe('fakeIlmu (AI_FAKE=1: local runs and tests without the key)', () => {
   });
   it('can simulate an outage', async () => {
     await expect(fakeIlmu(QUICK_ADD_SYSTEM, user('[ai-down] dinner tomorrow'))).rejects.toBeInstanceOf(AiUnavailableError);
+  });
+});
+
+describe('upcomingDays (date hints sent with every AI call)', () => {
+  it('lists the next days with weekday names, starting today', () => {
+    const d = upcomingDays('2026-12-01', 3);
+    expect(d).toEqual([
+      { date: '2026-12-01', weekday: 'Tuesday' },
+      { date: '2026-12-02', weekday: 'Wednesday' },
+      { date: '2026-12-03', weekday: 'Thursday' },
+    ]);
   });
 });

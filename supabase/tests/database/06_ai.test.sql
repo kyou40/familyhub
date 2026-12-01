@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(15);
 
 select tests.create_user('mum');
 select tests.create_user('dad');
@@ -70,6 +70,16 @@ select throws_ok(
 select throws_ok(
   format($$ select public.dismiss_suggestion(%L) $$, (select id from cards where kind = 'event')),
   'P0001', 'conflict:already_acted', 'dismissing an accepted card conflicts');
+
+-- FR-075: messages written while AI was off are never sent later. Switching on
+-- records the moment; chat-suggest only sends messages written after it.
+select tests.login_as('mum');
+update public.families set ai_suggestions_enabled = false where id = public.my_family_id();
+select throws_ok($$ update public.families set ai_enabled_since = '2000-01-01' where id = public.my_family_id() $$,
+  '42501', null, 'members cannot move the switch-on time');
+update public.families set ai_suggestions_enabled = true where id = public.my_family_id();
+select ok((select ai_enabled_since >= now() from public.families where id = public.my_family_id()),
+  'switching AI on records when it was switched on');
 
 -- ai_usage counts by the member's local day, not UTC.
 select tests.logout();

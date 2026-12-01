@@ -507,10 +507,11 @@
   },
   // signup is public (it checks the CAPTCHA and the registration/invite code itself);
   // publishable keys are not JWTs, so the gateway JWT check must be off for it.
-  // quick-add checks the caller itself (user session).
+  // quick-add checks the caller itself (user session); chat-suggest checks the cron secret.
   "functions": {
     "signup": { "verify_jwt": false },
-    "quick-add": { "verify_jwt": false }
+    "quick-add": { "verify_jwt": false },
+    "chat-suggest": { "verify_jwt": false }
   },
 
   // Overrides for the hosted project (supabase config push). Everything not listed

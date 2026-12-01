@@ -428,6 +428,25 @@
       "add": "Add",
       "edit": "Edit",
       "similar": "Something similar is already on the calendar that day."
+    },
+    "card": {
+      "label": "AI suggestion",
+      "eventText": "Add to calendar: {{summary}}",
+      "reminderWhen": "{{title}}, {{when}}",
+      "timeToChoose": "{{title}} (time to choose)",
+      "addToCalendar": "Add to calendar",
+      "addReminder": "Add reminder",
+      "dismiss": "Dismiss",
+      "addedBy": "Added to calendar by {{name}}",
+      "reminderBy": "Reminder added by {{name}}",
+      "dismissedBy": "Dismissed by {{name}}",
+      "messageDeleted": "Message deleted",
+      "reminderSoon": "Reminders arrive in the next update. The card stays here until then."
+    },
+    "notice": {
+      "title": "About AI suggestions",
+      "body": "Messages in this chat are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and the time zone are sent. Any member can switch this off in Settings.",
+      "ok": "Got it"
     }
   }
 }

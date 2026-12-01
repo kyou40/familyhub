@@ -9,7 +9,7 @@ import { corsHeaders, errorResponse, json } from '../_shared/http.ts';
 import { LIMITS, charLength } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
-import { QUICK_ADD_SYSTEM } from '../_shared/ai/prompts.ts';
+import { QUICK_ADD_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validateDraftEvents, type DraftEvent } from '../_shared/ai/schemas.ts';
 import { describeEvent } from '../_shared/ai/describe.ts';
 import { draftToPayload } from '../_shared/ai/draft.ts';
@@ -91,6 +91,7 @@ Deno.serve(async (req) => {
       today,
       weekday: formatInTimeZone(now, caller.timeZone, 'EEEE'),
       time_zone: caller.timeZone,
+      days: upcomingDays(today),
       members: Object.keys(byName),
     });
   } catch (e) {
