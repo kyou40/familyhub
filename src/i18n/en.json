@@ -524,5 +524,42 @@
       "medUnderstood": "I understand",
       "medEveryone": "The whole family will see this medication's title and whether it was taken."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "No notifications yet.",
+    "unread": "Unread",
+    "gone": "This item no longer exists.",
+    "devices": {
+      "title": "Devices with notifications",
+      "none": "No devices yet.",
+      "thisDevice": "This device",
+      "enable": "Get notifications on this device",
+      "remove": "Remove",
+      "enabled": "Notifications are on for this device.",
+      "denied": "Notifications are blocked in this browser. Allow them in the browser's site settings to get reminders here.",
+      "unsupported": "This browser cannot show notifications. Reminders still appear in the app.",
+      "limit": "You can have up to 5 devices. Remove one first."
+    },
+    "offer": {
+      "body": "Get your reminders on this device, even when FamilyHub is closed.",
+      "enable": "Turn on notifications",
+      "later": "Not now"
+    },
+    "blocked": "Notifications are blocked for FamilyHub in this browser. Reminders still appear in the app; allow notifications in the browser settings to get them here.",
+    "ios": {
+      "title": "Add FamilyHub to your Home Screen",
+      "body": "On iPhone and iPad, notifications only work when FamilyHub is opened from the Home Screen.",
+      "step1": "Tap the Share button at the bottom of Safari.",
+      "step2": "Choose Add to Home Screen, then Add.",
+      "step3": "Open FamilyHub from the new icon and turn on notifications here."
+    },
+    "occurrence": {
+      "done": "Marked as done.",
+      "skip": "Skipped.",
+      "already": "Already recorded."
+    }
   }
 }

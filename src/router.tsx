@@ -12,6 +12,8 @@ import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
+import { DevicesSection } from '@/features/notifications/DevicesSection';
 
 /** Family pages share the shell; a member without a family only reaches settings (C.1). */
 function ShellLayout() {
@@ -39,7 +41,8 @@ export function AppRoutes() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/location" element={<PlaceholderPage titleKey="nav.location" />} />
         <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/settings" element={<SettingsPage devices={<DevicesSection />} />} />
         <Route path="*" element={<PlaceholderPage titleKey="errors.not_found.default" />} />
       </Route>
     </Routes>

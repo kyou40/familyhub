@@ -5,7 +5,7 @@ import { LogOut, Settings, User } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { useMe } from '@/features/auth/SessionContext';
 import { signOut } from '@/features/auth/api';
-import { BellSlot } from './slots';
+import { Bell } from '@/features/notifications/Bell';
 
 /** Bell with unread count and the member's avatar menu (F.2). */
 export function TopBarActions() {
@@ -13,7 +13,7 @@ export function TopBarActions() {
   const me = useMe();
   return (
     <>
-      <BellSlot />
+      {me.familyId ? <Bell /> : null}
       <Menu.Root>
         <Menu.Trigger
           className="flex min-h-touch min-w-touch items-center justify-center rounded-full"

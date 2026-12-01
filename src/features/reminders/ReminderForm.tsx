@@ -12,6 +12,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { updateMe } from '@/features/profile/api';
 import { toAppError } from '@/lib/errors';
+import { markPushOffer } from '@/features/notifications/PushOffer';
 import { createReminder, setReminderVisibility, updateReminder } from './api';
 import { MedicationEveryoneNotice, MedicationFirstNotice } from './MedicationNotices';
 import { REMINDER_CATEGORIES, REPEAT_CHOICES, reminderSchema, toReminderPayload, type ReminderFormValues } from './schema';
@@ -119,6 +120,8 @@ export function ReminderForm({
         }
       } else {
         saved = await createReminder(payload, suggestionId);
+        // FR-091: the first reminder is the moment to offer notifications.
+        markPushOffer();
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['reminders'] }),

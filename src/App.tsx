@@ -9,6 +9,7 @@ import { AppRoutes } from '@/router';
 import { ToastProvider } from '@/components/feedback/Toaster';
 import { useAuth } from '@/features/auth/SessionContext';
 import { useLiveSignals } from '@/lib/signals';
+import { PushBridge } from '@/features/notifications/PushBridge';
 
 /** Subscribes to the family and user signal channels once per session (Task 8). */
 function LiveSignals() {
@@ -31,6 +32,7 @@ export default function App() {
         <SessionProvider>
           <ToastProvider>
             <LiveSignals />
+            <PushBridge />
             <AuthGate>
               <AppRoutes />
             </AuthGate>

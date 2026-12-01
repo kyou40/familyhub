@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
       body: e.all_day
         ? `On ${formatInTimeZone(new Date(p.occurrence_start), e.time_zone, 'EEEE d MMMM')}, all day`
         : `Starts at ${timeIn(p.occurrence_start, tzOf(user_id))}`,
-      target_url: '/calendar',
+      target_url: `/calendar?event=${e.id}`,
       dedupe_key: `event:${e.id}:${p.occurrence_start}:${e.reminder_minutes}`,
     }));
   });

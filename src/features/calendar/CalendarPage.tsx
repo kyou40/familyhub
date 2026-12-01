@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatInTimeZone } from 'date-fns-tz';
 import { Plus } from 'lucide-react';
@@ -42,6 +43,8 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
   const [view, setView] = useState<View>(() => defaultView(window.innerWidth, me.textSize));
   const [category, setCategory] = useState<Category | ''>('');
   const [panel, setPanel] = useState<Panel>(null);
+  const [params, setParams] = useSearchParams();
+  const [gone, setGone] = useState(false);
   const today = formatInTimeZone(new Date(), me.timeZone, 'yyyy-MM-dd');
   const [range, setRange] = useState({
     from: addLocalDays(today, -7),
@@ -66,6 +69,17 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
     [filtered, range, me.timeZone],
   );
 
+  // Opened from a notification: show that event, or say it was deleted.
+  const linked = params.get('event');
+  useEffect(() => {
+    if (!linked || !events.data) return;
+    const instance = agenda.find((i) => i.event.id === linked) ?? visible.find((i) => i.event.id === linked);
+    const exists = events.data.some((e) => e.id === linked);
+    if (instance) setPanel({ kind: 'details', instance });
+    setGone(!exists);
+    if (exists) setParams({}, { replace: true });
+  }, [linked, events.data, agenda, visible, setParams]);
+
   const addButton = (
     <Button onClick={() => setPanel({ kind: 'new' })}>
       <Plus className="h-5 w-5" aria-hidden />
@@ -79,6 +93,11 @@ export function CalendarPage({ top }: { top?: ReactNode }) {
         <h1 className="text-2xl font-semibold">{t('calendar.title')}</h1>
         {addButton}
       </div>
+      {gone ? (
+        <p role="status" className="rounded-lg border-2 border-border p-3">
+          {t('notifications.gone')}
+        </p>
+      ) : null}
       {top ?? (
         <QuickAddBox
           onOpenForm={(initial) => setPanel({ kind: 'new', initial, source: 'ai_quick_add' })}
