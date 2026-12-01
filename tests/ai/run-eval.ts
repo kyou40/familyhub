@@ -69,7 +69,7 @@ async function suggest(c: SnippetCase) {
       time_zone: TZ,
       days: upcomingDays(c.today),
       members: MEMBERS,
-      messages: c.messages.map((m, index) => ({ index, from: m.author, text: m.body })),
+      messages: c.messages.map((m, index) => ({ index, from: m.author, text: m.body, new: true })),
     },
     timeoutMs: 20_000,
   });

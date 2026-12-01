@@ -33,7 +33,8 @@ Job: turn the sentence in "text" into calendar events.
 
 export const CHAT_SUGGEST_SYSTEM = `${SHARED}
 
-Job: read the family chat in "messages" (oldest first; each has "index", "from" and "text") and suggest at most 2 helpful items, mainly from the latest messages.
+Job: read the family chat in "messages" (oldest first; each has "index", "from", "text" and "new") and suggest at most 2 helpful items.
+- Only suggest from messages with "new": true. Older messages were already checked: use them only to understand the new ones, never as a source.
 - Suggest an "event" when a message states a plan, appointment or occasion on a day: "There will be a dinner this Sunday" gives an event "Dinner" on that Sunday; "Mum has a doctor's appointment on Friday at 3" gives "Doctor's appointment" on Friday at 15:00. An event needs a date; without one, suggest nothing for it.
 - Suggest a "reminder" when a message says something needs doing, even without a date: help to, need to, have to, don't forget, remind, can someone, please bring, buy, pick up, pay, renew, return, call. "Help to buy milk later" gives a reminder "Buy milk" with no date and no time; "Need to pay the water bill before Friday" gives "Pay the water bill".
 - The title is short and starts with what happens or what to do ("Dinner", "Buy milk", "Call Grandma"), without the date, time or people.

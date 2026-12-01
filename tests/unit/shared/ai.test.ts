@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AiUnavailableError, callIlmuJson } from '@shared/ai/ilmu';
 import { describeEvent } from '@shared/ai/describe';
 import { validateDraftEvents, validateSuggestions, type DraftEvent } from '@shared/ai/schemas';
-import { dedupeKey, isSkippableMessage, normaliseTitle } from '@shared/ai/normalise';
+import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '@shared/ai/normalise';
 import { shouldHandOver } from '@shared/ai/handover';
 import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '@shared/ai/prompts';
 import { draftToPayload, draftToFormValues } from '@shared/ai/draft';
@@ -81,6 +81,10 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
       ok: [expect.objectContaining({ date: '2026-12-09' })],
     });
   });
+  it("moves a miscounted 'tomorrow' in quick-add", () => {
+    const r = validateDraftEvents({ status: 'ok', events: [{ title: 'Vet', date: '2026-12-06' }] }, { ...ctx, text: 'vet tomorrow at noon' });
+    expect(r).toEqual({ ok: [expect.objectContaining({ date: '2026-12-05' })] });
+  });
   it('drops a date that is not on any of several weekdays the sentence names', () => {
     const raw = { status: 'ok', events: [{ title: 'Swim', date: '2026-12-08' }, { title: 'Piano', date: '2026-12-04' }] };
     const r = validateDraftEvents(raw, { ...ctx, text: 'swimming on Tuesday and piano on Thursday' });
@@ -146,6 +150,27 @@ describe('validateSuggestions (FR-069)', () => {
     const dinner = { kind: 'event', title: 'Dinner', date: '2026-12-06', time: null, person: null, source: 1 };
     expect(r).toEqual([dinner, dinner]);
   });
+  it('drops a suggestion that shares no word with the message it cites (grounding)', () => {
+    const raw = { suggestions: [{ kind: 'reminder', title: 'Buy milk', source: 0 }, { kind: 'event', title: 'Dinner', date: '2026-12-04', source: 0 }] };
+    expect(validateSuggestions(raw, { ...ctx, messageCount: 1, messageTexts: ['Lets have dinner tonight'] }).map((x) => x.title)).toEqual(['Dinner']);
+    expect(validateSuggestions(raw, { ...ctx, messageCount: 1, messageTexts: ['Hi'] })).toEqual([]);
+  });
+  it("puts 'tonight', 'today' and 'tomorrow' on the right day", () => {
+    const raw = (date: string) => ({ suggestions: [{ kind: 'event', title: 'Dinner', date, source: 0 }] });
+    // ctx.today is 4 December.
+    expect(validateSuggestions(raw('2026-12-05'), { ...ctx, messageCount: 1, messageTexts: ['Dinner tonight'] })[0]?.date).toBe('2026-12-04');
+    expect(validateSuggestions(raw('2026-12-04'), { ...ctx, messageCount: 1, messageTexts: ['Dinner tomorrow'] })[0]?.date).toBe('2026-12-05');
+  });
+  it('drops suggestions that point at messages checked before (only new messages count)', () => {
+    const raw = {
+      suggestions: [
+        { kind: 'event', title: 'Dinner', date: '2026-12-12', source: 1 },
+        { kind: 'reminder', title: 'Buy milk', source: 3 },
+      ],
+    };
+    const r = validateSuggestions(raw, { ...ctx, messageCount: 4, firstNew: 3 });
+    expect(r.map((x) => x.title)).toEqual(['Buy milk']);
+  });
   it('returns nothing for a malformed reply', () => {
     expect(validateSuggestions(null, { ...ctx, messageCount: 1 })).toEqual([]);
   });
@@ -156,6 +181,10 @@ describe('normalise (FR-068, FR-073)', () => {
     expect(normaliseTitle('  The   Dinner at  GRANDMA ')).toBe('dinner at grandma');
     expect(dedupeKey('event', 'A dinner', '2026-12-05')).toBe('event|dinner|2026-12-05');
     expect(dedupeKey('reminder', 'Buy cake', null)).toBe('reminder|buy cake|');
+  });
+  it('scopes a date-less suggestion to the day it was made', () => {
+    expect(dedupeKey('reminder', 'Buy milk', null, '2026-12-01')).toBe('reminder|buy milk|on:2026-12-01');
+    expect(dedupeKey('event', 'Dinner', '2026-12-05', '2026-12-01')).toBe('event|dinner|2026-12-05');
   });
   it('skips short and emoji-only messages', () => {
     expect(isSkippableMessage(null)).toBe(true);
@@ -274,5 +303,21 @@ describe('upcomingDays (date hints sent with every AI call)', () => {
       { date: '2026-12-02', weekday: 'Wednesday' },
       { date: '2026-12-03', weekday: 'Thursday' },
     ]);
+  });
+});
+
+describe('planCards (FR-070, FR-073)', () => {
+  const s1 = { key: 'reminder|buy milk|on:2026-12-01', sourceMessageId: 'm9' };
+  const s2 = { key: 'event|dinner|2026-12-05', sourceMessageId: 'm9' };
+  it('inserts new suggestions up to the room left', () => {
+    expect(planCards([s1, s2], [], 1)).toEqual({ insert: [s1], move: [] });
+  });
+  it('moves a still-open duplicate under the new message instead of repeating it', () => {
+    const existing = [{ id: 'c1', key: s1.key, status: 'open' as const }];
+    expect(planCards([s1, s2], existing, 2)).toEqual({ insert: [s2], move: [{ id: 'c1', sourceMessageId: 'm9' }] });
+  });
+  it('never repeats a card someone already acted on', () => {
+    const existing = [{ id: 'c1', key: s1.key, status: 'dismissed' as const }];
+    expect(planCards([s1], existing, 2)).toEqual({ insert: [], move: [] });
   });
 });

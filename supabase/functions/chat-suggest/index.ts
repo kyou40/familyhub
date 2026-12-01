@@ -12,7 +12,7 @@ import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validateSuggestions } from '../_shared/ai/schemas.ts';
-import { dedupeKey, isSkippableMessage, normaliseTitle } from '../_shared/ai/normalise.ts';
+import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
@@ -121,6 +121,9 @@ Deno.serve(async (req) => {
     .order('created_at', { ascending: false })
     .limit(LIMITS.aiContextMessages + 1);
   const context = ((contextRows ?? []) as Msg[]).reverse();
+  // Messages after the last check are new; earlier ones are context only.
+  const firstNewAt = context.findIndex((m) => m.created_at > checkedUntil);
+  const firstNew = firstNewAt < 0 ? context.length - 1 : firstNewAt;
   const { byName, byId } = await memberNames(admin, familyId);
   const now = new Date();
   const today = formatInTimeZone(now, FAMILY_TZ, 'yyyy-MM-dd');
@@ -138,6 +141,7 @@ Deno.serve(async (req) => {
         index,
         from: (m.author_id && byId[m.author_id]) || 'Former member',
         text: m.body ?? '',
+        new: index >= firstNew,
       })),
     });
   } catch (e) {
@@ -153,16 +157,16 @@ Deno.serve(async (req) => {
     memberFirstNames: byName,
     messageCount: context.length,
     messageTexts: context.map((m) => m.body ?? ''),
+    firstNew,
   }).filter((s) => s.kind === 'reminder' || s.date !== null);
   if (suggestions.length === 0) return done(0);
 
   // FR-073: no repeats, nothing already on the calendar or in open reminders.
   const [{ data: keys }, { data: events }, reminders] = await Promise.all([
-    admin.from('ai_suggestions').select('dedupe_key').eq('family_id', familyId),
+    admin.from('ai_suggestions').select('id, dedupe_key, status').eq('family_id', familyId),
     admin.from('events').select('title, all_day, start_date, starts_at').eq('family_id', familyId),
     admin.from('reminders').select('title').eq('family_id', familyId),
   ]);
-  const usedKeys = new Set(((keys ?? []) as { dedupe_key: string }[]).map((k) => k.dedupe_key));
   const onCalendar = new Set(
     ((events ?? []) as { title: string; all_day: boolean; start_date: string | null; starts_at: string | null }[]).map(
       (e) =>
@@ -174,24 +178,28 @@ Deno.serve(async (req) => {
     ((reminders.error ? [] : reminders.data) as { title: string }[]).map((r) => normaliseTitle(r.title)),
   );
 
-  const rows = suggestions
-    .map((s) => ({ s, key: dedupeKey(s.kind, s.title, s.date) }))
-    .filter(({ s, key }) => {
-      if (usedKeys.has(key)) return false;
-      if (s.kind === 'event' && onCalendar.has(`${normaliseTitle(s.title)}|${s.date}`)) return false;
-      if (s.kind === 'reminder' && openReminders.has(normaliseTitle(s.title))) return false;
-      return true;
-    })
-    .slice(0, room)
-    .map(({ s, key }) => ({
-      family_id: familyId,
-      source_message_id: context[s.source]!.id,
-      kind: s.kind,
-      title: s.title,
-      details: { date: s.date, time: s.time, person: s.person, person_id: s.person ? byName[s.person] ?? null : null },
-      dedupe_key: key,
-    }));
-  if (rows.length === 0) return done(0);
+  // FR-073: no repeats (a still-open duplicate moves under the new message instead),
+  // nothing already on the calendar or in the reminders.
+  const candidates = suggestions
+    .filter((s) => !(s.kind === 'event' && onCalendar.has(`${normaliseTitle(s.title)}|${s.date}`)))
+    .filter((s) => !(s.kind === 'reminder' && openReminders.has(normaliseTitle(s.title))))
+    .map((s) => ({ s, key: dedupeKey(s.kind, s.title, s.date, today), sourceMessageId: context[s.source]!.id }));
+  const existing = ((keys ?? []) as { id: string; dedupe_key: string; status: 'open' | 'accepted' | 'dismissed' }[]).map(
+    (k) => ({ id: k.id, key: k.dedupe_key, status: k.status }),
+  );
+  const plan = planCards(candidates, existing, room);
+  for (const m of plan.move) {
+    await admin.from('ai_suggestions').update({ source_message_id: m.sourceMessageId }).eq('id', m.id).eq('status', 'open');
+  }
+  const rows = plan.insert.map(({ s, key, sourceMessageId }) => ({
+    family_id: familyId,
+    source_message_id: sourceMessageId,
+    kind: s.kind,
+    title: s.title,
+    details: { date: s.date, time: s.time, person: s.person, person_id: s.person ? byName[s.person] ?? null : null },
+    dedupe_key: key,
+  }));
+  if (rows.length === 0) return done(0, plan.move.length ? 'moved' : undefined);
 
   const { data: inserted, error } = await admin
     .from('ai_suggestions')

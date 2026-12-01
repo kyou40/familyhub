@@ -62,12 +62,43 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 function alignToWeekday(text: string | undefined, date: string, today: string): string | null {
   if (text === undefined) return date;
   const named = WEEKDAYS.filter((d) => new RegExp(`\\b${d}\\b`, 'i').test(text));
+  // "tonight", "today" and "tomorrow" (without a weekday) name exactly one day.
+  if (named.length === 0) {
+    const soon = /\btomorrow\b/i.test(text);
+    const now = /\b(today|tonight)\b/i.test(text);
+    if (soon !== now) {
+      const d = new Date(`${today}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + (soon ? 1 : 0));
+      return d.toISOString().slice(0, 10);
+    }
+  }
   if (named.length === 0 || named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!)) return date;
   if (named.length > 1) return null;
   const start = new Date(`${today}T12:00:00Z`);
   const ahead = (WEEKDAYS.indexOf(named[0]!) - start.getUTCDay() + 7) % 7;
   start.setUTCDate(start.getUTCDate() + (ahead === 0 && !/\b(today|tonight)\b/i.test(text) ? 7 : ahead));
   return start.toISOString().slice(0, 10);
+}
+
+const STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'our', 'your', 'have', 'has', 'had', 'will', 'can', 'need', 'needs', 'want',
+  'get', 'let', 'lets', 'some', 'more', 'later', 'today', 'tonight', 'tomorrow', 'from', 'this', 'that',
+  'there', 'please', 'someone', 'help', 'remind', 'reminder', 'don', 'forget',
+]);
+const words = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .replace(/['\u2019]s\b/g, '')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 3 && !STOPWORDS.has(w))
+      .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
+  );
+
+/** A suggestion must share a real word with the message it cites, so it cannot come from elsewhere. */
+function grounded(title: string, text: string): boolean {
+  const source = words(text);
+  return [...words(title)].some((w) => source.has(w));
 }
 
 const loose = z.object({}).passthrough();
@@ -174,7 +205,13 @@ export function validateDraftEvents(
 
 export function validateSuggestions(
   raw: unknown,
-  ctx: AiContext & { messageCount: number; /** Texts sent, by index: person and weekday checks. */ messageTexts?: string[] },
+  ctx: AiContext & {
+    messageCount: number;
+    /** Texts sent, by index: person and weekday checks. */
+    messageTexts?: string[];
+    /** Index of the first message not checked before; older ones are context only. */
+    firstNew?: number;
+  },
 ): Suggestion[] {
   const parsed = chatSuggestReply.safeParse(raw);
   if (!parsed.success || ctx.messageCount < 1) return [];
@@ -188,7 +225,10 @@ export function validateSuggestions(
       typeof s.source === 'number' && Number.isInteger(s.source) && s.source >= 0 && s.source <= latest
         ? s.source
         : latest;
+    // Earlier messages were checked before; suggestions from them would be repeats.
+    if (ctx.firstNew !== undefined && source < ctx.firstNew) continue;
     const sourceText = ctx.messageTexts?.[source];
+    if (sourceText !== undefined && !grounded(title, sourceText)) continue;
     const proposed = s.date == null ? null : dateInWindow(s.date, ctx.today);
     const date = proposed && alignToWeekday(sourceText, proposed, ctx.today);
     if (s.date != null && !date) continue;
