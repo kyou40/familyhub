@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '@/components/layout/AppShell';
 import { PlaceholderPage } from '@/components/layout/PlaceholderPage';
@@ -38,9 +38,11 @@ function Loading() {
 /** Family pages share the shell; a member without a family only reaches settings (C.1). */
 function ShellLayout() {
   const { me } = useAuth();
+  const { pathname } = useLocation();
   if (!me?.familyId) return <Outlet />;
+  // Home (chat + reminders panel) fills the window; reading pages keep a comfortable width.
   return (
-    <AppShell>
+    <AppShell wide={pathname === '/'}>
       <Suspense fallback={<Loading />}>
         <Outlet />
       </Suspense>
