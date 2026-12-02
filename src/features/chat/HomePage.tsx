@@ -10,10 +10,8 @@ import { deleteMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
 import type { Author, BubbleMessage } from './MessageBubble';
-import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder } from './VoiceRecorder';
 import { removeVoiceFile, sendVoiceMessage } from './voice';
-import { ChatLocation, ChatPhoto } from './ChatPhoto';
 
 // Loaded on first use (NFR-02): the Starred list and the Add to album sheet.
 const StarredButton = lazy(() => import('./StarredSheet').then((m) => ({ default: m.StarredButton })));
@@ -22,6 +20,10 @@ import { isVideoFile, removeChatPhotoFiles, sendPhotoMessage } from './photos';
 import { AI_MENTION, authorKey } from './mentions';
 
 const ChatVideo = lazy(async () => ({ default: (await import('./ChatVideo')).ChatVideo }));
+// NFR-02: media bubbles load on first use, keeping Home's first load within budget.
+const ChatPhoto = lazy(async () => ({ default: (await import('./ChatPhoto')).ChatPhoto }));
+const ChatLocation = lazy(async () => ({ default: (await import('./ChatPhoto')).ChatLocation }));
+const VoicePlayer = lazy(async () => ({ default: (await import('./VoicePlayer')).VoicePlayer }));
 import { messagePreview } from './preview';
 
 /** Home is the family chat (D.3). Slots let later tasks add the pinned banner, cards and reminders. */
@@ -176,19 +178,13 @@ export function HomePage({
   };
 
   const renderMedia = (m: ChatMessage) => {
+    let media: ReactNode = null;
     if (m.voice_path && m.voice_ms) {
-      return <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} messageId={m.id} text={m.voice_text} />;
-    }
-    if (m.photo_path) return <ChatPhoto message={m} onAddToAlbum={() => setAlbumFor(m)} />;
-    if (m.video_path) {
-      return (
-        <Suspense fallback={null}>
-          <ChatVideo message={m} />
-        </Suspense>
-      );
-    }
-    if (m.loc_lat != null) return <ChatLocation message={m} />;
-    return null;
+      media = <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} messageId={m.id} text={m.voice_text} />;
+    } else if (m.photo_path) media = <ChatPhoto message={m} onAddToAlbum={() => setAlbumFor(m)} />;
+    else if (m.video_path) media = <ChatVideo message={m} />;
+    else if (m.loc_lat != null) media = <ChatLocation message={m} />;
+    return media ? <Suspense fallback={null}>{media}</Suspense> : null;
   };
 
   const onDelete = async () => {
