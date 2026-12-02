@@ -99,7 +99,8 @@
     "account": "Your account",
     "unread": "{{count}} unread",
     "notifications": "Notifications",
-    "album": "Album"
+    "album": "Album",
+    "vault": "Family database"
   },
   "banners": {
     "offline": "You are offline. Showing the last loaded data.",
@@ -522,7 +523,8 @@
       "bad_code": "That registration or invite code is not valid.",
       "demo": "Demo accounts cannot do that.",
       "not_member": "Join or create a family first.",
-      "default": "You do not have permission to do that."
+      "default": "You do not have permission to do that.",
+      "demo_vault": "The demo family cannot store items in the Family database."
     },
     "not_found": {
       "default": "This item no longer exists."
@@ -541,7 +543,8 @@
       "default": "That could not be saved because something changed. Try again.",
       "album_full": "The album is full (1,000 photos). Delete some photos to add more.",
       "too_many_folders": "The album has 100 folders already. Delete one to add another.",
-      "too_many_places": "Your family has 100 places. Remove one to add another."
+      "too_many_places": "Your family has 100 places. Remove one to add another.",
+      "too_many_vault_items": "Your family has 300 items. Remove one to add another."
     },
     "validation_error": {
       "password": "That password is not correct.",
@@ -551,7 +554,8 @@
       "no_speech": "No words were heard in this voice message.",
       "video_too_big": "Videos can be up to 50 MB. Try a shorter clip.",
       "video_unreadable": "This video cannot be opened here. Try an MP4 video.",
-      "video_not_uploaded": "The video did not finish uploading. Please try again."
+      "video_not_uploaded": "The video did not finish uploading. Please try again.",
+      "vault_fields": "Some details are too long. Keep each to 300 characters and notes to 2,000."
     },
     "ai_unavailable": {
       "default": "The assistant is not available right now."
@@ -850,46 +854,5 @@
       "heading": "Folders",
       "empty": "No photos in this folder yet."
     }
-  },
-  "places": {
-    "title": "Family places",
-    "add": "Add place",
-    "pickTitle": "Choose where the place is",
-    "pickHint": "Tap the map where the place is, search for an address, or use where you are now.",
-    "search": "Search for an address",
-    "searchGo": "Search",
-    "noHits": "No address found. Try other words, or tap the map.",
-    "useHere": "Use where I am now",
-    "empty": "No places yet. Add home, school or Grandma's house so everyone can find them.",
-    "list": "Saved places",
-    "addedBy": "Added by {{name}}",
-    "show": "Show on map",
-    "edit": "Edit",
-    "editNamed": "Edit {{name}}",
-    "remove": "Remove",
-    "removeNamed": "Remove {{name}}",
-    "removeTitle": "Remove this place?",
-    "removeBody": "{{name}} will be taken off the family map for everyone.",
-    "newTitle": "New place",
-    "editTitle": "Edit place",
-    "name": "Name",
-    "nameError": "Give the place a name of 1 to 60 characters.",
-    "icon": "Icon",
-    "icons": {
-      "pin": "Place",
-      "home": "Home",
-      "school": "School",
-      "work": "Work",
-      "shop": "Shop",
-      "food": "Food",
-      "health": "Clinic",
-      "heart": "Family"
-    },
-    "where": "Where",
-    "findingAddress": "Finding the address…",
-    "move": "Move the pin",
-    "note": "Note (optional)",
-    "noteHint": "For example: the gate code, or which door to use.",
-    "save": "Save place"
   }
 }

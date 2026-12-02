@@ -1,0 +1,409 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FormAlert, TextAreaField, TextField } from '@/components/ui/field';
+import { SelectField } from '@/components/ui/select-field';
+import { Sheet } from '@/components/ui/sheet';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { useToast } from '@/components/feedback/Toaster';
+import { useMe } from '@/features/auth/SessionContext';
+import { useMembers } from '@/features/family/api';
+import { toAppError } from '@/lib/errors';
+import { formatDateTime } from '@/lib/time';
+import { cn } from '@/lib/utils';
+import { addStrings } from '@/i18n';
+import strings from '@/i18n/vault.en.json';
+
+addStrings(strings);
+import {
+  deleteVaultItem,
+  KIND_FIELDS,
+  revealVaultItem,
+  saveVaultItem,
+  SECRET_FIELDS,
+  useVaultItems,
+  VAULT_KINDS,
+  type VaultField,
+  type VaultFields,
+  type VaultItem,
+  type VaultKind,
+  type VaultVisibility,
+} from './api';
+
+const KIND_ICON: Record<VaultKind, string> = { ic: '🪪', passport: '🛂', bank: '🏦', login: '🔑', other: '📄' };
+/** Shown details hide themselves after a minute, and when the app goes to the background. */
+const SHOW_FOR_MS = 60_000;
+
+/** The Family database (DEC-25): documents and logins, Only me or shared with the family. */
+export function VaultPage() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const items = useVaultItems();
+  const members = useMembers();
+  const [open, setOpen] = useState<{ id: string; fields: VaultFields } | null>(null);
+  const [loading, setLoading] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ item: VaultItem | null; fields: VaultFields } | null>(null);
+  const [removing, setRemoving] = useState<VaultItem | null>(null);
+
+  const names: Record<string, string> = {};
+  for (const m of members.data ?? []) names[m.user_id] = m.display_name;
+  const nameOf = (id: string | null) => (id && names[id]) || t('common.formerMember');
+
+  // Details never stay on screen: a minute, or until the app is hidden.
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => setOpen(null), SHOW_FOR_MS);
+    const onHide = () => document.visibilityState === 'hidden' && setOpen(null);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [open]);
+
+  const reveal = async (item: VaultItem) => {
+    if (open?.id === item.id) {
+      setOpen(null);
+      return;
+    }
+    setLoading(item.id);
+    try {
+      setOpen({ id: item.id, fields: await revealVaultItem(item.id) });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const edit = async (item: VaultItem) => {
+    setLoading(item.id);
+    try {
+      const fields = open?.id === item.id ? open.fields : await revealVaultItem(item.id);
+      setOpen(null);
+      setEditing({ item, fields });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const remove = async () => {
+    if (!removing) return;
+    try {
+      await deleteVaultItem(removing.id);
+      if (open?.id === removing.id) setOpen(null);
+      await queryClient.invalidateQueries({ queryKey: ['family_vault_items'] });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setRemoving(null);
+    }
+  };
+
+  const all = items.data ?? [];
+  const mine = all.filter((i) => i.owner_id === me.id);
+  const shared = all.filter((i) => i.owner_id !== me.id);
+
+  const card = (item: VaultItem) => {
+    const own = item.owner_id === me.id;
+    const shown = open?.id === item.id ? open.fields : null;
+    return (
+      <li key={item.id} className="flex flex-col gap-2 rounded-lg border-2 border-border p-3">
+        <div className="flex items-start gap-3">
+          <span className="text-2xl leading-none" aria-hidden>
+            {KIND_ICON[item.kind]}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-semibold">{item.title}</p>
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+              <span>{t(`vault.kinds.${item.kind}`)}</span>
+              <span aria-hidden>·</span>
+              {item.visibility === 'family' ? (
+                <span className="inline-flex items-center gap-1">
+                  <Users className="h-3.5 w-3.5" aria-hidden />
+                  {own ? t('vault.visibility.family') : t('vault.sharedBy', { name: nameOf(item.owner_id) })}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                  {t('vault.visibility.private')}
+                </span>
+              )}
+            </p>
+            {own && item.visibility === 'family' && item.last_opened_by && item.last_opened_at ? (
+              <p className="text-xs text-muted">
+                {t('vault.lastOpened', {
+                  name: nameOf(item.last_opened_by),
+                  when: formatDateTime(item.last_opened_at, me.timeZone),
+                })}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        {shown ? <Details kind={item.kind} fields={shown} /> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" loading={loading === item.id} onClick={() => void reveal(item)}>
+            {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+            {shown ? t('vault.hide') : t('vault.show')}
+          </Button>
+          {own ? (
+            <>
+              <Button size="sm" variant="ghost" aria-label={t('vault.editNamed', { title: item.title })} onClick={() => void edit(item)}>
+                <Pencil className="h-4 w-4" aria-hidden />
+                {t('vault.edit')}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={t('vault.removeNamed', { title: item.title })} onClick={() => setRemoving(item)}>
+                <Trash2 className="h-4 w-4" aria-hidden />
+                {t('vault.remove')}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <KeyRound className="h-6 w-6" aria-hidden />
+          {t('vault.title')}
+        </h1>
+        {!me.isDemo ? (
+          <Button onClick={() => setEditing({ item: null, fields: {} })}>
+            <Plus className="h-5 w-5" aria-hidden />
+            {t('vault.add')}
+          </Button>
+        ) : null}
+      </div>
+
+      <section className="flex gap-3 rounded-lg border-2 border-primary/40 bg-primary-soft/40 p-4" aria-label={t('vault.aboutTitle')}>
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+        <div className="flex flex-col gap-1">
+          <p>{t('vault.about1')}</p>
+          <p className="text-sm text-muted">{t('vault.about2')}</p>
+        </div>
+      </section>
+      {me.isDemo ? <FormAlert message={t('vault.demo')} /> : null}
+
+      <section aria-labelledby="vault-mine" className="flex flex-col gap-3">
+        <h2 id="vault-mine" className="text-xl font-semibold">
+          {t('vault.mine')}
+        </h2>
+        {items.isLoading ? <p role="status">{t('common.loading')}</p> : null}
+        {!items.isLoading && mine.length === 0 ? <p className="text-muted">{t('vault.emptyMine')}</p> : null}
+        <ul className="flex flex-col gap-2">{mine.map(card)}</ul>
+      </section>
+
+      {shared.length > 0 ? (
+        <section aria-labelledby="vault-shared" className="flex flex-col gap-3">
+          <h2 id="vault-shared" className="text-xl font-semibold">
+            {t('vault.shared')}
+          </h2>
+          <ul className="flex flex-col gap-2">{shared.map(card)}</ul>
+        </section>
+      ) : null}
+
+      <Sheet
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={editing?.item ? t('vault.editTitle') : t('vault.newTitle')}
+      >
+        {editing ? (
+          <VaultForm
+            item={editing.item}
+            initial={editing.fields}
+            onSaved={() => {
+              setEditing(null);
+              void queryClient.invalidateQueries({ queryKey: ['family_vault_items'] });
+            }}
+          />
+        ) : null}
+      </Sheet>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={t('vault.removeTitle')}
+        body={t('vault.removeBody', { title: removing?.title ?? '' })}
+        confirmLabel={t('vault.remove')}
+        onConfirm={() => void remove()}
+      />
+    </div>
+  );
+}
+
+/** The opened details: secret ones as dots until shown; each can be copied. */
+function Details({ kind, fields }: { kind: VaultKind; fields: VaultFields }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [visible, setVisible] = useState<Set<VaultField>>(new Set());
+  const rows = KIND_FIELDS[kind].filter((f) => fields[f]);
+  if (rows.length === 0) return <p className="text-sm text-muted">{t('vault.noDetails')}</p>;
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      toast.error(t('chat.actions.copyFailed'));
+    }
+  };
+  return (
+    <dl className="flex flex-col gap-2 rounded-md bg-black/[0.03] p-3">
+      {rows.map((f) => {
+        const value = fields[f]!;
+        const secret = SECRET_FIELDS.has(f) && !visible.has(f);
+        const label = t(`vault.fields.${kind}.${f}`, { defaultValue: t(`vault.fields.${f}`) });
+        return (
+          <div key={f} className="flex flex-col gap-0.5">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="flex items-start gap-2">
+              <span className={cn('min-w-0 flex-1 break-words', f === 'notes' ? 'whitespace-pre-wrap' : 'font-mono')}>
+                {secret ? '••••••••' : value}
+              </span>
+              {SECRET_FIELDS.has(f) ? (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={visible.has(f) ? t('vault.hideField', { label }) : t('vault.showField', { label })}
+                  onClick={() =>
+                    setVisible((v) => {
+                      const next = new Set(v);
+                      if (next.has(f)) next.delete(f);
+                      else next.add(f);
+                      return next;
+                    })
+                  }
+                >
+                  {visible.has(f) ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+                </Button>
+              ) : null}
+              {f !== 'notes' ? (
+                <Button size="icon" variant="ghost" aria-label={t('vault.copyField', { label })} onClick={() => void copy(value)}>
+                  <Copy className="h-4 w-4" aria-hidden />
+                </Button>
+              ) : null}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial: VaultFields; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState<VaultKind>(item?.kind ?? 'login');
+  const [title, setTitle] = useState(item?.title ?? '');
+  const [visibility, setVisibility] = useState<VaultVisibility>(item?.visibility ?? 'private');
+  const [fields, setFields] = useState<VaultFields>(initial);
+  const [showSecret, setShowSecret] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [titleError, setTitleError] = useState<string | undefined>();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || title.trim().length > 80) {
+      setTitleError(t('vault.titleError'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await saveVaultItem({ id: item?.id ?? null, kind, title, visibility, fields });
+      onSaved();
+    } catch (err) {
+      setError(toAppError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = (f: VaultField) => {
+    const label = t(`vault.fields.${kind}.${f}`, { defaultValue: t(`vault.fields.${f}`) });
+    const common = {
+      label,
+      value: fields[f] ?? '',
+      autoComplete: 'off',
+      spellCheck: false,
+    };
+    if (f === 'notes') {
+      return (
+        <TextAreaField
+          key={f}
+          {...common}
+          maxLength={2000}
+          onChange={(e) => setFields((v) => ({ ...v, notes: e.target.value }))}
+        />
+      );
+    }
+    return (
+      <TextField
+        key={f}
+        {...common}
+        type={f === 'expiry' ? 'date' : SECRET_FIELDS.has(f) && !showSecret ? 'password' : 'text'}
+        maxLength={300}
+        autoComplete={f === 'password' ? 'new-password' : 'off'}
+        onChange={(e) => setFields((v) => ({ ...v, [f]: e.target.value }))}
+      />
+    );
+  };
+
+  return (
+    <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
+      {error ? <FormAlert message={error} /> : null}
+      <SelectField
+        label={t('vault.kind')}
+        value={kind}
+        onChange={(e) => setKind(e.target.value as VaultKind)}
+        options={VAULT_KINDS.map((k) => ({ value: k, label: `${KIND_ICON[k]} ${t(`vault.kinds.${k}`)}` }))}
+      />
+      <TextField
+        label={t('vault.itemTitle')}
+        hint={t('vault.itemTitleHint')}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        maxLength={80}
+        required
+        error={titleError}
+      />
+      {KIND_FIELDS[kind].map(field)}
+      {KIND_FIELDS[kind].some((f) => SECRET_FIELDS.has(f)) ? (
+        <label className="flex min-h-touch items-center gap-2">
+          <input type="checkbox" checked={showSecret} onChange={(e) => setShowSecret(e.target.checked)} />
+          {t('vault.showWhileTyping')}
+        </label>
+      ) : null}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="font-medium">{t('vault.whoCanSee')}</legend>
+        {(['private', 'family'] as const).map((v) => (
+          <div key={v} className="flex flex-col">
+            <label className="flex min-h-touch items-center gap-2 font-medium">
+              <input
+                type="radio"
+                name="vault-visibility"
+                checked={visibility === v}
+                aria-describedby={`vault-vis-${v}`}
+                onChange={() => setVisibility(v)}
+              />
+              {t(`vault.visibility.${v}`)}
+            </label>
+            <p id={`vault-vis-${v}`} className="pl-6 text-sm text-muted">
+              {t(`vault.visibilityHint.${v}`)}
+            </p>
+          </div>
+        ))}
+      </fieldset>
+      <Button type="submit" loading={busy}>
+        {t('vault.save')}
+      </Button>
+    </form>
+  );
+}

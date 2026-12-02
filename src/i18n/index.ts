@@ -11,5 +11,13 @@ void i18n.use(initReactI18next).init({
   initImmediate: false,
 });
 
+/**
+ * Strings of a page that loads on demand (NFR-02): the page adds them when its chunk
+ * loads, so they are not in Home's first download. Same file format as en.json.
+ */
+export function addStrings(bundle: Record<string, unknown>): void {
+  i18n.addResourceBundle('en', 'translation', bundle, true, false);
+}
+
 export default i18n;
 export const t = i18n.t.bind(i18n);

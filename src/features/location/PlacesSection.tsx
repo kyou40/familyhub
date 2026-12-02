@@ -12,6 +12,10 @@ import { cn } from '@/lib/utils';
 import type { LocationShare } from './api';
 import { currentPosition } from './api';
 import { mapsLink, reverseGeocode } from './address';
+import { addStrings } from '@/i18n';
+import strings from '@/i18n/places.en.json';
+
+addStrings(strings);
 import {
   deletePlace,
   PLACE_ICONS,

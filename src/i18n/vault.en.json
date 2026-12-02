@@ -1,0 +1,78 @@
+{
+  "vault": {
+    "title": "Family database",
+    "add": "Add item",
+    "aboutTitle": "How your details are kept",
+    "about1": "Details are stored encrypted. An item is Only me unless you choose to share it with the family, and only you can change or remove your items.",
+    "about2": "When someone opens an item you shared, you see who and when. Do not store card PINs, CVV codes or one-time codes here.",
+    "demo": "This is the demo family: anyone can log in to it, so it cannot store anything. Create your own family to use the Family database.",
+    "mine": "My items",
+    "shared": "Shared by my family",
+    "emptyMine": "Nothing here yet. Add an IC, a passport, a bank account or a login.",
+    "kinds": {
+      "ic": "IC (MyKad)",
+      "passport": "Passport",
+      "bank": "Bank account",
+      "login": "Login and password",
+      "other": "Other"
+    },
+    "visibility": {
+      "private": "Only me",
+      "family": "Everyone in the family"
+    },
+    "visibilityHint": {
+      "private": "No one else can see this item.",
+      "family": "Every family member can open it. You can see who opened it last."
+    },
+    "sharedBy": "Shared by {{name}}",
+    "lastOpened": "Last opened by {{name}}, {{when}}",
+    "show": "Show details",
+    "hide": "Hide details",
+    "edit": "Edit",
+    "editNamed": "Edit {{title}}",
+    "remove": "Remove",
+    "removeNamed": "Remove {{title}}",
+    "removeTitle": "Remove this item?",
+    "removeBody": "{{title}} and its details will be deleted for good.",
+    "newTitle": "New item",
+    "editTitle": "Edit item",
+    "kind": "Type",
+    "itemTitle": "Title",
+    "itemTitleHint": "For example: Dad's passport, Maybank savings, Unifi wifi.",
+    "titleError": "Give the item a title of 1 to 80 characters.",
+    "whoCanSee": "Who can see it",
+    "showWhileTyping": "Show numbers and passwords while typing",
+    "save": "Save item",
+    "noDetails": "No details saved.",
+    "showField": "Show {{label}}",
+    "hideField": "Hide {{label}}",
+    "copyField": "Copy {{label}}",
+    "fields": {
+      "name": "Name",
+      "number": "Number",
+      "issuer": "Issued by",
+      "expiry": "Expiry date",
+      "website": "Website or app",
+      "username": "Username or email",
+      "password": "Password",
+      "notes": "Notes",
+      "ic": {
+        "name": "Full name as on the IC",
+        "number": "IC number"
+      },
+      "passport": {
+        "name": "Full name as on the passport",
+        "number": "Passport number",
+        "issuer": "Country"
+      },
+      "bank": {
+        "issuer": "Bank",
+        "name": "Account name",
+        "number": "Account number"
+      },
+      "other": {
+        "notes": "Details"
+      }
+    }
+  }
+}
