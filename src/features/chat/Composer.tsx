@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AudioLines, AudioLinesOff, ImagePlus, SendHorizontal, X } from 'lucide-react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { AudioLines, AudioLinesOff, Camera, Images, Play, Plus, SendHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/field';
 import { useOnline } from '@/components/layout/Banners';
@@ -11,7 +12,10 @@ import { messageSchema } from './schema';
 import { dictationSupported, useDictation, type DictationError } from './useDictation';
 import { Avatar } from '@/components/ui/avatar';
 import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
-import { MAX_PHOTOS_PER_SEND } from './photos';
+import { isVideoFile, MAX_PHOTOS_PER_SEND } from './photos';
+
+const attachItem =
+  'flex min-h-touch cursor-pointer items-center gap-3 rounded-xl px-3 text-base outline-none data-[highlighted]:bg-black/5';
 
 /**
  * Multi-line message box: Enter sends, Shift+Enter adds a line. The message shows in the
@@ -43,6 +47,7 @@ export function Composer({
   const [picked, setPicked] = useState<MentionMember[]>([]);
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -68,7 +73,7 @@ export function Composer({
   }, [replyTo]);
 
   const addPhotos = (files: FileList | null) => {
-    const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') || f.type === '');
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') || isVideoFile(f) || f.type === '');
     setPhotos((p) => [...p, ...list.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS_PER_SEND));
   };
   const removePhoto = (url: string) =>
@@ -172,7 +177,14 @@ export function Composer({
         <ul aria-label={t('chat.photo.tray')} className="flex gap-2 overflow-x-auto pb-1">
           {photos.map((p, i) => (
             <li key={p.url} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-black/5">
-              <img src={p.url} alt={t('chat.photo.selected', { n: i + 1 })} className="h-full w-full object-cover" />
+              {isVideoFile(p.file) ? (
+                <>
+                  <video src={p.url} muted playsInline preload="metadata" aria-label={t('chat.video.selected', { n: i + 1 })} className="h-full w-full object-cover" />
+                  <Play className="absolute bottom-1 left-1 h-4 w-4 fill-white text-white drop-shadow" aria-hidden />
+                </>
+              ) : (
+                <img src={p.url} alt={t('chat.photo.selected', { n: i + 1 })} className="h-full w-full object-cover" />
+              )}
               <button
                 type="button"
                 onClick={() => removePhoto(p.url)}
@@ -222,21 +234,51 @@ export function Composer({
         </p>
       ) : null}
       <div className="flex items-end gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          aria-label={t('chat.photo.add')}
-          title={t('chat.photo.add')}
-          onClick={() => fileInput.current?.click()}
-        >
-          <ImagePlus className="h-5 w-5" aria-hidden />
-        </Button>
+        {/* DEC-25: the + menu, as in WhatsApp: photos and videos, or the camera. */}
+        <Menu.Root modal={false}>
+          <Menu.Trigger asChild>
+            <Button variant="ghost" size="icon" className="shrink-0" aria-label={t('chat.attach.open')} title={t('chat.attach.open')}>
+              <Plus className="h-6 w-6" aria-hidden />
+            </Button>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content
+              side="top"
+              align="start"
+              sideOffset={8}
+              collisionPadding={8}
+              className="z-50 min-w-[14rem] rounded-2xl border border-border bg-surface p-1.5 shadow-lg"
+            >
+              <Menu.Item onSelect={() => fileInput.current?.click()} className={attachItem}>
+                <Images className="h-5 w-5 text-sky-600" aria-hidden />
+                {t('chat.attach.media')}
+              </Menu.Item>
+              <Menu.Item onSelect={() => cameraInput.current?.click()} className={attachItem}>
+                <Camera className="h-5 w-5 text-rose-500" aria-hidden />
+                {t('chat.attach.camera')}
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
         <input
           ref={fileInput}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            addPhotos(e.target.files);
+            e.target.value = '';
+            box.current?.focus();
+          }}
+        />
+        <input
+          ref={cameraInput}
+          type="file"
+          accept="image/*,video/*"
+          capture="environment"
           className="sr-only"
           tabIndex={-1}
           aria-hidden

@@ -391,7 +391,7 @@
     "photo": {
       "label": "Photo",
       "add": "Add photos",
-      "tray": "Photos to send",
+      "tray": "Photos and videos to send",
       "selected": "Photo {{n}} to send",
       "remove": "Remove photo {{n}}",
       "caption": "Caption…",
@@ -407,6 +407,16 @@
     "ai": {
       "name": "FamilyHub AI",
       "mentionHint": "Ask FamilyHub AI"
+    },
+    "video": {
+      "label": "🎬 Video",
+      "play": "Play video",
+      "selected": "Video {{n}}"
+    },
+    "attach": {
+      "open": "Attach",
+      "media": "Photos & videos",
+      "camera": "Camera"
     }
   },
   "family": {
@@ -537,7 +547,10 @@
       "default": "Please check the highlighted fields.",
       "voice_not_found": "The voice message did not finish uploading. Try again.",
       "photo_not_uploaded": "The photo did not finish uploading. Try again.",
-      "no_speech": "No words were heard in this voice message."
+      "no_speech": "No words were heard in this voice message.",
+      "video_too_big": "Videos can be up to 50 MB. Try a shorter clip.",
+      "video_unreadable": "This video cannot be opened here. Try an MP4 video.",
+      "video_not_uploaded": "The video did not finish uploading. Please try again."
     },
     "ai_unavailable": {
       "default": "The assistant is not available right now."

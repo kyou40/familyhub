@@ -168,7 +168,7 @@ export function MessageList({
         m.author_id === meId &&
         m.body === p.body &&
         (m.voice_ms ?? null) === (p.voice_ms ?? null) &&
-        Boolean(m.photo_path) === Boolean(p.previewUrl) &&
+        Boolean(m.photo_path || m.video_path) === Boolean(p.previewUrl) &&
         Date.parse(m.created_at) >= Date.parse(p.created_at) - 30_000,
     );
 
@@ -412,7 +412,9 @@ export function MessageList({
               mentionNames={withAi(m.body, (m.mentions ?? []).map((id) => authorOf(id).name))}
               tick="sending"
               media={
-                m.previewUrl ? (
+                m.previewUrl && m.previewVideo ? (
+                  <video src={m.previewUrl} muted playsInline className="mb-1 max-h-60 w-60 rounded-xl object-cover opacity-80" />
+                ) : m.previewUrl ? (
                   <img src={m.previewUrl} alt="" className="mb-1 max-h-60 w-60 rounded-xl object-cover opacity-80" />
                 ) : m.voice_ms ? (
                   <p className="py-1 pr-5 text-sm italic">{t('chat.voice.uploading')}</p>

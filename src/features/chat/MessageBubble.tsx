@@ -25,7 +25,7 @@ import { splitMentions } from './mentions';
 
 export type Author = { name: string; color: string; /** FamilyHub AI (DEC-25). */ ai?: boolean };
 
-export type BubbleMessage = ChatMessage & { pending?: boolean; previewUrl?: string };
+export type BubbleMessage = ChatMessage & { pending?: boolean; previewUrl?: string; previewVideo?: boolean };
 
 export type ReactionSummary = { emoji: string; count: number; mine: boolean; names: string[] };
 
@@ -239,7 +239,7 @@ export function MessageBubble({
 
   const deleted = Boolean(message.deleted_at);
   const hasMenu = !deleted && !message.pending && Object.values(actions).some(Boolean);
-  const isPhoto = Boolean(message.photo_path || message.previewUrl);
+  const isPhoto = Boolean(message.photo_path || message.video_path || message.previewUrl);
   // The time sits inside the last line of text, as in WhatsApp (DEC-24); a spacer the
   // width of the time keeps the text from running under it.
   const footer = (

@@ -11,6 +11,9 @@ import type { ChatMessage } from './api';
 export const CHAT_PHOTO_BUCKET = 'chat-photo';
 export const MAX_PHOTOS_PER_SEND = 10;
 
+/** A video picked with the photos (DEC-25); sent by ./videos, loaded on demand. */
+export const isVideoFile = (f: File) => f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|3gp)$/i.test(f.name);
+
 export async function sendPhotoMessage(a: {
   familyId: string;
   userId: string;

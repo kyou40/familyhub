@@ -5,7 +5,7 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
-import { toAppError } from '@/lib/errors';
+import { toAppError, type AppError } from '@/lib/errors';
 import { deleteMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
@@ -18,8 +18,10 @@ import { ChatLocation, ChatPhoto } from './ChatPhoto';
 // Loaded on first use (NFR-02): the Starred list and the Add to album sheet.
 const StarredButton = lazy(() => import('./StarredSheet').then((m) => ({ default: m.StarredButton })));
 const AddToAlbumSheet = lazy(() => import('./AddToAlbumSheet').then((m) => ({ default: m.AddToAlbumSheet })));
-import { removeChatPhotoFiles, sendPhotoMessage } from './photos';
+import { isVideoFile, removeChatPhotoFiles, sendPhotoMessage } from './photos';
 import { AI_MENTION, authorKey } from './mentions';
+
+const ChatVideo = lazy(async () => ({ default: (await import('./ChatVideo')).ChatVideo }));
 import { messagePreview } from './preview';
 
 /** Home is the family chat (D.3). Slots let later tasks add the pinned banner, cards and reminders. */
@@ -91,7 +93,7 @@ export function HomePage({
     }
   };
 
-  // Each photo shows at once with one tick; the text goes with the first one as its caption.
+  // Each photo or video shows at once with one tick; the text goes with the first one as its caption.
   const onSendPhotos = async (caption: string, mentions: string[], photos: File[]) => {
     if (!me.familyId) return;
     const familyId = me.familyId;
@@ -111,13 +113,16 @@ export function HomePage({
       mentions: i === 0 ? mentions : [],
       pending: true,
       previewUrl: URL.createObjectURL(file),
+      previewVideo: isVideoFile(file),
     }));
     setPending((p) => [...p, ...temps]);
     let failed = 0;
+    let lastError: AppError | null = null;
     try {
       for (const [i, file] of photos.entries()) {
         try {
-          await sendPhotoMessage({
+          const send = isVideoFile(file) ? (await import('./videos')).sendVideoMessage : sendPhotoMessage;
+          await send({
             familyId,
             userId: me.id,
             file,
@@ -125,8 +130,9 @@ export function HomePage({
             replyTo: i === 0 ? quoted?.id : null,
             mentions: i === 0 ? mentions : [],
           });
-        } catch {
+        } catch (e) {
           failed += 1;
+          lastError = toAppError(e);
         }
       }
       await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
@@ -134,7 +140,9 @@ export function HomePage({
       setPending((p) => p.filter((m) => !temps.some((x) => x.id === m.id)));
       temps.forEach((x) => x.previewUrl && URL.revokeObjectURL(x.previewUrl));
     }
-    if (failed) toast.error(t('chat.photo.someFailed', { count: failed }));
+    // A single file that failed says why (too big, unreadable); several give a count.
+    if (failed === 1 && lastError?.reason) toast.error(lastError.message);
+    else if (failed) toast.error(t('chat.photo.someFailed', { count: failed }));
   };
 
   const onSendVoice = async (blob: Blob, ext: string, durationMs: number) => {
@@ -172,6 +180,13 @@ export function HomePage({
       return <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} messageId={m.id} text={m.voice_text} />;
     }
     if (m.photo_path) return <ChatPhoto message={m} onAddToAlbum={() => setAlbumFor(m)} />;
+    if (m.video_path) {
+      return (
+        <Suspense fallback={null}>
+          <ChatVideo message={m} />
+        </Suspense>
+      );
+    }
     if (m.loc_lat != null) return <ChatLocation message={m} />;
     return null;
   };
@@ -183,6 +198,10 @@ export function HomePage({
       await deleteMessage(deleting.id);
       if (deleting.voice_path) await removeVoiceFile(deleting.voice_path).catch(() => undefined);
       if (deleting.photo_path) await removeChatPhotoFiles(deleting).catch(() => undefined);
+      if (deleting.video_path) {
+        const { removeChatVideoFiles } = await import('./videos');
+        await removeChatVideoFiles(deleting).catch(() => undefined);
+      }
       setDeleting(null);
       await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
     } catch (e) {

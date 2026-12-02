@@ -30,6 +30,8 @@ export const LIMITS = {
   voiceMaxSeconds: 120,
   albumPhotosPerFamily: 1000,
   albumUploadBytes: 15 * 1024 * 1024,
+  /** Chat videos are sent as recorded (DEC-25); matches the chat-video bucket limit. */
+  chatVideoBytes: 50 * 1024 * 1024,
   aiChecksPerFamilyPerDay: 200,
   cardsPerFamilyPerHour: 5,
   cardsPerCheck: 2,

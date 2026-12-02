@@ -31,10 +31,16 @@ export type ChatMessage = {
   photo_thumb_path?: string | null;
   photo_w?: number | null;
   photo_h?: number | null;
+  /** A video (DEC-25): the file and its poster in the chat-video bucket. */
+  video_path?: string | null;
+  video_thumb_path?: string | null;
+  video_ms?: number | null;
+  video_w?: number | null;
+  video_h?: number | null;
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text,ai';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text,ai,video_path,video_thumb_path,video_ms,video_w,video_h';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {
