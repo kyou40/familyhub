@@ -7,7 +7,6 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextAreaField, TextField } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
-import { useToast } from '@/components/feedback/Toaster';
 import { useMembers } from '@/features/family/api';
 import { toAppError } from '@/lib/errors';
 import { createEvent, updateEvent } from './api';
@@ -74,7 +73,6 @@ export function EventForm({
   onSaved: (saved: EventRow) => void;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
   const queryClient = useQueryClient();
   const members = useMembers();
   const [formError, setFormError] = useState<string | null>(null);
@@ -103,7 +101,6 @@ export function EventForm({
         : await createEvent(payload, values.participants, suggestionId);
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       if (suggestionId) await queryClient.invalidateQueries({ queryKey: ['ai_suggestions'] });
-      toast.success(reminderTooSoon(payload) ? t('calendar.form.tooSoon') : t('common.saved'));
       onSaved(saved);
     } catch (e) {
       setFormError(toAppError(e).message);

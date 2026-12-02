@@ -77,15 +77,6 @@ export function DashboardPage() {
         });
     }, 5000);
     timers.current.set(id, timer);
-    toast.undo(t('dashboard.deleted'), () => {
-      window.clearTimeout(timers.current.get(id));
-      timers.current.delete(id);
-      setHidden((h) => {
-        const next = new Set(h);
-        next.delete(id);
-        return next;
-      });
-    });
   };
 
   const canEdit = (r: ReminderRow | undefined) => Boolean(r && (r.for_user_id === me.id || r.created_by === me.id));

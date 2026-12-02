@@ -99,12 +99,12 @@ describe('QuickAddBox (FR-061, FR-063)', () => {
     expect(createEvent).not.toHaveBeenCalled();
   });
 
-  it('a saved result shows an undo notice, and Undo deletes the event', async () => {
+  it('a saved result clears the box without a pop-up (DEC-25)', async () => {
     quickAdd.mockResolvedValue({ status: 'saved', events: [{ id: 'e9' }], summaries: [SUMMARY] });
     const { send } = setup();
     send('dinner on saturday');
-    expect(await screen.findByText(new RegExp(SUMMARY))).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /undo/i }));
-    await waitFor(() => expect(deleteEvent).toHaveBeenCalledWith('e9'));
+    await waitFor(() => expect(quickAdd).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(new RegExp(SUMMARY))).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /undo/i })).not.toBeInTheDocument();
   });
 });

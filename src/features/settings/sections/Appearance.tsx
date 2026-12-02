@@ -27,7 +27,6 @@ export function AppearanceSection() {
     try {
       await updateMe(me.id, { theme: next });
       await queryClient.invalidateQueries({ queryKey: ['me'] });
-      toast.success(t('common.saved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }
@@ -39,7 +38,6 @@ export function AppearanceSection() {
     try {
       await updateMe(me.id, { text_size: next });
       await queryClient.invalidateQueries({ queryKey: ['me'] });
-      toast.success(t('common.saved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }

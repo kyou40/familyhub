@@ -26,7 +26,7 @@ export function DevicesSection() {
     setBusy(true);
     try {
       const r = await enablePush(deviceLabel());
-      toast.success(t(`notifications.devices.${r === 'ios_needs_install' ? 'unsupported' : r}`));
+      if (r !== 'enabled') toast.error(t(`notifications.devices.${r === 'ios_needs_install' ? 'unsupported' : r}`));
       await queryClient.invalidateQueries({ queryKey: ['push_devices'] });
     } catch (e) {
       const err = toAppError(e);

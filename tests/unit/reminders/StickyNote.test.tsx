@@ -27,7 +27,6 @@ const renderNote = (over: Partial<ReminderItem> = {}, act = vi.fn(), onTear = vi
         timeZone="Asia/Kuala_Lumpur"
         names={{ me: 'Mum', dad: 'Dad' }}
         act={act}
-        busy={null}
         onTear={onTear}
       />
     </ul>,
@@ -36,32 +35,33 @@ const renderNote = (over: Partial<ReminderItem> = {}, act = vi.fn(), onTear = vi
 };
 
 describe('StickyNote (DEC-21)', () => {
-  it('ticks the note as Taken for a medication reminder', async () => {
-    const { act } = renderNote();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Taken: Take vitamins' }));
-    expect(act).toHaveBeenCalledWith(expect.objectContaining({ logId: 'l1' }), 'done');
-  });
-
-  it('shows a ticked, struck-through note once done, and it cannot be unticked', () => {
-    renderNote({ status: 'done', actedAt: '2026-12-02T01:05:00Z' });
-    const box = screen.getByRole('checkbox', { name: 'Taken: Take vitamins' });
-    expect(box).toBeChecked();
-    expect(box).toBeDisabled();
-  });
-
-  it('has no tick box on someone else\'s note that is not done', () => {
-    renderNote({ forUserId: 'dad' });
+  it('has no tick box (DEC-25)', () => {
+    renderNote();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.getByText(/for Dad/)).toBeInTheDocument();
   });
 
-  it('tears off with the button too, not only by swiping', async () => {
+  it('tearing off your own due note records it as Taken', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const { onTear } = renderNote();
-      await userEvent.click(screen.getByRole('button', { name: 'Tear off Take vitamins' }));
+      const { act, onTear } = renderNote();
+      await userEvent.click(screen.getByRole('button', { name: 'Taken and tear off Take vitamins' }));
+      expect(act).toHaveBeenCalledWith(expect.objectContaining({ logId: 'l1' }), 'done');
       await vi.advanceTimersByTimeAsync(300);
       expect(onTear).toHaveBeenCalledWith(expect.objectContaining({ reminderId: 'r1' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tearing off someone else's note only takes it off this panel", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { act, onTear } = renderNote({ forUserId: 'dad' });
+      expect(screen.getByText(/for Dad/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Tear off Take vitamins' }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(act).not.toHaveBeenCalled();
+      expect(onTear).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

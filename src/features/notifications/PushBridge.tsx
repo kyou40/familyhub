@@ -31,7 +31,6 @@ export function PushBridge() {
     next.delete('action');
     setParams(next, { replace: true });
     actOnOccurrence(occurrence, action)
-      .then((r) => toast.success(t(r.already_recorded ? 'notifications.occurrence.already' : `notifications.occurrence.${action}`)))
       .catch((e) => toast.error(toAppError(e).message))
       .finally(() => void queryClient.invalidateQueries({ queryKey: ['reminder_logs'] }));
   }, [me, occurrence, action, params, setParams, toast, t, queryClient]);
@@ -42,7 +41,8 @@ export function PushBridge() {
     const onMessage = (e: MessageEvent) => {
       const data = e.data as { type?: string; payload?: { title?: string; body?: string } } | undefined;
       if (data?.type !== 'push') return;
-      toast.success([data.payload?.title, data.payload?.body].filter(Boolean).join(': '));
+      // A push that arrives while the app is open is an alert, not an action confirmation.
+      toast.notice([data.payload?.title, data.payload?.body].filter(Boolean).join(': '));
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     };
     sw.addEventListener('message', onMessage);

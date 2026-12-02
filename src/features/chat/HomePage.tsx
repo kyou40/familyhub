@@ -1,5 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
@@ -41,18 +40,12 @@ export function HomePage({
   const toast = useToast();
   const queryClient = useQueryClient();
   const members = useMembers();
-  const location = useLocation();
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [pending, setPending] = useState<BubbleMessage[]>([]);
   const [albumFor, setAlbumFor] = useState<ChatMessage | null>(null);
   const memberIds = (members.data ?? []).map((m) => m.user_id);
-
-  const joined = (location.state as { joined?: string } | null)?.joined;
-  useEffect(() => {
-    if (joined) toast.success(t('family.join.joined', { family: joined }));
-  }, [joined, toast, t]);
 
   const authorOf = useCallback(
     (id: string | null): Author => {

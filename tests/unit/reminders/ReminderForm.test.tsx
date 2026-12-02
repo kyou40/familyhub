@@ -41,27 +41,9 @@ beforeEach(() => {
 });
 
 describe('ReminderForm (FR-034 to FR-047)', () => {
-  it('shows the medication notice the first time Medication is chosen (FR-047)', () => {
+  it('has no Category field (DEC-25)', () => {
     show();
-    expect(screen.queryByText(/reminder aid, not a medical device/i)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'medication' } });
-    expect(screen.getByText(/reminder aid, not a medical device/i)).toBeInTheDocument();
-  });
-
-  it('does not repeat the medication notice once acknowledged', () => {
-    medNoticeAckAt = '2026-11-30T00:00:00Z';
-    show();
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'medication' } });
-    expect(screen.queryByText(/reminder aid, not a medical device/i)).not.toBeInTheDocument();
-  });
-
-  it('warns before a Medication reminder is shown to everyone (FR-046)', () => {
-    medNoticeAckAt = '2026-11-30T00:00:00Z';
-    show();
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'medication' } });
-    expect(screen.queryByText(/whole family will see/i)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Who can see it'), { target: { value: 'everyone' } });
-    expect(screen.getByText(/whole family will see/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Category')).not.toBeInTheDocument();
   });
 
   it('defaults the alert to the setter for someone else (FR-037)', () => {

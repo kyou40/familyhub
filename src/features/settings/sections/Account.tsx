@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextField } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
-import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { signOut, appBaseUrl } from '@/features/auth/api';
 import { passwordSchema } from '@/features/auth/schema';
@@ -16,7 +15,6 @@ import { toAppError } from '@/lib/errors';
 export function AccountSection() {
   const { t } = useTranslation();
   const me = useMe();
-  const toast = useToast();
   const members = useMembers();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -45,7 +43,6 @@ export function AccountSection() {
       await supabase.auth.signOut({ scope: 'others' });
       setCurrent('');
       setNext('');
-      toast.success(t('settings.account.passwordChanged'));
     } catch (e) {
       setPwError(toAppError(e).message);
     } finally {

@@ -53,7 +53,6 @@ export function FamilySection() {
       await queryClient.invalidateQueries({ queryKey: ['families'] });
       setName(null);
       setAvatar(null);
-      toast.success(t('common.saved'));
     } catch (e) {
       setError(toAppError(e).message);
     } finally {

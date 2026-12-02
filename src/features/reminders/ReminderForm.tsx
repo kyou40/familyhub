@@ -7,15 +7,12 @@ import { formatInTimeZone } from 'date-fns-tz';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextAreaField, TextField } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
-import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
-import { updateMe } from '@/features/profile/api';
 import { toAppError } from '@/lib/errors';
 import { markPushOffer } from '@/features/notifications/PushOffer';
 import { createReminder, setReminderVisibility, updateReminder } from './api';
-import { MedicationEveryoneNotice, MedicationFirstNotice } from './MedicationNotices';
-import { REMINDER_CATEGORIES, REPEAT_CHOICES, reminderSchema, toReminderPayload, type ReminderFormValues } from './schema';
+import { REPEAT_CHOICES, reminderSchema, toReminderPayload, type ReminderFormValues } from './schema';
 import { defaultAlert, type ReminderRow, type Visibility } from './selectors';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -57,7 +54,7 @@ function defaultsFor(r: ReminderRow | null, meId: string, tz: string): ReminderF
   };
 }
 
-/** Create or edit a reminder (FR-034 to FR-038, FR-046, FR-047, FR-052). */
+/** Create or edit a reminder (FR-034 to FR-038, FR-052). No category to choose (DEC-25): an edit keeps the stored one. */
 export function ReminderForm({
   reminder,
   initial,
@@ -71,12 +68,10 @@ export function ReminderForm({
 }) {
   const { t } = useTranslation();
   const me = useMe();
-  const toast = useToast();
   const queryClient = useQueryClient();
   const members = useMembers();
   const [formError, setFormError] = useState<string | null>(null);
   const [alertTouched, setAlertTouched] = useState(Boolean(reminder));
-  const [medAcked, setMedAcked] = useState(Boolean(me.medNoticeAckAt));
   const {
     register,
     handleSubmit,
@@ -87,7 +82,6 @@ export function ReminderForm({
     resolver: zodResolver(reminderSchema),
     defaultValues: { ...defaultsFor(reminder, me.id, me.timeZone), ...initial },
   });
-  const category = watch('category');
   const visibility = watch('visibility');
   const alertScope = watch('alert_scope');
   const repeat = watch('repeat');
@@ -99,13 +93,6 @@ export function ReminderForm({
     const d = defaultAlert(forUserId, me.id, vis);
     setValue('alert_scope', d.scope);
     setValue('alert_user_id', d.scope === 'member' ? d.userId : '');
-  };
-
-  const acknowledgeMedication = () => {
-    setMedAcked(true);
-    void updateMe(me.id, { med_notice_ack_at: new Date().toISOString() }).then(() =>
-      queryClient.invalidateQueries({ queryKey: ['me'] }),
-    );
   };
 
   const onSubmit = handleSubmit(async (values) => {
@@ -127,7 +114,6 @@ export function ReminderForm({
         queryClient.invalidateQueries({ queryKey: ['reminders'] }),
         queryClient.invalidateQueries({ queryKey: ['ai_suggestions'] }),
       ]);
-      toast.success(t('reminders.form.saved'));
       onSaved(saved);
     } catch (e) {
       setFormError(toAppError(e).message);
@@ -145,12 +131,6 @@ export function ReminderForm({
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => void onSubmit(e)} noValidate>
       <TextField label={t('reminders.form.title')} error={errors.title?.message} required {...register('title')} />
-      <SelectField
-        label={t('reminders.form.category')}
-        options={REMINDER_CATEGORIES.map((c) => ({ value: c, label: t(`reminders.categories.${c}`) }))}
-        {...register('category')}
-      />
-      {category === 'medication' && !medAcked ? <MedicationFirstNotice onAcknowledge={acknowledgeMedication} /> : null}
       <div className="flex flex-wrap gap-3">
         <TextField label={t('reminders.form.date')} type="date" error={errors.date?.message} required {...register('date')} />
         <TextField label={t('reminders.form.time')} type="time" error={errors.time?.message} required {...register('time')} />
@@ -176,7 +156,6 @@ export function ReminderForm({
           applyAlertDefault(watch('for_user_id'), e.target.value as Visibility);
         }}
       />
-      {category === 'medication' && visibility === 'everyone' ? <MedicationEveryoneNotice /> : null}
       <SelectField
         label={t('reminders.form.alert')}
         options={[

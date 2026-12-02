@@ -116,7 +116,6 @@ export function AlbumPage() {
         setSelected(f.id);
       } else if (current) {
         await renameFolder(current.id, name);
-        toast.success(t('album.folders.renamed'));
       }
       setNaming(null);
       await refreshFolders();
@@ -131,7 +130,6 @@ export function AlbumPage() {
       setDeletingFolder(false);
       setSelected(null);
       await Promise.all([refreshFolders(), queryClient.invalidateQueries({ queryKey: ['album_photos'] })]);
-      toast.success(t('album.folders.deleted'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }
@@ -167,7 +165,6 @@ export function AlbumPage() {
     setUploading(null);
     await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
     if (failed) toast.error(t('album.someFailed', { count: failed }));
-    else toast.success(t('album.added', { count: batch.length }));
   };
 
   return (
@@ -365,7 +362,6 @@ function PhotoViewer({
     try {
       await setPhotoFolder(photo.id, folderId);
       await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
-      toast.success(t('album.folders.moved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }
@@ -381,7 +377,6 @@ function PhotoViewer({
     try {
       await setCaption(photo.id, caption);
       await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
-      toast.success(t('album.captionSaved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }
@@ -394,7 +389,6 @@ function PhotoViewer({
       setConfirming(false);
       onClose();
       await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
-      toast.success(t('album.deleted'));
     } catch (e) {
       toast.error(toAppError(e).message);
     } finally {

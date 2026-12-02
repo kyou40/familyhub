@@ -28,7 +28,6 @@ export function AddToAlbumSheet({ message, onClose }: { message: ChatMessage | n
     try {
       await addChatPhotoToAlbum({ message, familyId: me.familyId, userId: me.id, folderId: folder });
       await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
-      toast.success(t('album.addedFromChat'));
       onClose();
     } catch (e) {
       toast.error(toAppError(e).message);

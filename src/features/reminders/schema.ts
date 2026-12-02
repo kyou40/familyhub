@@ -5,7 +5,6 @@ import { LIMITS, charLength } from '@shared/limits';
 import type { RepeatRule } from '@shared/recurrence';
 import type { AlertScope, ReminderCategory, Visibility } from './selectors';
 
-export const REMINDER_CATEGORIES: ReminderCategory[] = ['medication', 'appointment', 'other'];
 export const REPEAT_CHOICES = ['none', 'daily', 'weekly', 'monthly', 'yearly', 'interval'] as const;
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date.');

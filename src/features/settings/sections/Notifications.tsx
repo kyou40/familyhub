@@ -23,7 +23,6 @@ export function NotificationsSection({ devices }: { devices?: ReactNode }) {
     try {
       await updateMe(me.id, patch);
       await queryClient.invalidateQueries({ queryKey: ['me'] });
-      toast.success(t('common.saved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }

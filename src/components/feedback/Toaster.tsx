@@ -13,16 +13,18 @@ import { cn } from '@/lib/utils';
 
 type Toast = {
   id: number;
-  kind: 'success' | 'error' | 'undo';
+  kind: 'notice' | 'error';
   message: string;
-  onUndo?: () => void;
 };
 
+/**
+ * DEC-25: actions are not confirmed with pop-ups; the change itself shows on screen.
+ * Only problems (error) and alerts that arrive on their own (notice, e.g. a push
+ * while the app is open) appear here.
+ */
 export type ToastApi = {
-  success: (message: string) => void;
   error: (message: string) => void;
-  /** Offers Undo for 5 seconds (E.8). */
-  undo: (message: string, onUndo: () => void) => void;
+  notice: (message: string) => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -41,16 +43,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (toast: Omit<Toast, 'id'>) => {
       const id = next.current++;
       setToasts((all) => [...all.slice(-2), { ...toast, id }]);
-      window.setTimeout(() => dismiss(id), toast.kind === 'undo' ? 5000 : 4000);
+      window.setTimeout(() => dismiss(id), 4000);
     },
     [dismiss],
   );
 
   const api = useMemo<ToastApi>(
     () => ({
-      success: (message) => push({ kind: 'success', message }),
       error: (message) => push({ kind: 'error', message }),
-      undo: (message, onUndo) => push({ kind: 'undo', message, onUndo }),
+      notice: (message) => push({ kind: 'notice', message }),
     }),
     [push],
   );
@@ -77,18 +78,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
             )}
             <span className="flex-1">{toast.message}</span>
-            {toast.kind === 'undo' && toast.onUndo ? (
-              <button
-                type="button"
-                className="min-h-touch px-2 font-semibold underline underline-offset-4"
-                onClick={() => {
-                  toast.onUndo?.();
-                  dismiss(toast.id);
-                }}
-              >
-                {t('toast.undo')}
-              </button>
-            ) : null}
             <button
               type="button"
               className="flex min-h-touch min-w-touch items-center justify-center"
@@ -104,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const noop: ToastApi = { success: () => {}, error: () => {}, undo: () => {} };
+const noop: ToastApi = { error: () => {}, notice: () => {} };
 
 export function useToast(): ToastApi {
   return useContext(ToastContext) ?? noop;

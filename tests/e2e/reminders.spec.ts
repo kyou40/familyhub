@@ -17,7 +17,7 @@ function nextMinute(): { date: string; time: string } {
   return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
 }
 
-test('TS-10: a shared reminder ticked by the other member shows Done by them, then Clear done removes it', async ({ browser }) => {
+test('TS-10: a shared reminder torn off by the other member shows Done by them, then Clear done removes it', async ({ browser }) => {
   test.setTimeout(240_000);
   const { mum, dad } = await twoMembers(browser);
   const when = nextMinute();
@@ -30,12 +30,14 @@ test('TS-10: a shared reminder ticked by the other member shows Done by them, th
   await mum.getByLabel('For').selectOption({ label: 'Dad Tan' });
   await mum.getByLabel('Who can see it').selectOption('everyone');
   await mum.getByRole('button', { name: 'Save reminder' }).click();
-  await expect(mum.getByText('Reminder saved.')).toBeVisible();
+  // No pop-up confirms it (DEC-25): the sheet closes and the reminder is listed.
+  await expect(mum.getByRole('dialog')).toHaveCount(0);
+  await expect(mum.getByText('Buy milk').first()).toBeVisible();
 
   // The Scheduler (pg_cron, every minute) creates the occurrence; then Dad can tick it.
   await dad.goto('./');
-  // The Home panel shows reminders as sticky notes with a tick box (DEC-21).
-  const done = dad.getByRole('complementary').getByRole('checkbox', { name: 'Done: Buy milk' });
+  // The Home panel shows reminders as sticky notes; tearing off Dad's own due note records Done (DEC-25).
+  const done = dad.getByRole('complementary').getByRole('button', { name: 'Done and tear off Buy milk' });
   await expect(async () => {
     await dad.reload();
     await expect(done).toBeVisible({ timeout: 5000 });

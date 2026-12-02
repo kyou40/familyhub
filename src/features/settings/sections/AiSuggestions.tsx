@@ -19,7 +19,6 @@ export function AiSuggestionsSection() {
     try {
       await fn();
       await queryClient.invalidateQueries({ queryKey: [key] });
-      toast.success(t('common.saved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     }

@@ -62,7 +62,6 @@ export function EventDetails({
     try {
       await deleteEvent(e.id);
       await queryClient.invalidateQueries({ queryKey: ['events'] });
-      toast.success(t('calendar.details.deleted'));
       onClose();
     } catch (err) {
       toast.error(toAppError(err).message);

@@ -178,8 +178,7 @@ export function MessageList({
   };
   const star = async (m: ChatMessage) => {
     try {
-      const on = await toggleStar(m.id);
-      toast.success(on ? t('chat.actions.starredToast') : t('chat.actions.unstarredToast'));
+      await toggleStar(m.id);
       await queryClient.invalidateQueries({ queryKey: ['chat_stars'] });
     } catch (e) {
       toast.error(toAppError(e).message);
@@ -188,7 +187,6 @@ export function MessageList({
   const copy = async (m: ChatMessage) => {
     try {
       await navigator.clipboard.writeText(m.body ?? m.voice_text ?? '');
-      toast.success(t('chat.actions.copied'));
     } catch {
       toast.error(t('chat.actions.copyFailed'));
     }

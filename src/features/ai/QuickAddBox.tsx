@@ -4,9 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextField } from '@/components/ui/field';
-import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
-import { createEvent, deleteEvent } from '@/features/calendar/api';
+import { createEvent } from '@/features/calendar/api';
 import type { EventFormValues } from '@/features/calendar/schema';
 import { toAppError } from '@/lib/errors';
 import { LIMITS } from '@shared/limits';
@@ -21,7 +20,6 @@ type Draft = { event: DraftEvent; summary: string; similar: boolean };
 export function QuickAddBox({ onOpenForm }: { onOpenForm: (initial: Partial<EventFormValues>) => void }) {
   const { t } = useTranslation();
   const me = useMe();
-  const toast = useToast();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,12 +48,8 @@ export function QuickAddBox({ onOpenForm }: { onOpenForm: (initial: Partial<Even
         setText('');
       } else {
         setText('');
+        // FR-061: saved at once; no pop-up confirms it (DEC-25).
         await refresh();
-        const ids = r.events.map((ev) => ev.id);
-        // FR-061: saved at once, with Undo.
-        toast.undo(t('ai.quickAdd.added', { summary: r.summaries.join('; ') }), () => {
-          void Promise.all(ids.map((id) => deleteEvent(id))).then(refresh);
-        });
       }
     } catch (err) {
       const appError = toAppError(err);
@@ -76,7 +70,6 @@ export function QuickAddBox({ onOpenForm }: { onOpenForm: (initial: Partial<Even
       await createEvent(payload, participantIds);
       drop(i);
       await refresh();
-      toast.success(t('ai.quickAdd.saved'));
     } catch (err) {
       setError(toAppError(err).message);
     } finally {

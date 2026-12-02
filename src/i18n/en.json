@@ -670,7 +670,8 @@
     "note": {
       "tearOff": "Tear off {{title}}",
       "tearOffShort": "Tear off",
-      "tornOff": "Tore off {{title}}."
+      "tornOff": "Tore off {{title}}.",
+      "tearDone": "{{status}} and tear off {{title}}"
     }
   },
   "notifications": {

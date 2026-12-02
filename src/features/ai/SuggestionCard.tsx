@@ -5,7 +5,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
-import { createEvent, deleteEvent } from '@/features/calendar/api';
+import { createEvent } from '@/features/calendar/api';
 import type { EventFormValues } from '@/features/calendar/schema';
 import type { ReminderFormValues } from '@/features/reminders/schema';
 import { formatInTimeZone } from 'date-fns-tz';
@@ -123,11 +123,7 @@ export function SuggestionCard({
         p_action: 'event',
       });
       if (r?.event) {
-        const id = r.event.id;
         await refresh();
-        toast.undo(t('ai.quickAdd.added', { summary: describeEvent(draft, firstNames) }), () => {
-          void deleteEvent(id).then(refresh);
-        });
       } else {
         setPreviewing(true);
       }
@@ -139,7 +135,6 @@ export function SuggestionCard({
       await createEvent(payload, participantIds, s.id);
       setPreviewing(false);
       await refresh();
-      toast.success(t('ai.quickAdd.saved'));
     });
 
   // FR-052: the form opens filled in; nothing is saved until the member taps Save.

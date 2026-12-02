@@ -40,7 +40,6 @@ export function WhoCanSeePage() {
     try {
       await fn();
       await queryClient.invalidateQueries({ queryKey: invalidate });
-      toast.success(t('common.saved'));
     } catch (e) {
       toast.error(toAppError(e).message);
     } finally {

@@ -5,7 +5,6 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextField } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
-import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { displayNameSchema } from '@/features/auth/schema';
 import { toAppError } from '@/lib/errors';
@@ -21,7 +20,6 @@ function timeZones(): string[] {
 export function ProfilePage() {
   const { t } = useTranslation();
   const me = useMe();
-  const toast = useToast();
   const queryClient = useQueryClient();
   const [name, setName] = useState(me.displayName);
   const [color, setColor] = useState<AvatarColor>(me.avatarColor);
@@ -38,7 +36,6 @@ export function ProfilePage() {
     try {
       await updateMe(me.id, { display_name: parsed.data, avatar_color: color, time_zone: tz });
       await queryClient.invalidateQueries();
-      toast.success(t('common.saved'));
     } catch (e) {
       setError(toAppError(e).message);
     } finally {

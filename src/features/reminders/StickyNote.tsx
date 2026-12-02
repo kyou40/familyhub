@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { useToast } from '@/components/feedback/Toaster';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/time';
 import type { ReminderItem } from './selectors';
@@ -19,37 +18,25 @@ const BG: Record<NoteColor, string> = {
 
 const TICKABLE = new Set<ReminderItem['status']>(['due', 'overdue', 'missed']);
 
-/** Notes torn off on this device, with Undo (DEC-21). */
+/** Notes torn off on this device (DEC-21); no pop-up confirms it (DEC-25). */
 export function useTornNotes() {
-  const { t } = useTranslation();
-  const toast = useToast();
   const [torn, setTorn] = useState(() => loadTorn());
-  const tear = useCallback(
-    (item: ReminderItem) => {
-      const key = noteKey(item);
-      setTorn((prev) => {
-        const next = { ...prev, [key]: Date.now() };
-        saveTorn(next);
-        return next;
-      });
-      toast.undo(t('reminders.note.tornOff', { title: item.title }), () =>
-        setTorn((prev) => {
-          const next = { ...prev };
-          delete next[key];
-          saveTorn(next);
-          return next;
-        }),
-      );
-    },
-    [t, toast],
-  );
+  const tear = useCallback((item: ReminderItem) => {
+    const key = noteKey(item);
+    setTorn((prev) => {
+      const next = { ...prev, [key]: Date.now() };
+      saveTorn(next);
+      return next;
+    });
+  }, []);
   const visible = useCallback((items: ReminderItem[]) => items.filter((i) => !torn[noteKey(i)]), [torn]);
   return { tear, visible };
 }
 
 /**
- * A reminder as a sticky note: tick the box to mark it Done (Taken for Medication),
- * swipe it away (or press the tear-off button) to take it off the panel.
+ * A reminder as a sticky note (DEC-25): no tick box. Swiping it away (or the tear-off
+ * button) takes it off the panel; on your own reminder that is due, it also records Done
+ * (Taken for Medication), so the family sees it was handled.
  */
 export function StickyNote({
   item,
@@ -57,7 +44,6 @@ export function StickyNote({
   timeZone,
   names,
   act,
-  busy,
   axis = 'x',
   onTear,
   className,
@@ -67,7 +53,6 @@ export function StickyNote({
   timeZone: string;
   names: Record<string, string>;
   act: (item: ReminderItem, action: 'done' | 'skip') => void;
-  busy: string | null;
   /** 'x' tears sideways (side panel); 'y' tears upwards (the phone strip scrolls sideways). */
   axis?: 'x' | 'y';
   onTear: (item: ReminderItem) => void;
@@ -84,11 +69,15 @@ export function StickyNote({
   const canTick = mine && Boolean(item.logId) && TICKABLE.has(item.status);
   const done = item.status === 'done';
   const doneLabel = item.category === 'medication' ? t('reminders.taken') : t('reminders.done');
+  const tearLabel = canTick
+    ? t('reminders.note.tearDone', { status: doneLabel, title: item.title })
+    : t('reminders.note.tearOff', { title: item.title });
   const statusLabel = done && item.late ? t('reminders.doneLate') : t(`reminders.status.${item.status}`);
   const name = (id: string) => names[id] ?? t('common.formerMember');
 
   const tearOff = () => {
     setLeaving(true);
+    if (canTick) act(item, 'done');
     window.setTimeout(() => onTear(item), 220);
   };
 
@@ -140,23 +129,13 @@ export function StickyNote({
       <button
         type="button"
         onClick={tearOff}
-        aria-label={t('reminders.note.tearOff', { title: item.title })}
+        aria-label={tearLabel}
         title={t('reminders.note.tearOffShort')}
         className="absolute right-0.5 top-0.5 flex min-h-touch min-w-touch items-center justify-center rounded-full text-muted hover:bg-black/5 hover:text-text"
       >
         <X className="h-4 w-4" aria-hidden />
       </button>
       <div className="flex items-start gap-2 pr-8">
-        {canTick || done ? (
-          <input
-            type="checkbox"
-            className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-success disabled:cursor-default"
-            checked={done}
-            disabled={!canTick || busy === `${item.logId}:done`}
-            aria-label={`${doneLabel}: ${item.title}`}
-            onChange={() => canTick && act(item, 'done')}
-          />
-        ) : null}
         <span className={cn('min-w-0 break-words font-semibold leading-snug', done && 'line-through decoration-2')}>
           {item.title}
         </span>
@@ -177,16 +156,6 @@ export function StickyNote({
               ? t('reminders.statusAt', { status: statusLabel, time: formatTime(item.actedAt, timeZone) })
               : statusLabel}
         </p>
-      ) : null}
-      {canTick && item.status !== 'missed' ? (
-        <button
-          type="button"
-          className="self-start text-sm underline underline-offset-4"
-          disabled={busy === `${item.logId}:skip`}
-          onClick={() => act(item, 'skip')}
-        >
-          {t('reminders.skip')}
-        </button>
       ) : null}
     </li>
   );
