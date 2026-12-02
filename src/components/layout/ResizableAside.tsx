@@ -75,7 +75,7 @@ export function ResizableAside({ label, children }: { label: string; children: R
       >
         <span className="h-full w-1 rounded-full bg-transparent transition-colors group-hover:bg-primary group-focus-visible:bg-primary" />
       </div>
-      <div className="h-full overflow-y-auto p-4">{children}</div>
+      <div className="h-full overflow-y-auto py-4 pl-4 pr-0">{children}</div>
     </aside>
   );
 }

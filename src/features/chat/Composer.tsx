@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AudioLines, AudioLinesOff, SendHorizontal, X } from 'lucide-react';
+import { AudioLines, AudioLinesOff, ImagePlus, SendHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/field';
 import { useOnline } from '@/components/layout/Banners';
@@ -11,6 +11,7 @@ import { messageSchema } from './schema';
 import { dictationSupported, useDictation, type DictationError } from './useDictation';
 import { Avatar } from '@/components/ui/avatar';
 import { insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
+import { MAX_PHOTOS_PER_SEND } from './photos';
 
 /**
  * Multi-line message box: Enter sends, Shift+Enter adds a line. The message shows in the
@@ -25,7 +26,8 @@ export function Composer({
   extras,
   members = [],
 }: {
-  onSend: (body: string, mentions: string[]) => Promise<void>;
+  /** Sends the text; with photos, the text is the first photo's caption (DEC-23). */
+  onSend: (body: string, mentions: string[], photos?: File[]) => Promise<void>;
   /** Members who can be @mentioned (everyone but me), with their avatar colour. */
   members?: (MentionMember & { color?: string })[];
   /** The message being replied to, shown above the box with a Cancel button. */
@@ -39,6 +41,8 @@ export function Composer({
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<MentionMember[]>([]);
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -63,21 +67,37 @@ export function Composer({
     if (replyTo) box.current?.focus();
   }, [replyTo]);
 
+  const addPhotos = (files: FileList | null) => {
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') || f.type === '');
+    setPhotos((p) => [...p, ...list.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS_PER_SEND));
+  };
+  const removePhoto = (url: string) =>
+    setPhotos((p) => {
+      URL.revokeObjectURL(url);
+      return p.filter((x) => x.url !== url);
+    });
+
   const send = async () => {
+    const withPhotos = photos.length > 0;
     const parsed = messageSchema.safeParse(text);
-    if (!parsed.success) return;
+    if (!parsed.success && !(withPhotos && text.trim() === '')) return;
+    const body = parsed.success ? parsed.data : '';
+    const files = photos.map((p) => p.file);
     dictation.stop();
     setError(null);
     setText('');
     setMention(null);
-    const mentions = mentionedIds(parsed.data, picked);
+    const mentions = mentionedIds(body, picked);
     setPicked([]);
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    setPhotos([]);
     box.current?.focus();
     try {
-      await onSend(parsed.data, mentions);
+      if (withPhotos) await onSend(body, mentions, files);
+      else await onSend(body, mentions);
     } catch (e) {
       const err = toAppError(e);
-      setText((now) => (now ? now : parsed.data));
+      setText((now) => (now ? now : body));
       setError(err.code === 'offline' ? t('errors.offline.message') : err.message);
     }
   };
@@ -119,7 +139,7 @@ export function Composer({
     }
   };
 
-  const empty = charLength(text.trim()) === 0;
+  const empty = charLength(text.trim()) === 0 && photos.length === 0;
 
   return (
     <div className="relative flex flex-col gap-2 border-t border-border bg-surface p-2 sm:p-3">
@@ -147,6 +167,23 @@ export function Composer({
             </Button>
           ) : null}
         </FormAlert>
+      ) : null}
+      {photos.length > 0 ? (
+        <ul aria-label={t('chat.photo.tray')} className="flex gap-2 overflow-x-auto pb-1">
+          {photos.map((p, i) => (
+            <li key={p.url} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-black/5">
+              <img src={p.url} alt={t('chat.photo.selected', { n: i + 1 })} className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removePhoto(p.url)}
+                aria-label={t('chat.photo.remove', { n: i + 1 })}
+                className="absolute right-0.5 top-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
       {listOpen ? (
         <ul
@@ -184,6 +221,30 @@ export function Composer({
         </p>
       ) : null}
       <div className="flex items-end gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0"
+          aria-label={t('chat.photo.add')}
+          title={t('chat.photo.add')}
+          onClick={() => fileInput.current?.click()}
+        >
+          <ImagePlus className="h-5 w-5" aria-hidden />
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            addPhotos(e.target.files);
+            e.target.value = '';
+            box.current?.focus();
+          }}
+        />
         <label htmlFor="chat-composer" className="sr-only">
           {t('chat.label')}
         </label>
@@ -193,7 +254,7 @@ export function Composer({
           value={text}
           rows={1}
           maxLength={4000}
-          placeholder={t('chat.label')}
+          placeholder={photos.length ? t('chat.photo.caption') : t('chat.label')}
           aria-describedby={length > 900 ? 'chat-counter' : undefined}
           aria-autocomplete="list"
           aria-controls={listOpen ? 'mention-list' : undefined}

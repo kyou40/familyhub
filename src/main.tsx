@@ -6,6 +6,7 @@ import './styles/index.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
 document.documentElement.dataset.textSize ??= 'normal';
+document.documentElement.dataset.theme = localStorage.getItem('fh.theme') ?? 'blue';
 
 createRoot(root).render(
   <StrictMode>

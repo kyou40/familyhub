@@ -26,6 +26,7 @@ export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   location_shares: [['location']],
   location_viewers: [['location']],
   album_photos: [['album_photos']],
+  album_folders: [['album_folders']],
 };
 
 export const POLL_INTERVAL_MS = 30_000;

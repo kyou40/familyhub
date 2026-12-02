@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ChevronLeft, ChevronRight, ImagePlus, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Folder, FolderPlus, ImagePlus, Images, Pencil, Trash2, X } from 'lucide-react';
+import { Sheet } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -12,11 +14,79 @@ import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { toAppError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/time';
-import { deletePhoto, setCaption, uploadPhoto, useAlbum, useSignedUrls, type AlbumPhoto } from './api';
+import {
+  createFolder,
+  deleteFolder,
+  deletePhoto,
+  renameFolder,
+  setCaption,
+  setPhotoFolder,
+  uploadPhoto,
+  useAlbum,
+  useFolders,
+  useSignedUrls,
+  type AlbumFolder,
+  type AlbumPhoto,
+} from './api';
 
 const MAX_FILES = 20;
 
-/** The family's shared photo album (DEC-21): everyone in the family sees every photo. */
+/** New folder or rename: one name field in a sheet. */
+function FolderNameSheet({
+  open,
+  initial,
+  title,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  initial: string;
+  title: string;
+  onClose: () => void;
+  onSave: (name: string) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setName(initial), [initial, open]);
+  const save = async () => {
+    if (!name.trim()) return;
+    setBusy(true);
+    try {
+      await onSave(name.trim());
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={title}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor="folder-name" className="font-medium">
+          {t('album.folders.name')}
+        </label>
+        <input
+          id="folder-name"
+          value={name}
+          maxLength={60}
+          placeholder={t('album.folders.namePlaceholder')}
+          onChange={(e) => setName(e.target.value)}
+          className="min-h-touch rounded-lg border-2 border-border bg-surface px-3 text-base"
+        />
+        <Button type="submit" loading={busy} disabled={!name.trim()} className="self-start">
+          {t('common.save')}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
+
+/** The family's shared photo album (DEC-21) with folders (DEC-23): everyone in the family sees every photo. */
 export function AlbumPage() {
   const { t } = useTranslation();
   const me = useMe();
@@ -24,8 +94,48 @@ export function AlbumPage() {
   const queryClient = useQueryClient();
   const members = useMembers();
   const album = useAlbum();
-  const photos = useMemo(() => album.data ?? [], [album.data]);
-  const thumbs = useSignedUrls(photos.map((p) => p.thumb_path));
+  const folders = useFolders();
+  const allPhotos = useMemo(() => album.data ?? [], [album.data]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
+  const [deletingFolder, setDeletingFolder] = useState(false);
+  const current = folders.data?.find((f) => f.id === selected) ?? null;
+  const photos = useMemo(
+    () => (selected ? allPhotos.filter((p) => p.folder_id === selected) : allPhotos),
+    [allPhotos, selected],
+  );
+  const thumbs = useSignedUrls(allPhotos.map((p) => p.thumb_path));
+  const coverOf = (f: AlbumFolder) => allPhotos.find((p) => p.folder_id === f.id);
+  const countOf = (f: AlbumFolder) => allPhotos.filter((p) => p.folder_id === f.id).length;
+
+  const refreshFolders = () => queryClient.invalidateQueries({ queryKey: ['album_folders'] });
+  const saveFolderName = async (name: string) => {
+    try {
+      if (naming === 'new') {
+        const f = await createFolder(name);
+        setSelected(f.id);
+      } else if (current) {
+        await renameFolder(current.id, name);
+        toast.success(t('album.folders.renamed'));
+      }
+      setNaming(null);
+      await refreshFolders();
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    }
+  };
+  const removeFolder = async () => {
+    if (!current) return;
+    try {
+      await deleteFolder(current.id);
+      setDeletingFolder(false);
+      setSelected(null);
+      await Promise.all([refreshFolders(), queryClient.invalidateQueries({ queryKey: ['album_photos'] })]);
+      toast.success(t('album.folders.deleted'));
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    }
+  };
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -43,7 +153,7 @@ export function AlbumPage() {
     let failed = 0;
     for (const file of batch) {
       try {
-        await uploadPhoto({ file, familyId: me.familyId, userId: me.id });
+        await uploadPhoto({ file, familyId: me.familyId, userId: me.id, folderId: selected });
       } catch (err) {
         failed += 1;
         const appErr = toAppError(err);
@@ -81,7 +191,83 @@ export function AlbumPage() {
       </div>
       <p className="text-muted">{t('album.intro')}</p>
 
-      {album.isSuccess && photos.length === 0 ? <EmptyState message={t('album.empty')} /> : null}
+      <section aria-labelledby="album-folders" className="flex flex-col gap-2">
+        <h2 id="album-folders" className="sr-only">
+          {t('album.folders.heading')}
+        </h2>
+        <ul className="flex gap-3 overflow-x-auto pb-2">
+          <li className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-pressed={selected === null}
+              className={cn(
+                'flex w-32 flex-col overflow-hidden rounded-xl border-2 text-left',
+                selected === null ? 'border-text' : 'border-border',
+              )}
+            >
+              <span className="flex h-20 items-center justify-center bg-primary-soft">
+                <Images className="h-8 w-8" aria-hidden />
+              </span>
+              <span className="px-2 pt-1 font-semibold">{t('album.folders.all')}</span>
+              <span className="px-2 pb-1 text-sm text-muted">{t('album.folders.count', { count: allPhotos.length })}</span>
+            </button>
+          </li>
+          {(folders.data ?? []).map((f) => {
+            const cover = coverOf(f);
+            return (
+              <li key={f.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelected(f.id)}
+                  aria-pressed={selected === f.id}
+                  className={cn(
+                    'flex w-32 flex-col overflow-hidden rounded-xl border-2 text-left',
+                    selected === f.id ? 'border-text' : 'border-border',
+                  )}
+                >
+                  <span className="flex h-20 items-center justify-center overflow-hidden bg-macaron-lemon/60">
+                    {cover && thumbs.data?.[cover.thumb_path] ? (
+                      <img src={thumbs.data[cover.thumb_path]} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <Folder className="h-8 w-8" aria-hidden />
+                    )}
+                  </span>
+                  <span className="truncate px-2 pt-1 font-semibold">{f.name}</span>
+                  <span className="px-2 pb-1 text-sm text-muted">{t('album.folders.count', { count: countOf(f) })}</span>
+                </button>
+              </li>
+            );
+          })}
+          <li className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setNaming('new')}
+              className="flex h-full min-h-[8.5rem] w-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-muted hover:bg-black/5"
+            >
+              <FolderPlus className="h-7 w-7" aria-hidden />
+              {t('album.folders.new')}
+            </button>
+          </li>
+        </ul>
+        {current ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto text-xl font-semibold">{current.name}</h2>
+            <Button size="sm" variant="secondary" onClick={() => setNaming('rename')}>
+              <Pencil className="h-4 w-4" aria-hidden />
+              {t('album.folders.rename')}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setDeletingFolder(true)}>
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {t('album.folders.delete')}
+            </Button>
+          </div>
+        ) : null}
+      </section>
+
+      {album.isSuccess && photos.length === 0 ? (
+        <EmptyState message={current ? t('album.folders.empty') : t('album.empty')} />
+      ) : null}
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
         {photos.map((p, i) => (
@@ -125,6 +311,21 @@ export function AlbumPage() {
           nameOf={nameOf}
         />
       ) : null}
+      <FolderNameSheet
+        open={naming !== null}
+        initial={naming === 'rename' ? (current?.name ?? '') : ''}
+        title={naming === 'rename' ? t('album.folders.rename') : t('album.folders.new')}
+        onClose={() => setNaming(null)}
+        onSave={saveFolderName}
+      />
+      <ConfirmDialog
+        open={deletingFolder}
+        onOpenChange={setDeletingFolder}
+        title={t('album.folders.deleteTitle')}
+        body={t('album.folders.deleteBody')}
+        confirmLabel={t('album.folders.delete')}
+        onConfirm={() => void removeFolder()}
+      />
     </div>
   );
 }
@@ -156,8 +357,19 @@ function PhotoViewer({
   const [caption, setCaptionText] = useState(photo.caption ?? '');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const folders = useFolders();
 
   useEffect(() => setCaptionText(photo.caption ?? ''), [photo.id, photo.caption]);
+
+  const move = async (folderId: string | null) => {
+    try {
+      await setPhotoFolder(photo.id, folderId);
+      await queryClient.invalidateQueries({ queryKey: ['album_photos'] });
+      toast.success(t('album.folders.moved'));
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    }
+  };
 
   const go = (step: number) => {
     const next = index + step;
@@ -272,7 +484,24 @@ function PhotoViewer({
             ) : photo.caption ? (
               <p className="text-base">{photo.caption}</p>
             ) : null}
-            <p className="mt-1 text-sm text-white/80">{t('album.position', { n: index + 1, total: photos.length })}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                {t('album.folders.move')}
+                <select
+                  value={photo.folder_id ?? ''}
+                  onChange={(e) => void move(e.target.value || null)}
+                  className="min-h-touch rounded-lg border-2 border-white/40 bg-black/40 px-2 text-base text-white"
+                >
+                  <option value="">{t('album.folders.none')}</option>
+                  {(folders.data ?? []).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-sm text-white/80">{t('album.position', { n: index + 1, total: photos.length })}</p>
+            </div>
           </div>
           <ConfirmDialog
             open={confirming}

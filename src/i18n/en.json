@@ -74,7 +74,7 @@
     },
     "privacy": {
       "title": "Privacy notice",
-      "body": "FamilyHub stores your name, email address, family chat messages (text and voice), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When you tap Translate, only that one message is sent to the AI service. Speak to type uses your browser's own speech service. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+      "body": "FamilyHub stores your name, email address, family chat messages (text, voice, photos and locations you choose to share), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When you tap Translate, only that one message is sent to the AI service. Speak to type uses your browser's own speech service. When you share a location in the chat, its position is sent to OpenStreetMap to turn it into a one-line address. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     },
     "demo": {
       "title": "Try the demo family",
@@ -170,7 +170,16 @@
       "textSize": "Text size",
       "normal": "Normal",
       "large": "Large (125%)",
-      "xlarge": "Extra large (150%)"
+      "xlarge": "Extra large (150%)",
+      "theme": "Colour theme",
+      "themes": {
+        "blue": "Macaron blue",
+        "rose": "Rose",
+        "mint": "Mint",
+        "lavender": "Lavender",
+        "peach": "Peach",
+        "lemon": "Lemon"
+      }
     },
     "language": {
       "label": "Language",
@@ -375,6 +384,22 @@
     },
     "mention": {
       "list": "Mention a family member"
+    },
+    "photo": {
+      "label": "Photo",
+      "add": "Add photos",
+      "tray": "Photos to send",
+      "selected": "Photo {{n}} to send",
+      "remove": "Remove photo {{n}}",
+      "caption": "Caption…",
+      "open": "Open photo",
+      "title": "Photo",
+      "someFailed_one": "1 photo could not be sent. Try it again.",
+      "someFailed_other": "{{count}} photos could not be sent. Try them again."
+    },
+    "location": {
+      "pin": "Shared location",
+      "open": "Open in Maps"
     }
   },
   "family": {
@@ -496,7 +521,8 @@
       "reminder_limit": "Your family already has 300 open reminders.",
       "too_late": "This can only be marked done within 24 hours.",
       "default": "That could not be saved because something changed. Try again.",
-      "album_full": "The album is full (1,000 photos). Delete some photos to add more."
+      "album_full": "The album is full (1,000 photos). Delete some photos to add more.",
+      "too_many_folders": "The album has 100 folders already. Delete one to add another."
     },
     "validation_error": {
       "password": "That password is not correct.",
@@ -543,16 +569,19 @@
     },
     "location": {
       "label": "AI assistant",
-      "ask": "{{name}}, {{asker}} asked where you are. Would you like to share your location with {{asker}}?",
-      "share": "Share my location",
+      "ask": "{{name}}, {{asker}} asked where you are.",
+      "share": "Share",
       "notNow": "Not now",
       "waiting": "Asked {{name}} whether to share their location with {{asker}}. Waiting for {{name}}.",
-      "shared": "{{name}} shared their location with {{asker}}.",
-      "youShared": "You shared your location with {{asker}}.",
+      "shared": "{{name}} shared their location in the chat.",
+      "youShared": "You shared your location in the chat.",
       "declined": "{{name}} chose not to share right now.",
       "youDeclined": "You chose not to share right now.",
       "seeMap": "See the map",
-      "sharedToast": "Sharing your location with {{name}}."
+      "sharedToast": "Sharing your location with {{name}}.",
+      "shareQuestion": "Share the location?",
+      "showMine": "Show my location",
+      "finding": "Finding your location…"
     }
   },
   "reminders": {
@@ -772,6 +801,30 @@
     "delete": "Delete photo",
     "deleteTitle": "Delete this photo?",
     "deleteBody": "It will be removed from the album for everyone. This cannot be undone.",
-    "deleted": "Photo deleted."
+    "deleted": "Photo deleted.",
+    "addToAlbum": "Add to album",
+    "addedFromChat": "Added to the album.",
+    "openAlbum": "Open the album",
+    "folders": {
+      "choose": "Folder",
+      "none": "No folder (All photos)",
+      "new": "New folder",
+      "name": "Folder name",
+      "namePlaceholder": "For example: Beach trip 2026",
+      "create": "Create",
+      "all": "All photos",
+      "count_one": "{{count}} photo",
+      "count_other": "{{count}} photos",
+      "rename": "Rename folder",
+      "renamed": "Folder renamed.",
+      "delete": "Delete folder",
+      "deleteTitle": "Delete this folder?",
+      "deleteBody": "The folder goes for everyone. Its photos stay in All photos.",
+      "deleted": "Folder deleted.",
+      "move": "Folder",
+      "moved": "Moved.",
+      "heading": "Folders",
+      "empty": "No photos in this folder yet."
+    }
   }
 }

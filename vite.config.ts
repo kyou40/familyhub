@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => ({
         scope: '/familyhub/',
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#F4B6CB',
+        theme_color: '#9FCFF2',
         icons: [
           { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -18,10 +18,19 @@ export type ChatMessage = {
   voice_ms?: number | null;
   /** Members @mentioned in the message (DEC-22). */
   mentions?: string[];
+  /** A shared location (DEC-23). */
+  loc_lat?: number | null;
+  loc_lng?: number | null;
+  loc_label?: string | null;
+  /** A photo (DEC-23): files in the chat-photo bucket. */
+  photo_path?: string | null;
+  photo_thumb_path?: string | null;
+  photo_w?: number | null;
+  photo_h?: number | null;
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {
@@ -81,6 +90,23 @@ export async function sendMessage(
     await supabase
       .from('chat_messages')
       .insert({ family_id: familyId, body, reply_to_id: replyTo ?? null, mentions }),
+  );
+}
+
+/** Posts my location in the chat, as a reply when it answers a question (DEC-23). */
+export async function sendLocationMessage(
+  familyId: string,
+  spot: { lat: number; lng: number; label: string },
+  replyTo?: string | null,
+): Promise<void> {
+  unwrap(
+    await supabase.from('chat_messages').insert({
+      family_id: familyId,
+      loc_lat: spot.lat,
+      loc_lng: spot.lng,
+      loc_label: spot.label,
+      reply_to_id: replyTo ?? null,
+    }),
   );
 }
 

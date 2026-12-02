@@ -161,7 +161,7 @@ export function RemindersPanel() {
         {items.length === 0 ? (
           <p className="text-sm text-muted">{t('reminders.empty')}</p>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4 overflow-x-hidden px-1 pb-2 pt-2">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4 overflow-x-hidden pb-2 pl-1 pr-0 pt-2">
             {items.map((i) => (
               <StickyNote
                 key={`${i.reminderId}-${i.at}`}

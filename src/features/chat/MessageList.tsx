@@ -34,6 +34,7 @@ import {
 } from './api';
 import { MessageBubble, type Author, type BubbleMessage, type ReactionSummary } from './MessageBubble';
 import { seenBy, tickState } from './ticks';
+import { messagePreview } from './preview';
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -70,7 +71,7 @@ function QuoteBlock({
   const { t } = useTranslation();
   const fetched = useMessage(loaded ? null : id);
   const q = loaded ?? fetched.data ?? null;
-  const text = !q ? t('chat.quote.unavailable') : q.deleted_at ? t('chat.deleted') : (q.body ?? t('chat.voice.label'));
+  const text = !q ? t('chat.quote.unavailable') : messagePreview(q, t);
   return (
     <button
       type="button"
@@ -92,6 +93,7 @@ export function MessageList({
   onDelete,
   onPinToggle,
   onReply,
+  onAddToAlbum,
   onJump,
   renderBelow,
   renderMedia,
@@ -105,6 +107,7 @@ export function MessageList({
   onDelete: (m: ChatMessage) => void;
   onPinToggle?: (m: ChatMessage) => void;
   onReply?: (m: ChatMessage) => void;
+  onAddToAlbum?: (m: ChatMessage) => void;
   onJump?: (id: string) => void;
   renderBelow?: (m: ChatMessage) => ReactNode;
   renderMedia?: (m: ChatMessage) => ReactNode;
@@ -153,6 +156,7 @@ export function MessageList({
         m.author_id === meId &&
         m.body === p.body &&
         (m.voice_ms ?? null) === (p.voice_ms ?? null) &&
+        Boolean(m.photo_path) === Boolean(p.previewUrl) &&
         Date.parse(m.created_at) >= Date.parse(p.created_at) - 30_000,
     );
 
@@ -379,6 +383,7 @@ export function MessageList({
                     onTranslate: (target) => void translate(m, target),
                     onStar: () => void star(m),
                     onReact: (emoji) => void react(m, emoji),
+                    onAddToAlbum: m.photo_path && onAddToAlbum ? () => onAddToAlbum(m) : undefined,
                     onDelete: m.author_id === meId ? () => onDelete(m) : undefined,
                   }}
                 >
@@ -396,7 +401,13 @@ export function MessageList({
               timeZone={timeZone}
               mentionNames={(m.mentions ?? []).map((id) => authorOf(id).name)}
               tick="sending"
-              media={m.voice_ms ? <p className="py-1 pr-5 text-sm italic">{t('chat.voice.uploading')}</p> : undefined}
+              media={
+                m.previewUrl ? (
+                  <img src={m.previewUrl} alt="" className="mb-1 max-h-60 w-60 rounded-xl object-cover opacity-80" />
+                ) : m.voice_ms ? (
+                  <p className="py-1 pr-5 text-sm italic">{t('chat.voice.uploading')}</p>
+                ) : undefined
+              }
               quote={
                 m.reply_to_id ? (
                   <QuoteBlock id={m.reply_to_id} loaded={byId.get(m.reply_to_id)} authorOf={authorOf} />

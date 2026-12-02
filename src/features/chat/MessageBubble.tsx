@@ -6,6 +6,7 @@ import {
   CheckCheck,
   ChevronDown,
   Copy,
+  ImagePlus,
   Languages,
   Pin,
   PinOff,
@@ -23,7 +24,7 @@ import { splitMentions } from './mentions';
 
 export type Author = { name: string; color: string };
 
-export type BubbleMessage = ChatMessage & { pending?: boolean };
+export type BubbleMessage = ChatMessage & { pending?: boolean; previewUrl?: string };
 
 export type ReactionSummary = { emoji: string; count: number; mine: boolean; names: string[] };
 
@@ -34,6 +35,8 @@ export type BubbleActions = {
   onTranslate?: (target: TranslateTarget) => void;
   onStar?: () => void;
   onReact?: (emoji: string) => void;
+  /** Photos only (DEC-23). */
+  onAddToAlbum?: () => void;
   onDelete?: () => void;
 };
 
@@ -144,6 +147,12 @@ function MessageMenu({
                 </Menu.Item>
               ))}
             </Menu.Group>
+          ) : null}
+          {actions.onAddToAlbum ? (
+            <Menu.Item onSelect={actions.onAddToAlbum} className={itemClass}>
+              <ImagePlus className="h-5 w-5" aria-hidden />
+              {t('album.addToAlbum')}
+            </Menu.Item>
           ) : null}
           {actions.onDelete ? (
             <Menu.Item onSelect={actions.onDelete} className={cn(itemClass, 'text-danger')}>
@@ -260,7 +269,7 @@ export function MessageBubble({
           className={cn(
             'group relative min-w-[6rem] rounded-2xl px-3 py-2 shadow-sm',
             '[@media(hover:none)]:select-none [-webkit-touch-callout:none]',
-            mine ? 'rounded-tr-sm bg-macaron-mint' : 'rounded-tl-sm bg-macaron-lavender',
+            mine ? 'rounded-tr-sm bg-bubble-mine' : 'rounded-tl-sm bg-bubble-other',
             mentionsMe && 'ring-2 ring-macaron-peach',
             deleted && 'italic text-muted',
             message.pending && 'opacity-80',
@@ -280,6 +289,8 @@ export function MessageBubble({
             <p className="pr-6 text-sm font-semibold">{author.name}</p>
           )}
           {quote}
+          {/* A photo comes first and its caption below it (DEC-23). */}
+          {message.photo_path || message.previewUrl ? media : null}
           {deleted ? (
             <p>{t('chat.deleted')}</p>
           ) : (
@@ -298,7 +309,7 @@ export function MessageBubble({
               </p>
             ) : null
           )}
-          {media}
+          {message.photo_path || message.previewUrl ? null : media}
           {translation}
           <p className="mt-0.5 flex items-center justify-end gap-1 text-xs text-muted">
             {message.pinned ? <Pin className="h-3 w-3" aria-label={t('status.pinned')} /> : null}

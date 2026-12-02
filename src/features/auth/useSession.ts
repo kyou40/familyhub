@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
-import type { TextSize, AvatarColor } from '@shared/limits';
+import type { TextSize, AvatarColor, Theme } from '@shared/limits';
 
 export type NotificationPrefs = {
   missed: boolean;
@@ -20,6 +20,7 @@ export type Me = {
   avatarColor: AvatarColor;
   timeZone: string;
   textSize: TextSize;
+  theme: Theme;
   emailConfirmed: boolean;
   familyId: string | null;
   isDemo: boolean;
@@ -37,6 +38,7 @@ type ProfileRow = {
   avatar_color: AvatarColor;
   time_zone: string;
   text_size: TextSize;
+  theme?: Theme;
   notification_prefs: NotificationPrefs;
   quiet_hours: QuietHours;
   show_med_titles_in_push: boolean;
@@ -62,6 +64,7 @@ export async function fetchMe(session: Session): Promise<Me> {
     avatarColor: p?.avatar_color ?? 'sky',
     timeZone: p?.time_zone ?? 'Asia/Kuala_Lumpur',
     textSize: p?.text_size ?? 'normal',
+    theme: p?.theme ?? 'blue',
     emailConfirmed: Boolean(user.email_confirmed_at),
     familyId: (member.data as { family_id: string } | null)?.family_id ?? null,
     isDemo: p?.is_demo ?? false,

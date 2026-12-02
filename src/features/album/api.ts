@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
 import { rpc, unwrap } from '@/lib/rpc';
-import { preparePhoto } from './image';
 
 export const ALBUM_BUCKET = 'family-album';
 
@@ -16,7 +15,26 @@ export type AlbumPhoto = {
   width: number;
   height: number;
   created_at: string;
+  folder_id: string | null;
 };
+
+export type AlbumFolder = { id: string; family_id: string; name: string; created_by: string | null; created_at: string };
+
+export function useFolders() {
+  return useQuery({
+    queryKey: ['album_folders'],
+    queryFn: async () =>
+      unwrap(
+        await supabase.from('album_folders').select('id,family_id,name,created_by,created_at').order('created_at'),
+      ) as AlbumFolder[],
+  });
+}
+
+export const createFolder = (name: string) => rpc<AlbumFolder>('create_album_folder', { p_name: name });
+export const renameFolder = (id: string, name: string) => rpc<void>('rename_album_folder', { p_id: id, p_name: name });
+export const deleteFolder = (id: string) => rpc<void>('delete_album_folder', { p_id: id });
+export const setPhotoFolder = (photoId: string, folderId: string | null) =>
+  rpc<void>('set_photo_folder', { p_photo: photoId, p_folder: folderId });
 
 export function useAlbum() {
   return useQuery({
@@ -25,7 +43,7 @@ export function useAlbum() {
       unwrap(
         await supabase
           .from('album_photos')
-          .select('id,family_id,uploaded_by,path,thumb_path,caption,width,height,created_at')
+          .select('id,family_id,uploaded_by,path,thumb_path,caption,width,height,created_at,folder_id')
           .order('created_at', { ascending: false }),
       ) as AlbumPhoto[],
   });
@@ -47,7 +65,14 @@ export function useSignedUrls(paths: string[]) {
   });
 }
 
-export async function uploadPhoto(a: { file: File; familyId: string; userId: string; caption?: string }) {
+export async function uploadPhoto(a: {
+  file: File;
+  familyId: string;
+  userId: string;
+  caption?: string;
+  folderId?: string | null;
+}) {
+  const { preparePhoto } = await import('./image');
   const photo = await preparePhoto(a.file);
   const id = crypto.randomUUID();
   const dir = `${a.familyId}/${a.userId}/${id}`;
@@ -65,6 +90,7 @@ export async function uploadPhoto(a: { file: File; familyId: string; userId: str
       p_caption: a.caption ?? null,
       p_width: photo.width,
       p_height: photo.height,
+      p_folder: a.folderId ?? null,
     });
   } catch (e) {
     await store.remove([`${dir}.jpg`, `${dir}_thumb.jpg`]);

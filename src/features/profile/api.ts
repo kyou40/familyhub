@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { unwrap } from '@/lib/rpc';
-import type { AvatarColor, TextSize } from '@shared/limits';
+import type { AvatarColor, TextSize, Theme } from '@shared/limits';
 import type { NotificationPrefs, QuietHours } from '@/features/auth/useSession';
 
 export type ProfilePatch = Partial<{
@@ -8,6 +8,7 @@ export type ProfilePatch = Partial<{
   avatar_color: AvatarColor;
   time_zone: string;
   text_size: TextSize;
+  theme: Theme;
   notification_prefs: NotificationPrefs;
   quiet_hours: QuietHours;
   show_med_titles_in_push: boolean;

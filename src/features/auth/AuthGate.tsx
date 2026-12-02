@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './SessionContext';
 import { PENDING_INVITE_KEY, resolveRoute } from './routeGuard';
+import { applyTheme } from '@/lib/theme';
 
 export function Splash() {
   const { t } = useTranslation();
@@ -33,6 +34,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const textSize = me?.textSize ?? 'normal';
     document.documentElement.dataset.textSize = textSize;
   }, [me?.textSize]);
+
+  // DEC-23: the member's colour theme; remembered on the device so the next load starts in it.
+  useEffect(() => {
+    if (!me) return;
+    applyTheme(me.theme);
+  }, [me]);
 
   if (loading) return <Splash />;
 

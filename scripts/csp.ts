@@ -12,7 +12,8 @@ export function contentSecurityPolicy(supabaseUrl: string): string {
     `media-src 'self' blob: ${api.origin}`,
     // FullCalendar embeds its arrow icons as a data: font.
     "font-src 'self' data:",
-    `connect-src 'self' ${api.origin} ${ws}`,
+    // Nominatim turns a shared position into a one-line address (DEC-23).
+    `connect-src 'self' ${api.origin} ${ws} https://nominatim.openstreetmap.org`,
     'frame-src https://challenges.cloudflare.com',
     "worker-src 'self'",
     "manifest-src 'self'",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,12 @@ import { StarredButton } from './StarredSheet';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder } from './VoiceRecorder';
 import { removeVoiceFile, sendVoiceMessage } from './voice';
+import { ChatLocation, ChatPhoto } from './ChatPhoto';
+
+// Loaded when a member first adds a chat photo to the album (NFR-02).
+const AddToAlbumSheet = lazy(() => import('./AddToAlbumSheet').then((m) => ({ default: m.AddToAlbumSheet })));
+import { removeChatPhotoFiles, sendPhotoMessage } from './photos';
+import { messagePreview } from './preview';
 
 /** Home is the family chat (D.3). Slots let later tasks add the pinned banner, cards and reminders. */
 export function HomePage({
@@ -40,6 +46,7 @@ export function HomePage({
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [pending, setPending] = useState<BubbleMessage[]>([]);
+  const [albumFor, setAlbumFor] = useState<ChatMessage | null>(null);
   const memberIds = (members.data ?? []).map((m) => m.user_id);
 
   const joined = (location.state as { joined?: string } | null)?.joined;
@@ -58,8 +65,9 @@ export function HomePage({
   );
 
   // The message shows at once with one grey tick; on failure it goes back into the box (FR-023).
-  const onSend = async (body: string, mentions: string[]) => {
+  const onSend = async (body: string, mentions: string[], photos?: File[]) => {
     if (!me.familyId) return;
+    if (photos?.length) return onSendPhotos(body, mentions, photos);
     const quoted = replyTo;
     const temp: BubbleMessage = {
       id: `pending-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -86,6 +94,52 @@ export function HomePage({
     } finally {
       setPending((p) => p.filter((m) => m.id !== temp.id));
     }
+  };
+
+  // Each photo shows at once with one tick; the text goes with the first one as its caption.
+  const onSendPhotos = async (caption: string, mentions: string[], photos: File[]) => {
+    if (!me.familyId) return;
+    const familyId = me.familyId;
+    const quoted = replyTo;
+    setReplyTo(null);
+    const temps: BubbleMessage[] = photos.map((file, i) => ({
+      id: `pending-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
+      family_id: familyId,
+      kind: 'message',
+      body: i === 0 && caption ? caption : null,
+      author_id: me.id,
+      pinned: false,
+      pinned_at: null,
+      created_at: new Date(Date.now() + i).toISOString(),
+      deleted_at: null,
+      reply_to_id: i === 0 ? (quoted?.id ?? null) : null,
+      mentions: i === 0 ? mentions : [],
+      pending: true,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setPending((p) => [...p, ...temps]);
+    let failed = 0;
+    try {
+      for (const [i, file] of photos.entries()) {
+        try {
+          await sendPhotoMessage({
+            familyId,
+            userId: me.id,
+            file,
+            caption: i === 0 ? caption : null,
+            replyTo: i === 0 ? quoted?.id : null,
+            mentions: i === 0 ? mentions : [],
+          });
+        } catch {
+          failed += 1;
+        }
+      }
+      await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
+    } finally {
+      setPending((p) => p.filter((m) => !temps.some((x) => x.id === m.id)));
+      temps.forEach((x) => x.previewUrl && URL.revokeObjectURL(x.previewUrl));
+    }
+    if (failed) toast.error(t('chat.photo.someFailed', { count: failed }));
   };
 
   const onSendVoice = async (blob: Blob, ext: string, durationMs: number) => {
@@ -118,8 +172,12 @@ export function HomePage({
     }
   };
 
-  const renderMedia = (m: ChatMessage) =>
-    m.voice_path && m.voice_ms ? <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} /> : null;
+  const renderMedia = (m: ChatMessage) => {
+    if (m.voice_path && m.voice_ms) return <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} />;
+    if (m.photo_path) return <ChatPhoto message={m} onAddToAlbum={() => setAlbumFor(m)} />;
+    if (m.loc_lat != null) return <ChatLocation message={m} />;
+    return null;
+  };
 
   const onDelete = async () => {
     if (!deleting) return;
@@ -127,6 +185,7 @@ export function HomePage({
     try {
       await deleteMessage(deleting.id);
       if (deleting.voice_path) await removeVoiceFile(deleting.voice_path).catch(() => undefined);
+      if (deleting.photo_path) await removeChatPhotoFiles(deleting).catch(() => undefined);
       setDeleting(null);
       await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
     } catch (e) {
@@ -155,13 +214,14 @@ export function HomePage({
           onDelete={setDeleting}
           onPinToggle={onPinToggle}
           onReply={setReplyTo}
+          onAddToAlbum={setAlbumFor}
           onJump={onJump}
           renderBelow={renderBelow}
           renderMedia={renderMedia}
         />
         <Composer
           onSend={onSend}
-          replyTo={replyTo ? { name: authorOf(replyTo.author_id).name, text: replyTo.body ?? t('chat.voice.label') } : null}
+          replyTo={replyTo ? { name: authorOf(replyTo.author_id).name, text: messagePreview(replyTo, t) } : null}
           onCancelReply={() => setReplyTo(null)}
           members={(members.data ?? [])
             .filter((m) => m.user_id !== me.id)
@@ -170,6 +230,11 @@ export function HomePage({
         />
       </section>
       {side}
+      {albumFor ? (
+        <Suspense fallback={null}>
+          <AddToAlbumSheet message={albumFor} onClose={() => setAlbumFor(null)} />
+        </Suspense>
+      ) : null}
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(o) => !o && setDeleting(null)}

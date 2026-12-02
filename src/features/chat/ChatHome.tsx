@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/sheet';
@@ -6,7 +6,10 @@ import { ResizableAside } from '@/components/layout/ResizableAside';
 import { useMe } from '@/features/auth/SessionContext';
 import { useSuggestions } from '@/features/ai/api';
 import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
-import { LocationRequestCard } from '@/features/ai/LocationRequestCard';
+// Loaded the first time a location request card appears (NFR-02).
+const LocationRequestCard = lazy(() =>
+  import('@/features/ai/LocationRequestCard').then((m) => ({ default: m.LocationRequestCard })),
+);
 import type { EventFormValues } from '@/features/calendar/schema';
 import { LazyEventForm, LazyReminderForm } from '@/components/forms/LazyForms';
 import { RemindersPanel } from '@/features/reminders/RemindersPanel';
@@ -92,7 +95,9 @@ export function ChatHome() {
         renderBelow={(m) =>
           byMessage.get(m.id)?.map((s) =>
             s.kind === 'location_request' ? (
-              <LocationRequestCard key={s.id} suggestion={s} messageDeleted={Boolean(m.deleted_at)} />
+              <Suspense key={s.id} fallback={null}>
+                <LocationRequestCard suggestion={s} messageDeleted={Boolean(m.deleted_at)} />
+              </Suspense>
             ) : (
             <SuggestionCard
               key={s.id}

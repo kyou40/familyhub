@@ -9,7 +9,11 @@
   --fh-surface: #ffffff;
   --fh-text: #1f2933;
   --fh-muted: #52606d;
-  --fh-primary: #f4b6cb;
+  /* Theme colours: macaron blue by default; html[data-theme] switches them (DEC-23). */
+  --fh-primary: #9fcff2;
+  --fh-primary-soft: #d7ecfb;
+  --fh-bubble-mine: #d7ecfb;
+  --fh-bubble-other: #f1f2f6;
   --fh-on-primary: #1f2933;
   --fh-accent: #ffcf8f;
   --fh-danger: #b42318;
@@ -26,6 +30,32 @@
   --fh-macaron-pistachio: #ddefc0;
   --fh-tick-seen: #1d6fd1;
   color-scheme: light;
+}
+
+html[data-theme='rose'] {
+  --fh-primary: #f4b6cb;
+  --fh-primary-soft: #fbdbe7;
+  --fh-bubble-mine: #fbdbe7;
+}
+html[data-theme='mint'] {
+  --fh-primary: #9ddfc0;
+  --fh-primary-soft: #d4f3e4;
+  --fh-bubble-mine: #d4f3e4;
+}
+html[data-theme='lavender'] {
+  --fh-primary: #c7b5ee;
+  --fh-primary-soft: #e7defa;
+  --fh-bubble-mine: #e7defa;
+}
+html[data-theme='peach'] {
+  --fh-primary: #ffbf94;
+  --fh-primary-soft: #ffe2cf;
+  --fh-bubble-mine: #ffe2cf;
+}
+html[data-theme='lemon'] {
+  --fh-primary: #f5df6b;
+  --fh-primary-soft: #fff4b8;
+  --fh-bubble-mine: #fff4b8;
 }
 
 /* Large text mode (FR-100): scales the root size. */
@@ -62,6 +92,21 @@ body {
 :focus-visible {
   outline: 3px solid var(--fh-focus);
   outline-offset: 2px;
+}
+
+/* Text fields get one thin blue line instead of the thick ring (DEC-23). */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+select:focus,
+textarea:focus {
+  outline: 1px solid var(--fh-focus);
+  outline-offset: 0;
+}
+
+/* The chat box shows no coloured outline; its border darkens slightly instead. */
+textarea#chat-composer:focus,
+textarea#chat-composer:focus-visible {
+  outline: none;
+  border-color: var(--fh-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -81,6 +81,17 @@ export const COLOR_HEX: Record<FamilyColor, string> = {
 export const DEFAULT_TIME_ZONE = 'Asia/Kuala_Lumpur';
 export const TEXT_SIZES = ['normal', 'large', 'xlarge'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
+/** Macaron colour themes (DEC-23); blue is the default. */
+export const THEMES = ['blue', 'rose', 'mint', 'lavender', 'peach', 'lemon'] as const;
+export type Theme = (typeof THEMES)[number];
+export const THEME_HEX: Record<Theme, string> = {
+  blue: '#9FCFF2',
+  rose: '#F4B6CB',
+  mint: '#9DDFC0',
+  lavender: '#C7B5EE',
+  peach: '#FFBF94',
+  lemon: '#F5DF6B',
+};
 
 /** Character count in Unicode code points, matching Postgres char_length. */
 export function charLength(s: string): number {
