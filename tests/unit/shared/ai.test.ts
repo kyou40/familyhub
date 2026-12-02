@@ -188,6 +188,21 @@ describe('validateSuggestions (FR-069)', () => {
     const r = validateSuggestions(raw, { ...ctx, messageCount: 4, firstNew: 3 });
     expect(r.map((x) => x.title)).toEqual(['Buy milk']);
   });
+  it('moves a suggestion that cites an old message onto the new message that repeats it (DEC-25)', () => {
+    // A voice note repeats an earlier typed request; the model cites the typed one.
+    const raw = { suggestions: [{ kind: 'reminder', title: 'Buy orange', source: 0 }, { kind: 'reminder', title: 'Call Grandma', source: 0 }] };
+    const r = validateSuggestions(raw, {
+      ...ctx,
+      messageCount: 2,
+      firstNew: 1,
+      messageTexts: ['Buy orange please, and call grandma', 'Remember to buy me an orange tomorrow morning'],
+    });
+    expect(r).toEqual([{ kind: 'reminder', title: 'Buy orange', date: null, time: null, person: null, source: 1 }]);
+  });
+  it('prompts for wants and needs as reminders', () => {
+    expect(CHAT_SUGGEST_SYSTEM).toMatch(/I want some eggs/);
+    expect(CHAT_SUGGEST_SYSTEM).toMatch(/remember to/i);
+  });
   it('returns nothing for a malformed reply', () => {
     expect(validateSuggestions(null, { ...ctx, messageCount: 1 })).toEqual([]);
   });

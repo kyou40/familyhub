@@ -26,6 +26,12 @@ ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
 | 2, tuned prompts and weekday alignment | 20/20 | 18/20 | 0/20 | Pass |
 | 3, same as run 2 | 19/20 | 18/20 | 0/20 | Pass |
 | 4, 2 December: lone weekday goes on its first occurrence (DEC-24) | 20/20 | 19/20 | 0/20 | Pass |
+| 5, 2 December: wants, needs and "remember to" are reminders; voice-note wording (DEC-25) | 20/20 | 19/20 | 1/20 | Pass |
+
+Run 5 also checked by hand: "I want some eggs!" gives "Buy eggs", "We are out of rice" gives
+"Buy rice", while "I want to sleep", "I miss you all" and "haha I want that too" give nothing.
+The one casual false card was "Did anyone see my keys?" giving "Find keys"; a card is only a
+suggestion and is dismissed with one tap.
 
 ## What changed between run 1 and run 2
 

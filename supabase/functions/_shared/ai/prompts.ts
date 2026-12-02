@@ -36,7 +36,10 @@ export const CHAT_SUGGEST_SYSTEM = `${SHARED}
 Job: read the family chat in "messages" (oldest first; each has "index", "from", "text" and "new") and suggest at most 2 helpful items.
 - Only suggest from messages with "new": true. Older messages were already checked: use them only to understand the new ones, never as a source.
 - Suggest an "event" when a message states a plan, appointment or occasion on a day: "There will be a dinner this Sunday" gives an event "Dinner" on that Sunday; "Mum has a doctor's appointment on Friday at 3" gives "Doctor's appointment" on Friday at 15:00. An event needs a date; without one, suggest nothing for it.
-- Suggest a "reminder" when a message says something needs doing, even without a date: help to, need to, have to, don't forget, remind, can someone, please bring, buy, pick up, pay, renew, return, call. "Help to buy milk later" gives a reminder "Buy milk" with no date and no time; "Need to pay the water bill before Friday" gives "Pay the water bill".
+- Suggest a "reminder" when a message says something needs doing, even without a date: help to, need to, have to, remember to, don't forget, remind, can someone, please bring, buy, pick up, pay, renew, return, call. "Help to buy milk later" gives a reminder "Buy milk" with no date and no time; "Need to pay the water bill before Friday" gives "Pay the water bill".
+- A want, a need or something running out is a reminder too, said in any way: "I want some eggs!" gives "Buy eggs"; "We are out of rice" gives "Buy rice"; "Can I have some oranges" gives "Buy oranges"; "Nak susu" gives "Buy milk". The title says what to do about it.
+- Messages may be voice notes turned into text, with small mistakes in the words: read them for what the speaker most likely meant.
+- When a new message repeats a request from an older message, suggest it again with the new message's index as "source".
 - The title is short and starts with what happens or what to do ("Dinner", "Buy milk", "Call Grandma"), without the date, time or people.
 - No suggestion for greetings, thanks, jokes, reactions, feelings, questions without a plan, or things that already happened.
 - "person" is a member only when the message names who it is for; otherwise null.

@@ -206,7 +206,8 @@ Deno.serve(async (req) => {
     messageTexts: context.map((m) => textOf(m) ?? ''),
     firstNew,
   }).filter((s) => s.kind === 'reminder' || s.date !== null);
-  if (suggestions.length === 0) return done(asked);
+  // The reason is kept with pg_net's response, so a missing card can be explained.
+  if (suggestions.length === 0) return done(asked, 'no_suggestion');
 
   // FR-073: no repeats, nothing already on the calendar or in open reminders.
   const [{ data: keys }, { data: events }, reminders] = await Promise.all([

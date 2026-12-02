@@ -233,12 +233,24 @@ export function validateSuggestions(
     if (s.kind !== 'event' && s.kind !== 'reminder') continue;
     const title = text(s.title, LIMITS.eventTitle.max);
     if (!title) continue;
-    const source =
+    let source =
       typeof s.source === 'number' && Number.isInteger(s.source) && s.source >= 0 && s.source <= latest
         ? s.source
         : latest;
-    // Earlier messages were checked before; suggestions from them would be repeats.
-    if (ctx.firstNew !== undefined && source < ctx.firstNew) continue;
+    // Earlier messages were checked before. A suggestion citing one counts only when a
+    // new message repeats it (a voice note saying again what was typed): it moves to the
+    // newest such message (DEC-25). Otherwise it would be a repeat.
+    if (ctx.firstNew !== undefined && source < ctx.firstNew) {
+      let repeatedAt = -1;
+      for (let i = latest; i >= ctx.firstNew && ctx.messageTexts; i--) {
+        if (grounded(title, ctx.messageTexts[i] ?? '')) {
+          repeatedAt = i;
+          break;
+        }
+      }
+      if (repeatedAt < 0) continue;
+      source = repeatedAt;
+    }
     const sourceText = ctx.messageTexts?.[source];
     if (sourceText !== undefined && !grounded(title, sourceText)) continue;
     const proposed = s.date == null ? null : dateInWindow(s.date, ctx.today);
