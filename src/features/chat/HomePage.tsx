@@ -58,7 +58,7 @@ export function HomePage({
   );
 
   // The message shows at once with one grey tick; on failure it goes back into the box (FR-023).
-  const onSend = async (body: string) => {
+  const onSend = async (body: string, mentions: string[]) => {
     if (!me.familyId) return;
     const quoted = replyTo;
     const temp: BubbleMessage = {
@@ -72,12 +72,13 @@ export function HomePage({
       created_at: new Date().toISOString(),
       deleted_at: null,
       reply_to_id: quoted?.id ?? null,
+      mentions,
       pending: true,
     };
     setPending((p) => [...p, temp]);
     setReplyTo(null);
     try {
-      await sendMessage(me.familyId, body, quoted?.id);
+      await sendMessage(me.familyId, body, quoted?.id, mentions);
       await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
     } catch (e) {
       setReplyTo(quoted);
@@ -162,6 +163,9 @@ export function HomePage({
           onSend={onSend}
           replyTo={replyTo ? { name: authorOf(replyTo.author_id).name, text: replyTo.body ?? t('chat.voice.label') } : null}
           onCancelReply={() => setReplyTo(null)}
+          members={(members.data ?? [])
+            .filter((m) => m.user_id !== me.id)
+            .map((m) => ({ id: m.user_id, name: m.display_name, color: m.avatar_color }))}
           extras={<VoiceRecorder onSend={onSendVoice} onError={(msg) => toast.error(msg)} />}
         />
       </section>

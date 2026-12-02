@@ -41,6 +41,7 @@ Job: read the family chat in "messages" (oldest first; each has "index", "from",
 - No suggestion for greetings, thanks, jokes, reactions, feelings, questions without a plan, or things that already happened.
 - "person" is a member only when the message names who it is for; otherwise null.
 - Return {"suggestions":[...]}, with each item {"kind":"event" or "reminder", "title": short title, "date": "YYYY-MM-DD" or null, "time": "HH:MM" 24-hour or null, "person": a first name from "members" or null, "source": the index of the message it comes from}.
+- Each message may list "mentions": the members it @mentions. When a new message asks where a family member is, or whether they have arrived ("@Dad where are you?", "Kid reached yet?", "Abah kat mana?", "妈妈你在哪里?"), return {"kind":"location_request", "title":"Share location", "date":null, "time":null, "person": that member's first name, "source": the message index}. The person is never the sender. Only the member can choose to share; you are just asking them.
 - Return {"suggestions":[]} when there is nothing to suggest.`;
 
 /** Chat translation (DEC-21): one message, one target language, plain meaning kept. */

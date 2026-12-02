@@ -372,6 +372,9 @@
         "upload": "The voice message could not be sent. Try again.",
         "load": "This voice message could not be loaded."
       }
+    },
+    "mention": {
+      "list": "Mention a family member"
     }
   },
   "family": {
@@ -537,6 +540,19 @@
       "title": "About AI suggestions",
       "body": "Messages in this chat are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and the time zone are sent. Any member can switch this off in Settings.",
       "ok": "Got it"
+    },
+    "location": {
+      "label": "AI assistant",
+      "ask": "{{name}}, {{asker}} asked where you are. Would you like to share your location with {{asker}}?",
+      "share": "Share my location",
+      "notNow": "Not now",
+      "waiting": "Asked {{name}} whether to share their location with {{asker}}. Waiting for {{name}}.",
+      "shared": "{{name}} shared their location with {{asker}}.",
+      "youShared": "You shared your location with {{asker}}.",
+      "declined": "{{name}} chose not to share right now.",
+      "youDeclined": "You chose not to share right now.",
+      "seeMap": "See the map",
+      "sharedToast": "Sharing your location with {{name}}."
     }
   },
   "reminders": {

@@ -14,12 +14,18 @@ import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validateSuggestions } from '../_shared/ai/schemas.ts';
 import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
+import {
+  asksWhereabouts,
+  fallbackLocationRequests,
+  mergeRequests,
+  validateLocationRequests,
+} from '../_shared/ai/location.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 
 const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const Body = z.object({ message_id: z.string().uuid() });
-type Msg = { id: string; author_id: string | null; body: string | null; created_at: string };
+type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const done = (cards: number, why?: string) => json(200, { cards, ...(why ? { skipped: why } : {}) });
@@ -63,7 +69,7 @@ Deno.serve(async (req) => {
   // Unchecked, live messages, oldest first.
   const { data: uncheckedRows } = await admin
     .from('chat_messages')
-    .select('id, author_id, body, created_at')
+    .select('id, author_id, body, created_at, mentions')
     .eq('family_id', familyId)
     .eq('kind', 'message')
     .is('deleted_at', null)
@@ -106,13 +112,16 @@ Deno.serve(async (req) => {
     .select('id', { count: 'exact', head: true })
     .eq('family_id', familyId)
     .gte('created_at', hourAgo);
-  const room = Math.min(LIMITS.cardsPerCheck, LIMITS.cardsPerFamilyPerHour - (lastHour ?? 0));
-  if (room <= 0) return done(0, 'hourly_cap');
+  const room = Math.max(0, Math.min(LIMITS.cardsPerCheck, LIMITS.cardsPerFamilyPerHour - (lastHour ?? 0)));
+  // DEC-22: a member asking where someone is always gets through; only event and
+  // reminder cards count against the hourly limit.
+  const asksWhere = unchecked.some((m) => (m.mentions?.length ?? 0) > 0 && asksWhereabouts(m.body ?? ''));
+  if (room <= 0 && !asksWhere) return done(0, 'hourly_cap');
 
   // The latest message plus up to 10 earlier ones (FR-066, FR-067: nothing else is sent).
   const { data: contextRows } = await admin
     .from('chat_messages')
-    .select('id, author_id, body, created_at')
+    .select('id, author_id, body, created_at, mentions')
     .eq('family_id', familyId)
     .eq('kind', 'message')
     .is('deleted_at', null)
@@ -141,6 +150,7 @@ Deno.serve(async (req) => {
         index,
         from: (m.author_id && byId[m.author_id]) || 'Former member',
         text: m.body ?? '',
+        mentions: (m.mentions ?? []).map((id) => byId[id]).filter(Boolean),
         new: index >= firstNew,
       })),
     });
@@ -151,6 +161,41 @@ Deno.serve(async (req) => {
   }
   await markChecked();
 
+  // DEC-22: location requests, from the AI or, if it missed one, from an @mention.
+  const locationCtx = {
+    memberFirstNames: byName,
+    messages: context.map((m) => ({
+      text: m.body ?? '',
+      from: (m.author_id && byId[m.author_id]) || null,
+      mentions: (m.mentions ?? []).map((id) => byId[id]).filter((n): n is string => Boolean(n)),
+    })),
+    firstNew,
+  };
+  const asks = mergeRequests(validateLocationRequests(reply, locationCtx), fallbackLocationRequests(locationCtx));
+  let asked = 0;
+  if (asks.length > 0) {
+    const askRows = asks.map((a) => {
+      const source = context[a.source]!;
+      const askerId = source.author_id;
+      const asker = (askerId && byId[askerId]) || 'Someone';
+      return {
+        family_id: familyId,
+        source_message_id: source.id,
+        kind: 'location_request',
+        title: `Share your location with ${asker}?`,
+        details: { person: a.person, person_id: byName[a.person], asker, asker_id: askerId },
+        dedupe_key: `loc:${source.id}:${byName[a.person]}`,
+      };
+    });
+    const { data: askInserted, error: askError } = await admin
+      .from('ai_suggestions')
+      .upsert(askRows, { onConflict: 'family_id,dedupe_key', ignoreDuplicates: true })
+      .select('id');
+    if (askError) console.error('chat-suggest: location request insert failed', askError.message);
+    asked = askInserted?.length ?? 0;
+  }
+  if (room <= 0) return done(asked);
+
   const suggestions = validateSuggestions(reply, {
     today,
     tz: FAMILY_TZ,
@@ -159,7 +204,7 @@ Deno.serve(async (req) => {
     messageTexts: context.map((m) => m.body ?? ''),
     firstNew,
   }).filter((s) => s.kind === 'reminder' || s.date !== null);
-  if (suggestions.length === 0) return done(0);
+  if (suggestions.length === 0) return done(asked);
 
   // FR-073: no repeats, nothing already on the calendar or in open reminders.
   const [{ data: keys }, { data: events }, reminders] = await Promise.all([
@@ -199,7 +244,7 @@ Deno.serve(async (req) => {
     details: { date: s.date, time: s.time, person: s.person, person_id: s.person ? byName[s.person] ?? null : null },
     dedupe_key: key,
   }));
-  if (rows.length === 0) return done(0, plan.move.length ? 'moved' : undefined);
+  if (rows.length === 0) return done(asked, plan.move.length ? 'moved' : undefined);
 
   const { data: inserted, error } = await admin
     .from('ai_suggestions')
@@ -209,5 +254,5 @@ Deno.serve(async (req) => {
     console.error('chat-suggest: insert failed', error.message);
     return done(0, 'insert_failed');
   }
-  return done(inserted?.length ?? 0);
+  return done(asked + (inserted?.length ?? 0));
 });

@@ -2,7 +2,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { LIMITS } from '../limits.ts';
 
-export type NotificationType = 'reminder_due' | 'reminder_missed' | 'chat_message' | 'event_reminder';
+export type NotificationType = 'reminder_due' | 'reminder_missed' | 'chat_message' | 'chat_mention' | 'event_reminder';
 export type NotificationRow = {
   id: string;
   user_id: string;
@@ -44,6 +44,9 @@ export function pushDecision(n: NotificationRow, prefs: Prefs, quiet: QuietHours
       return prefs.event && !inQuietHours(quiet, now, tz) ? 'send' : 'skip';
     case 'chat_message':
       return prefs.chat && !prefs.chat_muted && !inQuietHours(quiet, now, tz) ? 'send' : 'skip';
+    case 'chat_mention':
+      // DEC-22: being @mentioned gets through chat settings, but quiet hours still hold.
+      return !inQuietHours(quiet, now, tz) ? 'send' : 'skip';
   }
 }
 

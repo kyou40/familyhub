@@ -11,11 +11,18 @@ import { currentPosition, startShare, type Duration } from './api';
 const DURATIONS: Duration[] = ['1h', '4h', 'midnight', 'until_stopped'];
 
 /** FR-079: at least one viewer and a duration before sharing starts; FR-087 explains failures. */
-export function ShareSheet({ onStarted }: { onStarted: () => void }) {
+export function ShareSheet({
+  onStarted,
+  initialViewers = [],
+}: {
+  onStarted: () => void;
+  /** Pre-ticked viewers, such as the member who asked where you are (DEC-22). */
+  initialViewers?: string[];
+}) {
   const { t } = useTranslation();
   const me = useMe();
   const members = useMembers();
-  const [viewers, setViewers] = useState<string[]>([]);
+  const [viewers, setViewers] = useState<string[]>(initialViewers);
   const [duration, setDuration] = useState<Duration>('1h');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

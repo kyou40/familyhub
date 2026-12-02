@@ -21,9 +21,17 @@ export type SuggestionRow = {
   id: string;
   family_id: string;
   source_message_id: string;
-  kind: 'event' | 'reminder';
+  kind: 'event' | 'reminder' | 'location_request';
   title: string;
-  details: { date: string | null; time: string | null; person: string | null; person_id?: string | null };
+  details: {
+    date?: string | null;
+    time?: string | null;
+    person: string | null;
+    person_id?: string | null;
+    /** Location requests (DEC-22): who asked. */
+    asker?: string | null;
+    asker_id?: string | null;
+  };
   status: 'open' | 'accepted' | 'dismissed';
   acted_by: string | null;
   acted_at: string | null;
@@ -36,7 +44,7 @@ function toDraft(s: SuggestionRow): DraftEvent {
     title: s.title,
     all_day: !time,
     date: date ?? '',
-    start_time: time,
+    start_time: time ?? null,
     end_time: null,
     place: null,
     participants: person_id ? [person_id] : [],

@@ -12,7 +12,7 @@ describe('Composer (FR-023)', () => {
     await userEvent.type(box, 'line one{Shift>}{Enter}{/Shift}line two');
     expect(box).toHaveValue('line one\nline two');
     await userEvent.type(box, '{Enter}');
-    expect(onSend).toHaveBeenCalledWith('line one\nline two');
+    expect(onSend).toHaveBeenCalledWith('line one\nline two', []);
     expect(box).toHaveValue('');
   });
 
@@ -27,8 +27,43 @@ describe('Composer (FR-023)', () => {
     );
     onSend.mockResolvedValueOnce(undefined);
     await userEvent.click(screen.getByRole('button', { name: /retry/i }));
-    expect(onSend).toHaveBeenLastCalledWith('hello');
+    expect(onSend).toHaveBeenLastCalledWith('hello', []);
     expect(box).toHaveValue('');
+  });
+
+  it('typing @ offers members; Enter picks one and the message is sent with the mention (DEC-22)', async () => {
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(
+      <Composer
+        onSend={onSend}
+        members={[
+          { id: 'd', name: 'Dad Tan' },
+          { id: 'g', name: 'Grandma' },
+        ]}
+      />,
+    );
+    const box = screen.getByRole('textbox', { name: /message/i });
+    await userEvent.type(box, '@da');
+    expect(screen.getByRole('listbox', { name: 'Mention a family member' })).toBeInTheDocument();
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['DTDad Tan']);
+    await userEvent.keyboard('{Enter}');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(box).toHaveValue('@Dad Tan ');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await userEvent.type(box, 'where are you?{Enter}');
+    expect(onSend).toHaveBeenCalledWith('@Dad Tan where are you?', ['d']);
+  });
+
+  it('Escape closes the list and an e-mail address is not a mention', async () => {
+    render(<Composer onSend={vi.fn()} members={[{ id: 'd', name: 'Dad Tan' }]} />);
+    const box = screen.getByRole('textbox', { name: /message/i });
+    await userEvent.type(box, '@');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await userEvent.clear(box);
+    await userEvent.type(box, 'me@d');
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('does not send a blank message', async () => {

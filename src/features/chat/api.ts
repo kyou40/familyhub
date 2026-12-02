@@ -16,10 +16,12 @@ export type ChatMessage = {
   reply_to_id: string | null;
   voice_path?: string | null;
   voice_ms?: number | null;
+  /** Members @mentioned in the message (DEC-22). */
+  mentions?: string[];
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {
@@ -69,9 +71,16 @@ export function useLastRead(userId: string) {
   });
 }
 
-export async function sendMessage(familyId: string, body: string, replyTo?: string | null): Promise<void> {
+export async function sendMessage(
+  familyId: string,
+  body: string,
+  replyTo?: string | null,
+  mentions: string[] = [],
+): Promise<void> {
   unwrap(
-    await supabase.from('chat_messages').insert({ family_id: familyId, body, reply_to_id: replyTo ?? null }),
+    await supabase
+      .from('chat_messages')
+      .insert({ family_id: familyId, body, reply_to_id: replyTo ?? null, mentions }),
   );
 }
 

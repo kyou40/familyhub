@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/sheet';
 import { ResizableAside } from '@/components/layout/ResizableAside';
 import { useMe } from '@/features/auth/SessionContext';
 import { useSuggestions } from '@/features/ai/api';
 import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
+import { LocationRequestCard } from '@/features/ai/LocationRequestCard';
 import type { EventFormValues } from '@/features/calendar/schema';
 import { LazyEventForm, LazyReminderForm } from '@/components/forms/LazyForms';
 import { RemindersPanel } from '@/features/reminders/RemindersPanel';
@@ -26,6 +28,7 @@ export function ChatHome() {
   const { toggle, dialog } = usePinning(pinned.data ?? []);
   const [editing, setEditing] = useState<{ initial: Partial<EventFormValues>; suggestionId: string } | null>(null);
   const [reminding, setReminding] = useState<{ initial: Partial<ReminderFormValues>; suggestionId: string } | null>(null);
+  const [params, setParams] = useSearchParams();
 
   const byMessage = useMemo(() => {
     const map = new Map<string, SuggestionRow[]>();
@@ -56,6 +59,17 @@ export function ChatHome() {
     [messages],
   );
 
+  // A mention notification opens Home at the message (DEC-22).
+  const target = params.get('message');
+  useEffect(() => {
+    if (!target || !messages.isSuccess) return;
+    void jump(target);
+    setParams((p) => {
+      p.delete('message');
+      return p;
+    }, { replace: true });
+  }, [target, messages.isSuccess, jump, setParams]);
+
   return (
     <>
       <HomePage
@@ -76,7 +90,10 @@ export function ChatHome() {
           </ResizableAside>
         }
         renderBelow={(m) =>
-          byMessage.get(m.id)?.map((s) => (
+          byMessage.get(m.id)?.map((s) =>
+            s.kind === 'location_request' ? (
+              <LocationRequestCard key={s.id} suggestion={s} messageDeleted={Boolean(m.deleted_at)} />
+            ) : (
             <SuggestionCard
               key={s.id}
               suggestion={s}
@@ -84,7 +101,8 @@ export function ChatHome() {
               onEditEvent={(initial, suggestionId) => setEditing({ initial, suggestionId })}
               onAddReminder={(initial, suggestionId) => setReminding({ initial, suggestionId })}
             />
-          ))
+            ),
+          )
         }
       />
       {dialog}

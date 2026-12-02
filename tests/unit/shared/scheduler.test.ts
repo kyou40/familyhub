@@ -109,6 +109,12 @@ describe('pushDecision (FR-093 to FR-095)', () => {
     expect(pushDecision(n({ type: 'event_reminder' }), prefs, quiet, night, TZ)).toBe('skip');
     expect(pushDecision(n({ type: 'event_reminder' }), prefs, quiet, '2026-12-01T04:00:00Z', TZ)).toBe('send');
   });
+
+  it('a mention pushes even with chat alerts off or muted, but not in quiet hours (DEC-22)', () => {
+    expect(pushDecision(n({ type: 'chat_mention' }), prefs, null, night, TZ)).toBe('send');
+    expect(pushDecision(n({ type: 'chat_mention' }), { ...prefs, chat_muted: true }, null, night, TZ)).toBe('send');
+    expect(pushDecision(n({ type: 'chat_mention' }), prefs, quiet, night, TZ)).toBe('skip');
+  });
 });
 
 describe('nextRetryAt (L.2)', () => {

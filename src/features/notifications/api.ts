@@ -4,7 +4,7 @@ import { rpc, unwrap } from '@/lib/rpc';
 
 export type NotificationItem = {
   id: string;
-  type: 'reminder_due' | 'reminder_missed' | 'chat_message' | 'event_reminder';
+  type: 'reminder_due' | 'reminder_missed' | 'chat_message' | 'chat_mention' | 'event_reminder';
   title: string;
   body: string;
   target_url: string;

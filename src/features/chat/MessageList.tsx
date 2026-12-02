@@ -369,6 +369,8 @@ export function MessageList({
                     ) : undefined
                   }
                   media={renderMedia?.(m)}
+                  mentionNames={(m.mentions ?? []).map((id) => authorOf(id).name)}
+                  mentionsMe={(m.mentions ?? []).includes(meId)}
                   translation={translationOf(m)}
                   actions={{
                     onReply: onReply ? () => onReply(m) : undefined,
@@ -392,6 +394,7 @@ export function MessageList({
               author={authorOf(meId)}
               mine
               timeZone={timeZone}
+              mentionNames={(m.mentions ?? []).map((id) => authorOf(id).name)}
               tick="sending"
               media={m.voice_ms ? <p className="py-1 pr-5 text-sm italic">{t('chat.voice.uploading')}</p> : undefined}
               quote={

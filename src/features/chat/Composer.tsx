@@ -9,19 +9,25 @@ import { cn } from '@/lib/utils';
 import { charLength } from '@shared/limits';
 import { messageSchema } from './schema';
 import { dictationSupported, useDictation, type DictationError } from './useDictation';
+import { Avatar } from '@/components/ui/avatar';
+import { insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
 
 /**
  * Multi-line message box: Enter sends, Shift+Enter adds a line. The message shows in the
  * chat at once; if it cannot be sent its text comes back here with Retry (FR-023).
- * The microphone turns speech into text in the box (DEC-21).
+ * The microphone turns speech into text in the box (DEC-21). Typing @ offers the
+ * family members to mention (DEC-22).
  */
 export function Composer({
   onSend,
   replyTo = null,
   onCancelReply,
   extras,
+  members = [],
 }: {
-  onSend: (body: string) => Promise<void>;
+  onSend: (body: string, mentions: string[]) => Promise<void>;
+  /** Members who can be @mentioned (everyone but me), with their avatar colour. */
+  members?: (MentionMember & { color?: string })[];
   /** The message being replied to, shown above the box with a Cancel button. */
   replyTo?: { name: string; text: string } | null;
   onCancelReply?: () => void;
@@ -32,7 +38,12 @@ export function Composer({
   const online = useOnline();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<MentionMember[]>([]);
+  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+  const [active, setActive] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
+  const matches = mention ? matchMembers(members, mention.query) : [];
+  const listOpen = matches.length > 0;
   const textRef = useRef(text);
   textRef.current = text;
   const length = charLength(text);
@@ -58,9 +69,12 @@ export function Composer({
     dictation.stop();
     setError(null);
     setText('');
+    setMention(null);
+    const mentions = mentionedIds(parsed.data, picked);
+    setPicked([]);
     box.current?.focus();
     try {
-      await onSend(parsed.data);
+      await onSend(parsed.data, mentions);
     } catch (e) {
       const err = toAppError(e);
       setText((now) => (now ? now : parsed.data));
@@ -68,7 +82,37 @@ export function Composer({
     }
   };
 
+  const pick = (m: MentionMember) => {
+    if (!mention) return;
+    const caret = box.current?.selectionStart ?? text.length;
+    const next = insertMention(text, mention.start, caret, m.name);
+    setText(next.text);
+    setPicked((p) => (p.some((x) => x.id === m.id) ? p : [...p, m]));
+    setMention(null);
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(next.caret, next.caret);
+    });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (listOpen && !e.nativeEvent.isComposing) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        pick(matches[Math.min(active, matches.length - 1)]!);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMention(null);
+        return;
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void send();
@@ -104,6 +148,35 @@ export function Composer({
           ) : null}
         </FormAlert>
       ) : null}
+      {listOpen ? (
+        <ul
+          id="mention-list"
+          role="listbox"
+          aria-label={t('chat.mention.list')}
+          className="flex max-h-56 flex-col overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg"
+        >
+          {matches.map((m, i) => (
+            <li
+              key={m.id}
+              id={`mention-${m.id}`}
+              role="option"
+              aria-selected={i === active}
+              className={cn(
+                'flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-2',
+                i === active ? 'bg-macaron-sky' : 'hover:bg-black/5',
+              )}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(m);
+              }}
+              onMouseEnter={() => setActive(i)}
+            >
+              <Avatar name={m.name} color={(m as { color?: string }).color ?? 'slate'} size="sm" />
+              {m.name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {dictation.listening ? (
         <p role="status" className="flex items-center gap-2 text-sm font-semibold">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" aria-hidden />
@@ -122,8 +195,17 @@ export function Composer({
           maxLength={4000}
           placeholder={t('chat.label')}
           aria-describedby={length > 900 ? 'chat-counter' : undefined}
+          aria-autocomplete="list"
+          aria-controls={listOpen ? 'mention-list' : undefined}
+          aria-activedescendant={listOpen ? `mention-${matches[Math.min(active, matches.length - 1)]!.id}` : undefined}
           className="max-h-40 min-h-touch min-w-0 flex-1 resize-none rounded-lg border-2 border-border bg-surface px-3 py-2 text-base"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            const q = members.length ? mentionQuery(e.target.value, e.target.selectionStart) : null;
+            setMention(q);
+            setActive(0);
+          }}
+          onBlur={() => setMention(null)}
           onKeyDown={onKeyDown}
         />
         {canDictate ? (

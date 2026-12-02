@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/time';
 import { REACTIONS, TRANSLATE_TARGETS, type ChatMessage, type TranslateTarget } from './api';
 import type { TickState } from './ticks';
+import { splitMentions } from './mentions';
 
 export type Author = { name: string; color: string };
 
@@ -186,6 +187,8 @@ export function MessageBubble({
   quote,
   translation,
   media,
+  mentionNames = [],
+  mentionsMe = false,
   actions = {},
   onToggleReaction,
   children,
@@ -204,6 +207,9 @@ export function MessageBubble({
   translation?: ReactNode;
   /** A voice message player, shown inside the bubble. */
   media?: ReactNode;
+  /** Names of the members @mentioned, highlighted in the text (DEC-22). */
+  mentionNames?: string[];
+  mentionsMe?: boolean;
   actions?: BubbleActions;
   onToggleReaction?: (emoji: string) => void;
   children?: ReactNode;
@@ -255,6 +261,7 @@ export function MessageBubble({
             'group relative min-w-[6rem] rounded-2xl px-3 py-2 shadow-sm',
             '[@media(hover:none)]:select-none [-webkit-touch-callout:none]',
             mine ? 'rounded-tr-sm bg-macaron-mint' : 'rounded-tl-sm bg-macaron-lavender',
+            mentionsMe && 'ring-2 ring-macaron-peach',
             deleted && 'italic text-muted',
             message.pending && 'opacity-80',
           )}
@@ -277,7 +284,19 @@ export function MessageBubble({
             <p>{t('chat.deleted')}</p>
           ) : (
             // Plain text, line breaks kept, links not clickable (FR-022).
-            message.body ? <p className="whitespace-pre-wrap break-words pr-5">{message.body}</p> : null
+            message.body ? (
+              <p className="whitespace-pre-wrap break-words pr-5">
+                {splitMentions(message.body, mentionNames).map((part, i) =>
+                  part.mention ? (
+                    <span key={i} className="rounded bg-white/70 px-0.5 font-semibold text-seen">
+                      {part.text}
+                    </span>
+                  ) : (
+                    part.text
+                  ),
+                )}
+              </p>
+            ) : null
           )}
           {media}
           {translation}
