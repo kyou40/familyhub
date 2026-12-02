@@ -2,7 +2,7 @@
 
 One Family. One Place. Everything Organised.
 
-FamilyHub is a private web app for one family. The family chat is the home page; around it sit shared reminders (with Done and Missed alerts), a shared calendar with AI quick-add, opt-in time-limited location sharing, and an AI assistant that turns everyday chat into suggested reminders and events. Nothing is saved without a tap.
+FamilyHub is a private web app for one family. The family chat is the home page (text, voice notes, photos, videos and @mentions); around it sit shared reminders as sticky notes, a shared calendar with AI quick-add, opt-in time-limited location sharing with a map of the family's saved places, a shared photo album, and an encrypted Family database for documents and logins. An AI assistant turns everyday chat into suggested reminders and events, and answers when someone writes @AI. Nothing is saved without a tap.
 
 **Live link:** https://kyou40.github.io/familyhub/
 
@@ -19,7 +19,7 @@ This is v0, built between 1 and 7 December 2026. The specification is in [docs/s
 | AI | ILMU (`ilmu-mini-v3.3`), called only from Edge Functions; every reply is validated on the server |
 | Maps | OpenStreetMap through Leaflet |
 
-Edge Functions: `signup` (registration-code gate), `quick-add`, `chat-suggest` and `send-reminders` (the Scheduler, every minute).
+Edge Functions: `signup` (registration-code gate), `quick-add`, `chat-suggest`, `ai-reply` (@AI in the chat), `translate`, `transcribe` (voice to text) and `send-reminders` (the Scheduler, every minute).
 
 ## Run it locally
 
@@ -61,6 +61,7 @@ No secret is ever committed: `.env` files are git-ignored and the examples list 
 | `REGISTRATION_CODE`, `ILMU_API_KEY`, `CRON_SECRET`, `VAPID_KEYS_JSON` | Function secrets (`supabase secrets set`) | Yes |
 | `APP_URL`, `VAPID_SUBJECT` | Function secrets | No |
 | `project_url`, `cron_secret`, `demo_password` | Supabase Vault (used by pg_cron and the chat trigger) | `cron_secret` yes |
+| `family_vault_key` | Supabase Vault, created by migration `20261207001200` inside the database; it never leaves it | Yes |
 | SMTP password, Turnstile secret | Supabase Auth settings | Yes |
 
 The full table, with what reads each value, is section H.6 of [the spec](docs/spec/spec-part-2-g-n.md).

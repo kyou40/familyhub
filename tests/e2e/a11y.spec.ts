@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createFamily, signUpAndVerify, uniqueEmail } from './helpers';
 
-const PAGES = ['./', 'dashboard', 'calendar', 'album', 'settings'];
+const PAGES = ['./', 'dashboard', 'calendar', 'location', 'album', 'vault', 'settings'];
 
 async function critical(page: import('@playwright/test').Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
