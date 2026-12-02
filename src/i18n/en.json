@@ -540,7 +540,8 @@
       "too_late": "This can only be marked done within 24 hours.",
       "default": "That could not be saved because something changed. Try again.",
       "album_full": "The album is full (1,000 photos). Delete some photos to add more.",
-      "too_many_folders": "The album has 100 folders already. Delete one to add another."
+      "too_many_folders": "The album has 100 folders already. Delete one to add another.",
+      "too_many_places": "Your family has 100 places. Remove one to add another."
     },
     "validation_error": {
       "password": "That password is not correct.",
@@ -849,5 +850,46 @@
       "heading": "Folders",
       "empty": "No photos in this folder yet."
     }
+  },
+  "places": {
+    "title": "Family places",
+    "add": "Add place",
+    "pickTitle": "Choose where the place is",
+    "pickHint": "Tap the map where the place is, search for an address, or use where you are now.",
+    "search": "Search for an address",
+    "searchGo": "Search",
+    "noHits": "No address found. Try other words, or tap the map.",
+    "useHere": "Use where I am now",
+    "empty": "No places yet. Add home, school or Grandma's house so everyone can find them.",
+    "list": "Saved places",
+    "addedBy": "Added by {{name}}",
+    "show": "Show on map",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "removeTitle": "Remove this place?",
+    "removeBody": "{{name}} will be taken off the family map for everyone.",
+    "newTitle": "New place",
+    "editTitle": "Edit place",
+    "name": "Name",
+    "nameError": "Give the place a name of 1 to 60 characters.",
+    "icon": "Icon",
+    "icons": {
+      "pin": "Place",
+      "home": "Home",
+      "school": "School",
+      "work": "Work",
+      "shop": "Shop",
+      "food": "Food",
+      "health": "Clinic",
+      "heart": "Family"
+    },
+    "where": "Where",
+    "findingAddress": "Finding the address…",
+    "move": "Move the pin",
+    "note": "Note (optional)",
+    "noteHint": "For example: the gate code, or which door to use.",
+    "save": "Save place"
   }
 }

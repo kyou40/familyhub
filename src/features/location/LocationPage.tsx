@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
@@ -12,8 +12,8 @@ import { formatDateTime } from '@/lib/time';
 import { setLocationViewers, stopShare, useMyViewers, useShares } from './api';
 import { ShareSheet } from './ShareSheet';
 import { pinState } from './staleness';
+import { PlacesSection } from './PlacesSection';
 
-const MapView = lazy(() => import('./MapView'));
 
 /** Location sharing (D.7): explanation first, opt-in, time-limited, chosen viewers only. */
 export function LocationPage() {
@@ -115,9 +115,6 @@ export function LocationPage() {
           <p className="text-muted">{t('location.nobody')}</p>
         ) : (
           <>
-            <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
-              <MapView shares={visible} names={names} now={now} />
-            </Suspense>
             <ul className="flex flex-col gap-2">
               {visible.map((s) => {
                 const pin = pinState(s.updated_at, now);
@@ -137,6 +134,8 @@ export function LocationPage() {
           </>
         )}
       </section>
+
+      <PlacesSection shares={visible} names={names} now={now} />
 
       <Sheet open={starting} onOpenChange={setStarting} title={t('location.startSharing')}>
         {starting ? (
