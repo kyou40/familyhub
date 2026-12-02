@@ -11,13 +11,13 @@ import { deleteMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
 import type { Author, BubbleMessage } from './MessageBubble';
-import { StarredButton } from './StarredSheet';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder } from './VoiceRecorder';
 import { removeVoiceFile, sendVoiceMessage } from './voice';
 import { ChatLocation, ChatPhoto } from './ChatPhoto';
 
-// Loaded when a member first adds a chat photo to the album (NFR-02).
+// Loaded on first use (NFR-02): the Starred list and the Add to album sheet.
+const StarredButton = lazy(() => import('./StarredSheet').then((m) => ({ default: m.StarredButton })));
 const AddToAlbumSheet = lazy(() => import('./AddToAlbumSheet').then((m) => ({ default: m.AddToAlbumSheet })));
 import { removeChatPhotoFiles, sendPhotoMessage } from './photos';
 import { messagePreview } from './preview';
@@ -173,7 +173,9 @@ export function HomePage({
   };
 
   const renderMedia = (m: ChatMessage) => {
-    if (m.voice_path && m.voice_ms) return <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} />;
+    if (m.voice_path && m.voice_ms) {
+      return <VoicePlayer path={m.voice_path} durationMs={m.voice_ms} messageId={m.id} text={m.voice_text} />;
+    }
     if (m.photo_path) return <ChatPhoto message={m} onAddToAlbum={() => setAlbumFor(m)} />;
     if (m.loc_lat != null) return <ChatLocation message={m} />;
     return null;
@@ -202,7 +204,9 @@ export function HomePage({
         {banner}
         {onJump ? (
           <div className="flex justify-end px-2 empty:hidden">
-            <StarredButton timeZone={me.timeZone} authorOf={authorOf} onJump={onJump} />
+            <Suspense fallback={null}>
+              <StarredButton timeZone={me.timeZone} authorOf={authorOf} onJump={onJump} />
+            </Suspense>
           </div>
         ) : null}
         <MessageList

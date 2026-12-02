@@ -72,13 +72,25 @@ function alignToWeekday(text: string | undefined, date: string, today: string): 
       return d.toISOString().slice(0, 10);
     }
   }
-  if (named.length === 0 || named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!)) return date;
-  if (named.length > 1) return null;
+  if (named.length === 0) return date;
+  const onNamedDay = named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!);
+  if (named.length > 1) return onNamedDay ? date : null;
   const start = new Date(`${today}T12:00:00Z`);
   const ahead = (WEEKDAYS.indexOf(named[0]!) - start.getUTCDay() + 7) % 7;
   start.setUTCDate(start.getUTCDate() + (ahead === 0 && !/\b(today|tonight)\b/i.test(text) ? 7 : ahead));
-  return start.toISOString().slice(0, 10);
+  const first = start.toISOString().slice(0, 10);
+  // A weekday on its own, "this X" and "next X" all mean the first such day (spec D.6);
+  // models sometimes skip a week (DEC-24). A written date or "next week" keeps the later one.
+  if (onNamedDay && (EXPLICIT_DATE.test(text) || LATER_WEEK.test(text))) return date;
+  return first;
 }
+
+const MONTHS = 'jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?';
+const EXPLICIT_DATE = new RegExp(
+  `\\b\\d{1,2}(st|nd|rd|th)?\\s+(${MONTHS})\\b|\\b(${MONTHS})\\s+\\d{1,2}\\b|\\b\\d{1,2}[/.-]\\d{1,2}\\b|\\bthe\\s+\\d{1,2}(st|nd|rd|th)\\b`,
+  'i',
+);
+const LATER_WEEK = /\b(next|following)\s+week\b|\bweek\s+after\b|\bin\s+(two|2|three|3)\s+weeks\b/i;
 
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'our', 'your', 'have', 'has', 'had', 'will', 'can', 'need', 'needs', 'want',

@@ -238,6 +238,19 @@ export function MessageBubble({
 
   const deleted = Boolean(message.deleted_at);
   const hasMenu = !deleted && !message.pending && Object.values(actions).some(Boolean);
+  const isPhoto = Boolean(message.photo_path || message.previewUrl);
+  // The time sits inside the last line of text, as in WhatsApp (DEC-24); a spacer the
+  // width of the time keeps the text from running under it.
+  const footer = (
+    <span className="absolute bottom-1 right-2 flex items-center gap-1 whitespace-nowrap text-[0.6875rem] leading-none text-muted">
+      {message.pinned ? <Pin className="h-3 w-3" aria-label={t('status.pinned')} /> : null}
+      {starred ? <Star className="h-3 w-3 fill-current" aria-label={t('chat.starred')} /> : null}
+      <time dateTime={message.created_at}>{time}</time>
+      {mine && tick && !deleted ? <Ticks state={tick} seenNames={seenNames} /> : null}
+    </span>
+  );
+  const spacerWidth = (mine ? 4.9 : 3.6) + (message.pinned ? 0.9 : 0) + (starred ? 0.9 : 0);
+  const spacer = <span aria-hidden className="inline-block" style={{ width: `${spacerWidth}rem` }} />;
   const myReaction = reactions.find((r) => r.mine)?.emoji ?? null;
 
   const cancelPress = () => {
@@ -261,15 +274,15 @@ export function MessageBubble({
   return (
     <li
       id={`msg-${message.id}`}
-      className={cn('flex gap-2 px-3 py-1', mine ? 'flex-row-reverse' : 'flex-row')}
+      className={cn('flex gap-2 px-3 py-0.5', mine ? 'flex-row-reverse' : 'flex-row')}
     >
-      {!mine ? <Avatar name={author.name} color={author.color} size="sm" className="mt-1" /> : null}
+      {!mine ? <Avatar name={author.name} color={author.color} size="sm" className="mt-0.5" /> : null}
       <div className={cn('flex max-w-[80%] flex-col gap-1', mine ? 'items-end' : 'items-start')}>
         <div
           className={cn(
-            'group relative min-w-[6rem] rounded-2xl px-3 py-2 shadow-sm',
+            'group relative rounded-lg px-2 pb-1.5 pt-1 shadow-sm',
             '[@media(hover:none)]:select-none [-webkit-touch-callout:none]',
-            mine ? 'rounded-tr-sm bg-bubble-mine' : 'rounded-tl-sm bg-bubble-other',
+            mine ? 'rounded-tr-none bg-bubble-mine' : 'rounded-tl-none bg-bubble-other',
             mentionsMe && 'ring-2 ring-macaron-peach',
             deleted && 'italic text-muted',
             message.pending && 'opacity-80',
@@ -283,40 +296,49 @@ export function MessageBubble({
             if (hasMenu && window.matchMedia?.('(hover: none)').matches) e.preventDefault();
           }}
         >
+          {/* The tail: a small corner pointing at the sender. */}
+          <span
+            aria-hidden
+            className={cn(
+              'absolute top-0 h-3 w-2',
+              mine
+                ? '-right-2 bg-bubble-mine [clip-path:polygon(0_0,100%_0,0_100%)]'
+                : '-left-2 bg-bubble-other [clip-path:polygon(100%_0,0_0,100%_100%)]',
+            )}
+          />
           {mine ? (
             <span className="sr-only">{t('chat.you')}</span>
           ) : (
-            <p className="pr-6 text-sm font-semibold">{author.name}</p>
+            <p className="pr-6 text-[0.8125rem] font-semibold leading-snug">{author.name}</p>
           )}
           {quote}
           {/* A photo comes first and its caption below it (DEC-23). */}
-          {message.photo_path || message.previewUrl ? media : null}
+          {isPhoto ? media : null}
           {deleted ? (
-            <p>{t('chat.deleted')}</p>
-          ) : (
+            <p className="italic">
+              {t('chat.deleted')}
+              {spacer}
+            </p>
+          ) : message.body ? (
             // Plain text, line breaks kept, links not clickable (FR-022).
-            message.body ? (
-              <p className="whitespace-pre-wrap break-words pr-5">
-                {splitMentions(message.body, mentionNames).map((part, i) =>
-                  part.mention ? (
-                    <span key={i} className="rounded bg-white/70 px-0.5 font-semibold text-seen">
-                      {part.text}
-                    </span>
-                  ) : (
-                    part.text
-                  ),
-                )}
-              </p>
-            ) : null
-          )}
-          {message.photo_path || message.previewUrl ? null : media}
+            <p className="whitespace-pre-wrap break-words">
+              {splitMentions(message.body, mentionNames).map((part, i) =>
+                part.mention ? (
+                  <span key={i} className="rounded bg-white/70 px-0.5 font-semibold text-seen">
+                    {part.text}
+                  </span>
+                ) : (
+                  part.text
+                ),
+              )}
+              {spacer}
+            </p>
+          ) : null}
+          {isPhoto ? null : media}
           {translation}
-          <p className="mt-0.5 flex items-center justify-end gap-1 text-xs text-muted">
-            {message.pinned ? <Pin className="h-3 w-3" aria-label={t('status.pinned')} /> : null}
-            {starred ? <Star className="h-3 w-3 fill-current" aria-label={t('chat.starred')} /> : null}
-            <time dateTime={message.created_at}>{time}</time>
-            {mine && tick && !deleted ? <Ticks state={tick} seenNames={seenNames} /> : null}
-          </p>
+          {/* Media without text needs a line of its own for the time. */}
+          {!message.body && !deleted ? <span aria-hidden className="block h-3.5" /> : null}
+          {footer}
           {hasMenu ? (
             <MessageMenu
               open={menuOpen}
@@ -327,7 +349,7 @@ export function MessageBubble({
               myReaction={myReaction}
               authorName={author.name}
               actions={actions}
-              hasText={Boolean(message.body)}
+              hasText={Boolean(message.body ?? message.voice_text)}
             />
           ) : null}
         </div>

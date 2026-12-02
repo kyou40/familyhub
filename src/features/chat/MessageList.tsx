@@ -128,7 +128,15 @@ export function MessageList({
   const markedUpTo = useRef<string>('');
   const [showJump, setShowJump] = useState(false);
 
-  const messages = useMemo(() => (query.data?.pages.flat() ?? []).slice().reverse(), [query.data]);
+  const messages = useMemo(
+    () =>
+      (query.data?.pages.flat() ?? [])
+        .slice()
+        .reverse()
+        // DEC-24: a message I deleted leaves my chat; others still see Message deleted.
+        .filter((m) => !(m.deleted_at && m.author_id === meId)),
+    [query.data, meId],
+  );
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const starred = useMemo(() => new Set((stars.data ?? []).map((s) => s.message_id)), [stars.data]);
   const reactionsOf = useMemo(() => {
@@ -179,7 +187,7 @@ export function MessageList({
   };
   const copy = async (m: ChatMessage) => {
     try {
-      await navigator.clipboard.writeText(m.body ?? '');
+      await navigator.clipboard.writeText(m.body ?? m.voice_text ?? '');
       toast.success(t('chat.actions.copied'));
     } catch {
       toast.error(t('chat.actions.copyFailed'));

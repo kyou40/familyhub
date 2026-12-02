@@ -42,10 +42,12 @@ Deno.serve(async (req) => {
 
   const { data: message } = await caller.db
     .from('chat_messages')
-    .select('body, kind, deleted_at')
+    .select('body, voice_text, kind, deleted_at')
     .eq('id', message_id)
     .maybeSingle();
-  const body = (message as { body: string | null; kind: string; deleted_at: string | null } | null)?.body;
+  // A voice message is translated from its transcript (DEC-24).
+  const row = message as { body: string | null; voice_text: string | null; kind: string } | null;
+  const body = row?.body ?? row?.voice_text ?? null;
   if (!message || !body || (message as { kind: string }).kind !== 'message') {
     return errorResponse(404, 'not_found', 'That message is no longer there.');
   }

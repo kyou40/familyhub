@@ -74,7 +74,7 @@
     },
     "privacy": {
       "title": "Privacy notice",
-      "body": "FamilyHub stores your name, email address, family chat messages (text, voice, photos and locations you choose to share), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When you tap Translate, only that one message is sent to the AI service. Speak to type uses your browser's own speech service. When you share a location in the chat, its position is sent to OpenStreetMap to turn it into a one-line address. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+      "body": "FamilyHub stores your name, email address, family chat messages (text, voice, photos and locations you choose to share), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When you tap Translate, only that one message is sent to the AI service. Voice messages are turned into text by the AI service while AI suggestions are on, or when you tap Convert to text. Speak to type uses your browser's own speech service. When you share a location in the chat, its position is sent to OpenStreetMap to turn it into a one-line address. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     },
     "demo": {
       "title": "Try the demo family",
@@ -380,7 +380,10 @@
         "unsupported": "This browser cannot record voice messages.",
         "upload": "The voice message could not be sent. Try again.",
         "load": "This voice message could not be loaded."
-      }
+      },
+      "toText": "Convert to text",
+      "hideText": "Hide text",
+      "converting": "Converting to text…"
     },
     "mention": {
       "list": "Mention a family member"
@@ -486,7 +489,8 @@
     },
     "rate_limited": {
       "default": "You are doing that too quickly. Try again in a few minutes.",
-      "translate_daily": "You have translated 50 messages today. Try again tomorrow."
+      "translate_daily": "You have translated 50 messages today. Try again tomorrow.",
+      "transcribe_daily": "You have converted 50 voice messages today. Try again tomorrow."
     },
     "internal_error": {
       "default": "Something went wrong on our side. Please try again."
@@ -528,7 +532,8 @@
       "password": "That password is not correct.",
       "default": "Please check the highlighted fields.",
       "voice_not_found": "The voice message did not finish uploading. Try again.",
-      "photo_not_uploaded": "The photo did not finish uploading. Try again."
+      "photo_not_uploaded": "The photo did not finish uploading. Try again.",
+      "no_speech": "No words were heard in this voice message."
     },
     "ai_unavailable": {
       "default": "The assistant is not available right now."

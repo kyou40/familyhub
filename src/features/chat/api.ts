@@ -16,6 +16,8 @@ export type ChatMessage = {
   reply_to_id: string | null;
   voice_path?: string | null;
   voice_ms?: number | null;
+  /** The words of a voice message, written by the server (DEC-24). */
+  voice_text?: string | null;
   /** Members @mentioned in the message (DEC-22). */
   mentions?: string[];
   /** A shared location (DEC-23). */
@@ -30,7 +32,7 @@ export type ChatMessage = {
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {
@@ -178,6 +180,11 @@ export function toggleStar(messageId: string) {
 
 export const TRANSLATE_TARGETS = ['en', 'ms', 'zh', 'ta'] as const;
 export type TranslateTarget = (typeof TRANSLATE_TARGETS)[number];
+
+/** Voice to text on demand; the transcript is also stored on the message (DEC-24). */
+export function transcribeMessage(messageId: string) {
+  return invokeFunction<{ text: string }>('transcribe', { message_id: messageId });
+}
 
 export function translateMessage(messageId: string, target: TranslateTarget) {
   return invokeFunction<{ text: string; target: TranslateTarget }>('translate', { message_id: messageId, target });

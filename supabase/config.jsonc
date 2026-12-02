@@ -507,12 +507,13 @@
   },
   // signup is public (it checks the CAPTCHA and the registration/invite code itself);
   // publishable keys are not JWTs, so the gateway JWT check must be off for it.
-  // quick-add and translate check the caller themselves (user session); chat-suggest and send-reminders check the cron secret.
+  // quick-add, translate and transcribe check the caller themselves (user session or cron secret); chat-suggest and send-reminders check the cron secret.
   "functions": {
     "signup": { "verify_jwt": false },
     "quick-add": { "verify_jwt": false },
     "chat-suggest": { "verify_jwt": false },
     "translate": { "verify_jwt": false },
+    "transcribe": { "verify_jwt": false },
     "send-reminders": { "verify_jwt": false }
   },
 

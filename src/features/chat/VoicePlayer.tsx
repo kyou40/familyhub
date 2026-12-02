@@ -1,10 +1,68 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Pause, Play } from 'lucide-react';
+import { toAppError } from '@/lib/errors';
+import { transcribeMessage } from './api';
 import { formatDuration, useVoiceUrl } from './voice';
 
+/** Convert to text (DEC-24): shows the transcript, asking the server for it if needed. */
+function VoiceText({ messageId, text }: { messageId?: string; text?: string | null }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fetched, setFetched] = useState<string | null>(null);
+  const words = text ?? fetched;
+  if (!messageId) return null;
+
+  const show = async () => {
+    setOpen(true);
+    if (words) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await transcribeMessage(messageId);
+      setFetched(r.text);
+      void queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
+    } catch (e) {
+      setError(toAppError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="pr-1 text-sm" aria-live="polite">
+      {open && (words || busy || error) ? (
+        <p className={error ? 'text-danger' : 'whitespace-pre-wrap break-words'}>
+          {busy ? t('chat.voice.converting') : (error ?? words)}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="text-xs underline underline-offset-2"
+        onClick={() => (open && words ? setOpen(false) : void show())}
+      >
+        {open && words ? t('chat.voice.hideText') : t('chat.voice.toText')}
+      </button>
+    </div>
+  );
+}
+
 /** Play button, progress bar and length of a voice message inside its bubble. */
-export function VoicePlayer({ path, durationMs }: { path: string; durationMs: number }) {
+export function VoicePlayer({
+  path,
+  durationMs,
+  messageId,
+  text,
+}: {
+  path: string;
+  durationMs: number;
+  messageId?: string;
+  text?: string | null;
+}) {
   const { t } = useTranslation();
   const url = useVoiceUrl(path);
   const audio = useRef<HTMLAudioElement>(null);
@@ -42,6 +100,7 @@ export function VoicePlayer({ path, durationMs }: { path: string; durationMs: nu
 
   const pct = Math.min(100, (position / durationMs) * 100);
   return (
+    <div className="flex flex-col gap-1">
     <div className="flex min-w-[12rem] items-center gap-2 py-1 pr-5">
       <button
         type="button"
@@ -71,6 +130,8 @@ export function VoicePlayer({ path, durationMs }: { path: string; durationMs: nu
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <audio ref={audio} src={url.data} preload="metadata" className="hidden" />
       ) : null}
+    </div>
+    <VoiceText messageId={messageId} text={text} />
     </div>
   );
 }

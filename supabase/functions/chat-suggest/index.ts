@@ -25,7 +25,9 @@ declare const Deno: { env: { get(name: string): string | undefined }; serve: (h:
 
 const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const Body = z.object({ message_id: z.string().uuid() });
-type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null };
+type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null; voice_text?: string | null };
+/** Typed text, or the transcript of a voice message (DEC-24). */
+const textOf = (m: Msg) => m.body ?? m.voice_text ?? null;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const done = (cards: number, why?: string) => json(200, { cards, ...(why ? { skipped: why } : {}) });
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
   // Unchecked, live messages, oldest first.
   const { data: uncheckedRows } = await admin
     .from('chat_messages')
-    .select('id, author_id, body, created_at, mentions')
+    .select('id, author_id, body, created_at, mentions, voice_text')
     .eq('family_id', familyId)
     .eq('kind', 'message')
     .is('deleted_at', null)
@@ -93,7 +95,7 @@ Deno.serve(async (req) => {
   const markChecked = () =>
     admin.from('families').update({ ai_checked_until: latest.created_at }).eq('id', familyId);
 
-  if (unchecked.every((m) => isSkippableMessage(m.body))) {
+  if (unchecked.every((m) => isSkippableMessage(textOf(m)))) {
     await markChecked();
     return done(0, 'skippable');
   }
@@ -115,13 +117,13 @@ Deno.serve(async (req) => {
   const room = Math.max(0, Math.min(LIMITS.cardsPerCheck, LIMITS.cardsPerFamilyPerHour - (lastHour ?? 0)));
   // DEC-22: a member asking where someone is always gets through; only event and
   // reminder cards count against the hourly limit.
-  const asksWhere = unchecked.some((m) => (m.mentions?.length ?? 0) > 0 && asksWhereabouts(m.body ?? ''));
+  const asksWhere = unchecked.some((m) => (m.mentions?.length ?? 0) > 0 && asksWhereabouts(textOf(m) ?? ''));
   if (room <= 0 && !asksWhere) return done(0, 'hourly_cap');
 
   // The latest message plus up to 10 earlier ones (FR-066, FR-067: nothing else is sent).
   const { data: contextRows } = await admin
     .from('chat_messages')
-    .select('id, author_id, body, created_at, mentions')
+    .select('id, author_id, body, created_at, mentions, voice_text')
     .eq('family_id', familyId)
     .eq('kind', 'message')
     .is('deleted_at', null)
@@ -149,7 +151,7 @@ Deno.serve(async (req) => {
       messages: context.map((m, index) => ({
         index,
         from: (m.author_id && byId[m.author_id]) || 'Former member',
-        text: m.body ?? '',
+        text: textOf(m) ?? '',
         mentions: (m.mentions ?? []).map((id) => byId[id]).filter(Boolean),
         new: index >= firstNew,
       })),
@@ -165,7 +167,7 @@ Deno.serve(async (req) => {
   const locationCtx = {
     memberFirstNames: byName,
     messages: context.map((m) => ({
-      text: m.body ?? '',
+      text: textOf(m) ?? '',
       from: (m.author_id && byId[m.author_id]) || null,
       mentions: (m.mentions ?? []).map((id) => byId[id]).filter((n): n is string => Boolean(n)),
     })),
@@ -201,7 +203,7 @@ Deno.serve(async (req) => {
     tz: FAMILY_TZ,
     memberFirstNames: byName,
     messageCount: context.length,
-    messageTexts: context.map((m) => m.body ?? ''),
+    messageTexts: context.map((m) => textOf(m) ?? ''),
     firstNew,
   }).filter((s) => s.kind === 'reminder' || s.date !== null);
   if (suggestions.length === 0) return done(asked);

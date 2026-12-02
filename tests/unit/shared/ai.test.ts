@@ -81,6 +81,23 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
       ok: [expect.objectContaining({ date: '2026-12-09' })],
     });
   });
+  it('puts "this Saturday" on the first Saturday, even when the model skips a week (DEC-24)', () => {
+    // ctx.today is Friday 4 December: this Saturday is the 5th, not the 12th.
+    const raw = { status: 'ok', events: [{ title: 'Family dinner', date: '2026-12-12' }] };
+    for (const text of ['family dinner this Saturday at 7 pm', 'family dinner on Saturday', 'family dinner next Saturday']) {
+      expect(validateDraftEvents(raw, { ...ctx, text }), text).toEqual({
+        ok: [expect.objectContaining({ date: '2026-12-05' })],
+      });
+    }
+  });
+  it('keeps a later Saturday when the sentence gives the date or says next week', () => {
+    const raw = { status: 'ok', events: [{ title: 'Family dinner', date: '2026-12-12' }] };
+    for (const text of ['family dinner on Saturday 12 December', 'family dinner Saturday next week', 'dinner Sat 12/12']) {
+      expect(validateDraftEvents(raw, { ...ctx, text }), text).toEqual({
+        ok: [expect.objectContaining({ date: '2026-12-12' })],
+      });
+    }
+  });
   it("moves a miscounted 'tomorrow' in quick-add", () => {
     const r = validateDraftEvents({ status: 'ok', events: [{ title: 'Vet', date: '2026-12-06' }] }, { ...ctx, text: 'vet tomorrow at noon' });
     expect(r).toEqual({ ok: [expect.objectContaining({ date: '2026-12-05' })] });

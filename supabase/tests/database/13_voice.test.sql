@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 select tests.create_user('mum');
 select tests.create_user('dad');
@@ -39,6 +39,11 @@ select is((select body from public.chat_messages where voice_path = (select mine
 select throws_ok(
   $$ insert into public.chat_messages (family_id, voice_path, voice_ms) select fam, mine, 130000 from p $$,
   '23514', null, 'voice messages are at most 2 minutes');
+
+-- DEC-24: only the server writes the transcript.
+select throws_ok(
+  $$ insert into public.chat_messages (family_id, voice_path, voice_ms, voice_text) select fam, mine, 1000, 'fake words' from p $$,
+  '42501', null, 'members cannot write a transcript');
 
 -- Storage access follows the family.
 select tests.login_as('dad');

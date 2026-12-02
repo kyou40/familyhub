@@ -25,6 +25,7 @@ ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
 | 1, first prompts | 18/20 | 12/20 | 0/20 | Fail (snippets) |
 | 2, tuned prompts and weekday alignment | 20/20 | 18/20 | 0/20 | Pass |
 | 3, same as run 2 | 19/20 | 18/20 | 0/20 | Pass |
+| 4, 2 December: lone weekday goes on its first occurrence (DEC-24) | 20/20 | 19/20 | 0/20 | Pass |
 
 ## What changed between run 1 and run 2
 
