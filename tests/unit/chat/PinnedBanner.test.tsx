@@ -24,6 +24,7 @@ const msg = (id: string, body: string, pinned = true): ChatMessage => ({
   pinned_at: pinned ? '2026-12-01T00:00:00Z' : null,
   created_at: '2026-12-01T00:00:00Z',
   deleted_at: null,
+  reply_to_id: null,
 });
 const pinned = [
   msg('a', 'Dinner Sunday 7 PM\nat home'),

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/sheet';
+import { ResizableAside } from '@/components/layout/ResizableAside';
 import { useMe } from '@/features/auth/SessionContext';
 import { useSuggestions } from '@/features/ai/api';
 import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard';
@@ -68,10 +69,11 @@ export function ChatHome() {
           </div>
         }
         onPinToggle={(m) => void toggle(m)}
+        onJump={(id) => void jump(id)}
         side={
-          <aside className="hidden w-80 shrink-0 overflow-y-auto border-l-2 border-border p-4 lg:block">
+          <ResizableAside label={t('reminders.title')}>
             <RemindersPanel />
-          </aside>
+          </ResizableAside>
         }
         renderBelow={(m) =>
           byMessage.get(m.id)?.map((s) => (

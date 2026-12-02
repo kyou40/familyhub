@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { rpc, unwrap } from '@/lib/rpc';
+import { invokeFunction, rpc, unwrap } from '@/lib/rpc';
 import { LIMITS } from '@shared/limits';
 
 export type ChatMessage = {
@@ -13,9 +13,13 @@ export type ChatMessage = {
   pinned_at: string | null;
   created_at: string;
   deleted_at: string | null;
+  reply_to_id: string | null;
+  voice_path?: string | null;
+  voice_ms?: number | null;
 };
 
-const COLUMNS = 'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at';
+const COLUMNS =
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {
@@ -65,8 +69,83 @@ export function useLastRead(userId: string) {
   });
 }
 
-export async function sendMessage(familyId: string, body: string): Promise<void> {
-  unwrap(await supabase.from('chat_messages').insert({ family_id: familyId, body }));
+export async function sendMessage(familyId: string, body: string, replyTo?: string | null): Promise<void> {
+  unwrap(
+    await supabase.from('chat_messages').insert({ family_id: familyId, body, reply_to_id: replyTo ?? null }),
+  );
+}
+
+/** One message by id (a quoted message that is not on a loaded page). */
+export function useMessage(id: string | null) {
+  return useQuery({
+    queryKey: ['chat_messages', 'one', id],
+    enabled: Boolean(id),
+    staleTime: 60_000,
+    queryFn: async () =>
+      unwrap(await supabase.from('chat_messages').select(COLUMNS).eq('id', id!).maybeSingle()) as ChatMessage | null,
+  });
+}
+
+export type ChatRead = { user_id: string; last_read_at: string };
+
+/** How far every member of my family has read: drives the seen ticks (DEC-21). */
+export function useReads() {
+  return useQuery({
+    queryKey: ['chat_reads', 'family'],
+    queryFn: async () =>
+      unwrap(await supabase.from('chat_reads').select('user_id,last_read_at')) as ChatRead[],
+  });
+}
+
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
+export type Reaction = { message_id: string; user_id: string; emoji: string };
+
+export function useReactions() {
+  return useQuery({
+    queryKey: ['chat_reactions'],
+    queryFn: async () =>
+      unwrap(await supabase.from('chat_reactions').select('message_id,user_id,emoji')) as Reaction[],
+  });
+}
+
+export function setReaction(messageId: string, emoji: string | null) {
+  return rpc<string | null>('set_reaction', { p_message: messageId, p_emoji: emoji });
+}
+
+export function useStars() {
+  return useQuery({
+    queryKey: ['chat_stars'],
+    queryFn: async () =>
+      unwrap(await supabase.from('chat_stars').select('message_id,created_at').order('created_at', { ascending: false })) as {
+        message_id: string;
+        created_at: string;
+      }[],
+  });
+}
+
+/** Starred messages with their text, newest star first. */
+export function useStarredMessages(enabled: boolean) {
+  const stars = useStars();
+  const ids = (stars.data ?? []).map((s) => s.message_id);
+  return useQuery({
+    queryKey: ['chat_messages', 'starred', ids],
+    enabled: enabled && ids.length > 0,
+    queryFn: async () => {
+      const rows = unwrap(await supabase.from('chat_messages').select(COLUMNS).in('id', ids)) as ChatMessage[];
+      return ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is ChatMessage => Boolean(r));
+    },
+  });
+}
+
+export function toggleStar(messageId: string) {
+  return rpc<boolean>('toggle_star', { p_message: messageId });
+}
+
+export const TRANSLATE_TARGETS = ['en', 'ms', 'zh', 'ta'] as const;
+export type TranslateTarget = (typeof TRANSLATE_TARGETS)[number];
+
+export function translateMessage(messageId: string, target: TranslateTarget) {
+  return invokeFunction<{ text: string; target: TranslateTarget }>('translate', { message_id: messageId, target });
 }
 
 export function deleteMessage(id: string) {

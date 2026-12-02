@@ -10,7 +10,9 @@ import { setConnectionState } from '@/lib/connection';
  */
 export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   chat_messages: [['chat_messages'], ['chat_unread']],
-  chat_reads: [['chat_unread']],
+  chat_reads: [['chat_unread'], ['chat_reads', 'family']],
+  chat_reactions: [['chat_reactions']],
+  chat_stars: [['chat_stars'], ['chat_messages', 'starred']],
   reminders: [['reminders'], ['reminder_logs']],
   reminder_logs: [['reminders'], ['reminder_logs']],
   events: [['events']],
@@ -23,6 +25,7 @@ export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   profiles: [['me']],
   location_shares: [['location']],
   location_viewers: [['location']],
+  album_photos: [['album_photos']],
 };
 
 export const POLL_INTERVAL_MS = 30_000;

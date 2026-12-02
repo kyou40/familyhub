@@ -2,7 +2,7 @@
 // demos without the key). It understands just enough English to exercise the flow:
 // today/tomorrow, weekday names, "at 7 PM" / "19:00", and "[ai-down]" to simulate an outage.
 import { AiUnavailableError } from './ilmu.ts';
-import { CHAT_SUGGEST_SYSTEM } from './prompts.ts';
+import { CHAT_SUGGEST_SYSTEM, TRANSLATE_SYSTEM } from './prompts.ts';
 
 type User = { text?: string; today: string; weekday?: string; members?: string[]; messages?: { index: number; text: string }[] };
 
@@ -46,6 +46,11 @@ export async function fakeIlmu(system: string, user: unknown): Promise<unknown> 
   const u = user as User;
   const all = [u.text ?? '', ...(u.messages ?? []).map((m) => m.text)].join(' ');
   if (all.includes('[ai-down]')) throw new AiUnavailableError('fake outage');
+
+  if (system === TRANSLATE_SYSTEM) {
+    const t = user as { text: string; target_language: string };
+    return { text: `[${t.target_language}] ${t.text}` };
+  }
 
   if (system === CHAT_SUGGEST_SYSTEM) {
     const msgs = u.messages ?? [];

@@ -15,8 +15,25 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { FormAlert } from '@/components/ui/field';
 import { localDate } from '@/lib/time';
-import { markRead, useLastRead, useMessages, type ChatMessage } from './api';
-import { MessageBubble, type Author } from './MessageBubble';
+import { useToast } from '@/components/feedback/Toaster';
+import { toAppError } from '@/lib/errors';
+import { cn } from '@/lib/utils';
+import {
+  markRead,
+  setReaction,
+  toggleStar,
+  translateMessage,
+  useLastRead,
+  useMessage,
+  useMessages,
+  useReactions,
+  useReads,
+  useStars,
+  type ChatMessage,
+  type TranslateTarget,
+} from './api';
+import { MessageBubble, type Author, type BubbleMessage, type ReactionSummary } from './MessageBubble';
+import { seenBy, tickState } from './ticks';
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -36,24 +53,70 @@ function dayLabel(
   }).format(new Date(y!, m! - 1, d!));
 }
 
+type Translation = { status: 'loading' | 'done' | 'error'; target: TranslateTarget; text?: string; hidden?: boolean };
+
+/** The quoted message at the top of a reply; tapping it jumps to the original. */
+function QuoteBlock({
+  id,
+  loaded,
+  authorOf,
+  onJump,
+}: {
+  id: string;
+  loaded: ChatMessage | undefined;
+  authorOf: (id: string | null) => Author;
+  onJump?: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const fetched = useMessage(loaded ? null : id);
+  const q = loaded ?? fetched.data ?? null;
+  const text = !q ? t('chat.quote.unavailable') : q.deleted_at ? t('chat.deleted') : (q.body ?? t('chat.voice.label'));
+  return (
+    <button
+      type="button"
+      onClick={() => q && onJump?.(q.id)}
+      className="mb-1 flex w-full flex-col rounded-md border-l-4 border-seen/60 bg-white/60 px-2 py-1 text-left text-sm"
+    >
+      <span className="font-semibold">{q ? authorOf(q.author_id).name : t('chat.quote.title')}</span>
+      <span className="line-clamp-2 break-words text-muted">{text}</span>
+    </button>
+  );
+}
+
 export function MessageList({
   meId,
   timeZone,
   authorOf,
+  memberIds,
+  pending = [],
   onDelete,
   onPinToggle,
+  onReply,
+  onJump,
   renderBelow,
+  renderMedia,
 }: {
   meId: string;
   timeZone: string;
   authorOf: (id: string | null) => Author;
+  memberIds: string[];
+  /** My messages still on their way to the server (one grey tick). */
+  pending?: BubbleMessage[];
   onDelete: (m: ChatMessage) => void;
   onPinToggle?: (m: ChatMessage) => void;
+  onReply?: (m: ChatMessage) => void;
+  onJump?: (id: string) => void;
   renderBelow?: (m: ChatMessage) => ReactNode;
+  renderMedia?: (m: ChatMessage) => ReactNode;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const query = useMessages();
+  const reads = useReads();
+  const reactions = useReactions();
+  const stars = useStars();
+  const [translations, setTranslations] = useState<Record<string, Translation>>({});
   const lastRead = useLastRead(meId);
   const scroller = useRef<HTMLDivElement>(null);
   const topSentinel = useRef<HTMLDivElement>(null);
@@ -63,7 +126,93 @@ export function MessageList({
   const [showJump, setShowJump] = useState(false);
 
   const messages = useMemo(() => (query.data?.pages.flat() ?? []).slice().reverse(), [query.data]);
+  const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
+  const starred = useMemo(() => new Set((stars.data ?? []).map((s) => s.message_id)), [stars.data]);
+  const reactionsOf = useMemo(() => {
+    const map = new Map<string, ReactionSummary[]>();
+    for (const r of reactions.data ?? []) {
+      const list = map.get(r.message_id) ?? [];
+      let chip = list.find((c) => c.emoji === r.emoji);
+      if (!chip) {
+        chip = { emoji: r.emoji, count: 0, mine: false, names: [] };
+        list.push(chip);
+      }
+      chip.count += 1;
+      chip.mine ||= r.user_id === meId;
+      chip.names.push(r.user_id === meId ? t('chat.you') : authorOf(r.user_id).name);
+      map.set(r.message_id, list);
+    }
+    return map;
+  }, [reactions.data, meId, authorOf, t]);
   const newest = messages[messages.length - 1];
+
+  // A sending copy hides as soon as the saved message is on screen, so it never shows twice.
+  const savedTwin = (p: BubbleMessage) =>
+    messages.some(
+      (m) =>
+        m.author_id === meId &&
+        m.body === p.body &&
+        (m.voice_ms ?? null) === (p.voice_ms ?? null) &&
+        Date.parse(m.created_at) >= Date.parse(p.created_at) - 30_000,
+    );
+
+  const react = async (m: ChatMessage, emoji: string) => {
+    try {
+      await setReaction(m.id, emoji);
+      await queryClient.invalidateQueries({ queryKey: ['chat_reactions'] });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    }
+  };
+  const star = async (m: ChatMessage) => {
+    try {
+      const on = await toggleStar(m.id);
+      toast.success(on ? t('chat.actions.starredToast') : t('chat.actions.unstarredToast'));
+      await queryClient.invalidateQueries({ queryKey: ['chat_stars'] });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    }
+  };
+  const copy = async (m: ChatMessage) => {
+    try {
+      await navigator.clipboard.writeText(m.body ?? '');
+      toast.success(t('chat.actions.copied'));
+    } catch {
+      toast.error(t('chat.actions.copyFailed'));
+    }
+  };
+  const translate = async (m: ChatMessage, target: TranslateTarget) => {
+    setTranslations((s) => ({ ...s, [m.id]: { status: 'loading', target } }));
+    try {
+      const r = await translateMessage(m.id, target);
+      setTranslations((s) => ({ ...s, [m.id]: { status: 'done', target, text: r.text } }));
+    } catch (e) {
+      setTranslations((s) => ({ ...s, [m.id]: { status: 'error', target, text: toAppError(e).message } }));
+    }
+  };
+  const translationOf = (m: ChatMessage) => {
+    const tr = translations[m.id];
+    if (!tr || tr.hidden) return null;
+    return (
+      <div className="mt-1 border-t border-black/10 pt-1 text-sm" aria-live="polite">
+        <p className="text-xs font-semibold text-muted">
+          {t('chat.translation.label', { language: t(`chat.languages.${tr.target}`) })}
+        </p>
+        <p className={cn('whitespace-pre-wrap break-words', tr.status === 'error' && 'text-danger')}>
+          {tr.status === 'loading' ? t('chat.translation.loading') : tr.text}
+        </p>
+        {tr.status !== 'loading' ? (
+          <button
+            type="button"
+            className="text-xs underline underline-offset-2"
+            onClick={() => setTranslations((s) => ({ ...s, [m.id]: { ...tr, hidden: true } }))}
+          >
+            {t('chat.translation.hide')}
+          </button>
+        ) : null}
+      </div>
+    );
+  };
 
   const nearBottom = () => {
     const el = scroller.current;
@@ -103,6 +252,11 @@ export function MessageList({
   useEffect(() => {
     markLatestRead();
   }, [markLatestRead]);
+
+  // My own message appears at the bottom at once, with one tick, while it is sent.
+  useEffect(() => {
+    if (pending.length > 0) scrollToBottom();
+  }, [pending.length]);
 
   // Load 30 older messages when the top comes into view (FR-024).
   useEffect(() => {
@@ -191,7 +345,7 @@ export function MessageList({
                   </li>
                 ) : null}
                 {m.id === firstUnread ? (
-                  <li className="my-2 flex items-center gap-2 px-3 text-sm font-semibold text-accent">
+                  <li className="my-2 flex items-center gap-2 px-3 text-sm font-semibold text-text">
                     <span className="h-px flex-1 bg-accent" aria-hidden />
                     {t('chat.newMessages')}
                     <span className="h-px flex-1 bg-accent" aria-hidden />
@@ -202,14 +356,51 @@ export function MessageList({
                   author={authorOf(m.author_id)}
                   mine={m.author_id === meId}
                   timeZone={timeZone}
-                  onDelete={m.author_id === meId ? () => onDelete(m) : undefined}
-                  onPinToggle={onPinToggle ? () => onPinToggle(m) : undefined}
+                  tick={m.author_id === meId ? tickState(m, meId, memberIds, reads.data ?? []) : undefined}
+                  seenNames={
+                    m.author_id === meId ? seenBy(m.created_at, meId, reads.data ?? [], (id) => authorOf(id).name) : []
+                  }
+                  starred={starred.has(m.id)}
+                  reactions={reactionsOf.get(m.id) ?? []}
+                  onToggleReaction={(emoji) => void react(m, emoji)}
+                  quote={
+                    m.reply_to_id ? (
+                      <QuoteBlock id={m.reply_to_id} loaded={byId.get(m.reply_to_id)} authorOf={authorOf} onJump={onJump} />
+                    ) : undefined
+                  }
+                  media={renderMedia?.(m)}
+                  translation={translationOf(m)}
+                  actions={{
+                    onReply: onReply ? () => onReply(m) : undefined,
+                    onCopy: () => void copy(m),
+                    onPinToggle: onPinToggle ? () => onPinToggle(m) : undefined,
+                    onTranslate: (target) => void translate(m, target),
+                    onStar: () => void star(m),
+                    onReact: (emoji) => void react(m, emoji),
+                    onDelete: m.author_id === meId ? () => onDelete(m) : undefined,
+                  }}
                 >
                   {renderBelow?.(m)}
                 </MessageBubble>
               </Fragment>
             );
           })}
+          {pending.filter((p) => !savedTwin(p)).map((m) => (
+            <MessageBubble
+              key={m.id}
+              message={m}
+              author={authorOf(meId)}
+              mine
+              timeZone={timeZone}
+              tick="sending"
+              media={m.voice_ms ? <p className="py-1 pr-5 text-sm italic">{t('chat.voice.uploading')}</p> : undefined}
+              quote={
+                m.reply_to_id ? (
+                  <QuoteBlock id={m.reply_to_id} loaded={byId.get(m.reply_to_id)} authorOf={authorOf} />
+                ) : undefined
+              }
+            />
+          ))}
         </ol>
       </div>
       {showJump ? (

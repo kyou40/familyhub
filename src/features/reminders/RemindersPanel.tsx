@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -13,6 +12,7 @@ import { formatTime } from '@/lib/time';
 import { actOnOccurrence, useReminderLogs, useReminders } from './api';
 import { LazyReminderForm } from '@/components/forms/LazyForms';
 import { buildPanel, type ReminderItem } from './selectors';
+import { StickyNote, useTornNotes } from './StickyNote';
 
 /** Panel data, refreshed every minute so Due becomes Overdue without a reload. */
 export function usePanelData() {
@@ -140,47 +140,56 @@ export function useFirstNames() {
   }, [members.data]);
 }
 
-/** Home's Reminders panel: Today, Upcoming and Family (FR-049). */
+/** Home's Reminders panel as sticky notes: Today, Upcoming and Family (FR-049, DEC-21). */
 export function RemindersPanel() {
   const { t } = useTranslation();
   const me = useMe();
   const { panel } = usePanelData();
   const { act, busy } = useTick();
+  const { tear, visible } = useTornNotes();
   const names = useFirstNames();
   const [adding, setAdding] = useState(false);
 
-  const section = (key: 'today' | 'upcoming' | 'family', items: ReminderItem[]) => (
-    <section aria-labelledby={`rem-${key}`} className="flex flex-col gap-2">
-      <h3 id={`rem-${key}`} className="font-semibold">
-        {t(`reminders.${key}`)}
-      </h3>
-      {items.length === 0 ? (
-        key === 'today' ? <p className="text-sm text-muted">{t('reminders.empty')}</p> : null
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((i) => (
-            <ReminderRowView key={`${i.reminderId}-${i.at}`} item={i} meId={me.id} timeZone={me.timeZone} names={names} act={(x, a) => void act(x, a)} busy={busy} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+  const section = (key: 'today' | 'upcoming' | 'family', all: ReminderItem[]) => {
+    const items = visible(all);
+    if (items.length === 0 && key !== 'today') return null;
+    return (
+      <section aria-labelledby={`rem-${key}`} className="flex flex-col gap-3">
+        <h3 id={`rem-${key}`} className="font-semibold">
+          {t(`reminders.${key}`)}
+        </h3>
+        {items.length === 0 ? (
+          <p className="text-sm text-muted">{t('reminders.empty')}</p>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4 overflow-x-hidden px-1 pb-2 pt-2">
+            {items.map((i) => (
+              <StickyNote
+                key={`${i.reminderId}-${i.at}`}
+                item={i}
+                meId={me.id}
+                timeZone={me.timeZone}
+                names={names}
+                act={(x, a) => void act(x, a)}
+                busy={busy}
+                onTear={tear}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{t('reminders.title')}</h2>
-        <Link to="/dashboard" className="underline underline-offset-4">
-          {t('reminders.seeAll')}
-        </Link>
-      </div>
+      <h2 className="text-xl font-semibold">{t('reminders.title')}</h2>
       <Button onClick={() => setAdding(true)}>
         <Plus className="h-5 w-5" aria-hidden />
         {t('reminders.add')}
       </Button>
       {section('today', panel.today)}
-      {panel.upcoming.length > 0 ? section('upcoming', panel.upcoming) : null}
-      {panel.family.length > 0 ? section('family', panel.family) : null}
+      {section('upcoming', panel.upcoming)}
+      {section('family', panel.family)}
       <Sheet open={adding} onOpenChange={setAdding} title={t('reminders.form.newTitle')}>
         {adding ? <LazyReminderForm reminder={null} onSaved={() => setAdding(false)} /> : null}
       </Sheet>

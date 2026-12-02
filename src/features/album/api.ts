@@ -1,0 +1,82 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
+import { toAppError } from '@/lib/errors';
+import { rpc, unwrap } from '@/lib/rpc';
+import { preparePhoto } from './image';
+
+export const ALBUM_BUCKET = 'family-album';
+
+export type AlbumPhoto = {
+  id: string;
+  family_id: string;
+  uploaded_by: string | null;
+  path: string;
+  thumb_path: string;
+  caption: string | null;
+  width: number;
+  height: number;
+  created_at: string;
+};
+
+export function useAlbum() {
+  return useQuery({
+    queryKey: ['album_photos'],
+    queryFn: async () =>
+      unwrap(
+        await supabase
+          .from('album_photos')
+          .select('id,family_id,uploaded_by,path,thumb_path,caption,width,height,created_at')
+          .order('created_at', { ascending: false }),
+      ) as AlbumPhoto[],
+  });
+}
+
+/** Signed links for a set of files, refreshed before they expire (1 hour). */
+export function useSignedUrls(paths: string[]) {
+  return useQuery({
+    queryKey: ['album_urls', paths],
+    enabled: paths.length > 0,
+    staleTime: 50 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from(ALBUM_BUCKET).createSignedUrls(paths, 3600);
+      if (error) throw toAppError(error);
+      const map: Record<string, string> = {};
+      for (const row of data ?? []) if (row.path && row.signedUrl) map[row.path] = row.signedUrl;
+      return map;
+    },
+  });
+}
+
+export async function uploadPhoto(a: { file: File; familyId: string; userId: string; caption?: string }) {
+  const photo = await preparePhoto(a.file);
+  const id = crypto.randomUUID();
+  const dir = `${a.familyId}/${a.userId}/${id}`;
+  const store = supabase.storage.from(ALBUM_BUCKET);
+  const full = await store.upload(`${dir}.jpg`, photo.full, { contentType: 'image/jpeg' });
+  if (full.error) throw toAppError(full.error);
+  const thumb = await store.upload(`${dir}_thumb.jpg`, photo.thumb, { contentType: 'image/jpeg' });
+  if (thumb.error) {
+    await store.remove([`${dir}.jpg`]);
+    throw toAppError(thumb.error);
+  }
+  try {
+    return await rpc<AlbumPhoto>('add_album_photo', {
+      p_id: id,
+      p_caption: a.caption ?? null,
+      p_width: photo.width,
+      p_height: photo.height,
+    });
+  } catch (e) {
+    await store.remove([`${dir}.jpg`, `${dir}_thumb.jpg`]);
+    throw e;
+  }
+}
+
+export function setCaption(id: string, caption: string) {
+  return rpc<void>('set_album_caption', { p_id: id, p_caption: caption });
+}
+
+export async function deletePhoto(id: string) {
+  const paths = await rpc<string[]>('delete_album_photo', { p_id: id });
+  await supabase.storage.from(ALBUM_BUCKET).remove(paths);
+}

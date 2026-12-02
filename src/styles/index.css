@@ -2,19 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens (spec F.1). Text on primary is dark, never white. */
+/* Design tokens (spec F.1, DEC-21): white background, macaron pastels for fills.
+   Text on any pastel is dark, never white; text colours keep 4.5:1 on white. */
 :root {
-  --fh-background: #fafaf7;
+  --fh-background: #ffffff;
   --fh-surface: #ffffff;
   --fh-text: #1f2933;
   --fh-muted: #52606d;
-  --fh-primary: #5bb8f5;
+  --fh-primary: #f4b6cb;
   --fh-on-primary: #1f2933;
-  --fh-accent: #e07a2f;
+  --fh-accent: #ffcf8f;
   --fh-danger: #b42318;
   --fh-success: #2f7d4f;
   --fh-focus: #2563eb;
-  --fh-border: #d9dee3;
+  --fh-border: #d8d2e0;
+  /* Macaron pastels: bubbles, sticky notes, chips. */
+  --fh-macaron-rose: #f8c8dc;
+  --fh-macaron-mint: #c9eedc;
+  --fh-macaron-lavender: #e3d7f7;
+  --fh-macaron-lemon: #fff1a8;
+  --fh-macaron-peach: #ffd3b6;
+  --fh-macaron-sky: #c7e6fa;
+  --fh-macaron-pistachio: #ddefc0;
+  --fh-tick-seen: #1d6fd1;
   color-scheme: light;
 }
 

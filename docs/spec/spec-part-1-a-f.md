@@ -135,7 +135,7 @@ Secondary users: extended family members and families spread across several hous
 | A-06 | Web Push is the main reminder channel. When push is unavailable, reminders and missed alerts still appear in the in-app notification centre. |
 | A-07 | Free-tier quotas are sufficient for fewer than 50 families (about 500 users). |
 | A-08 | Location is the last known browser position, updated only while the app is open. There is no background tracking. |
-| A-09 | There are no photos or file uploads in v0. Avatars are colours with initials, or emojis. |
+| A-09 | Superseded by DEC-21: v0 has voice messages and a family photo album. Avatars are still colours with initials, or emojis. |
 | A-10 | FamilyHub is a reminder aid, not a medical device. It does not validate clinical information. |
 | A-11 | Verification (an email link) is required before the user can create or join a family. |
 | A-12 | A family has at most 20 members. |
@@ -183,6 +183,7 @@ Secondary users: extended family members and families spread across several hous
 | DEC-18 | In-app notifications and Web Push are the only reminder channels in v0 (confirms DEC-10). |
 | DEC-19 | Where the hosted platforms cannot enforce a rule as first written (per-account login lockout, SMS codes per number per day, five wrong SMS codes, session inactivity timeout, custom response headers on GitHub Pages), the requirement states what v0 enforces and the rest moves to v1. See the review table at the end of Part 2. |
 | DEC-20 | v0 collects no phone number. Sign-up, verification, login and password reset use the email address only; the SMS code is dropped. Reason: every SMS costs money, and a Twilio trial only sends to numbers verified by hand, so testers could not finish sign-up. The registration or invite code, email verification and the CAPTCHA still gate access. Adding and verifying a phone number in Settings (and logging in or resetting with it) is a v1 feature; profiles.phone and the phone-change trigger stay for it. |
+| DEC-21 | On 2 December the owner added to v0: a white background with a macaron pastel palette; Home reminders as tickable sticky notes that can be swiped (or tapped) off the panel, which hides that one occurrence on that device only; a resizable reminders panel; no See all link on Home (the Dashboard stays in the sidebar); chat replies, copy, translate, star and emoji reactions; Sending / Sent / Seen ticks from the members' read markers; a hover menu on PC and a long press on phones in place of the three-dot button; voice messages (up to 2 minutes, private Storage bucket per family); speak to type with the browser's own speech recognition; and a shared family album (photos shrunk in the browser to 2048 px, private bucket, up to 1,000 photos). Translate sends only the chosen message to the AI service, at most 50 a day per member. This supersedes A-09 and the photo, voice and reaction items in B.4. Known gap: files of messages removed by retention, the demo reset or a deleted family stay in Storage until a clean-up job is added (v1). |
 
 ## B. Product Scope
 
@@ -207,7 +208,7 @@ Secondary users: extended family members and families spread across several hous
 
 ### B.3 Optional and Future Features
 
-Photo sharing (photos in the chat and a shared cloud album), an Instagram-style feed with posts, likes and comments, family check-in, emergency contacts, important documents, video, an AI family assistant beyond suggestions, a multilingual interface (English, Bahasa Malaysia, Chinese), multiple families per user, member removal, data export, native mobile apps.
+Photos inside the chat (the shared album is in v0, DEC-21), an Instagram-style feed with posts, likes and comments, family check-in, emergency contacts, important documents, video, an AI family assistant beyond suggestions, a multilingual interface (English, Bahasa Malaysia, Chinese), multiple families per user, member removal, data export, native mobile apps.
 
 ### B.4 Exclusions
 
@@ -220,7 +221,7 @@ Photo sharing (photos in the chat and a shared cloud album), an Instagram-style 
 
 **Excluded from v0 only**
 
-- Private one-to-one chats, groups, voice or video calls, files, photos and reactions in the chat.
+- Private one-to-one chats, groups, voice or video calls, files and photos in the chat. (Voice messages, reactions and a shared album were added by DEC-21.)
 - An Instagram-style post feed, and removal of one member by another.
 - Financial management and payments.
 - Editing a single occurrence of a repeating event or reminder (edits apply to future occurrences or the whole series).
@@ -446,7 +447,7 @@ Each feature follows the same structure: description, objective and outcome, use
 | ID | Requirement |
 | --- | --- |
 | FR-020 | After login the system MUST open Home, showing the family avatar and name at the top left, the left sidebar, the chat in the centre and the Reminders panel on the right. Tapping the avatar and name MUST return to Home. |
-| FR-021 | The chat MUST be one group chat per family, visible only to its members, with text messages only. |
+| FR-021 | The chat MUST be one group chat per family, visible only to its members, with text and voice messages (DEC-21). |
 | FR-022 | A message MUST contain 1 to 1,000 characters after trimming and be shown with the sender's name, avatar colour and time. Line breaks MUST be kept and links MUST be shown as plain text. |
 | FR-023 | Sending MUST work with the Enter key (Shift+Enter for a new line) or a Send button. A message that fails to send MUST stay in the box with a Retry option. |
 | FR-024 | New messages MUST reach all connected members within 2 seconds without a page refresh. The chat MUST load 30 messages and load 30 more when the member scrolls to the top. |
@@ -515,7 +516,7 @@ Each feature follows the same structure: description, objective and outcome, use
 | FR-046 | The person it is for, or the person who set it, can change visibility. If the person it is for sets Only us, the person who set it MUST NOT be able to set Everyone again. Choosing Everyone for a Medication reminder MUST first show a notice that the whole family will see its title and status. |
 | FR-047 | The first time a member creates a Medication reminder, the app MUST show a notice that it is a reminder aid and that medical decisions belong with a healthcare professional. The system MUST NOT recommend dosages, suggest changes to a prescription or check interactions. |
 | FR-048 | The Dashboard MUST keep ticked reminders that do not repeat in a collapsed Done section, deleted automatically after 30 days. Clear done MUST delete them at once after a confirmation. |
-| FR-049 | The Reminders panel on Home MUST show Today, Upcoming and Family reminders, an Add reminder button and a See all link to the Dashboard. Overdue items MUST be labelled. Ticking an item in the panel MUST take one tap. |
+| FR-049 | The Reminders panel on Home MUST show Today, Upcoming and Family reminders, and an Add reminder button, as sticky notes (DEC-21); the Dashboard is reached from the sidebar. Overdue items MUST be labelled. Ticking an item in the panel MUST take one tap. |
 | FR-050 | The Dashboard (the first item in the left sidebar, replacing a separate Reminders page) MUST show upcoming events and reminders: a Today section and a Next 7 days section that list events and reminders together in time order, then the reminder tabs Mine, Set by me for others, Family and History. Reminders keep their Done, Skip and Add reminder actions and events open their details; the Dashboard stores no data of its own. |
 | FR-051 | On a phone the Reminders panel MUST appear as a strip at the top of the chat, and the full list MUST be under the Dashboard tab. |
 | FR-052 | A reminder suggested by the AI (D.6) MUST open the reminder form pre-filled. Nothing is saved until the member taps Save. |

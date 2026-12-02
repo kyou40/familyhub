@@ -1,0 +1,193 @@
+import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
+import { useToast } from '@/components/feedback/Toaster';
+import { cn } from '@/lib/utils';
+import { formatTime } from '@/lib/time';
+import type { ReminderItem } from './selectors';
+import { loadTorn, noteKey, noteStyle, saveTorn, swipeOutcome, type NoteColor } from './tornNotes';
+
+const BG: Record<NoteColor, string> = {
+  rose: 'bg-macaron-rose',
+  sky: 'bg-macaron-sky',
+  lemon: 'bg-macaron-lemon',
+  mint: 'bg-macaron-mint',
+  peach: 'bg-macaron-peach',
+  lavender: 'bg-macaron-lavender',
+  pistachio: 'bg-macaron-pistachio',
+};
+
+const TICKABLE = new Set<ReminderItem['status']>(['due', 'overdue', 'missed']);
+
+/** Notes torn off on this device, with Undo (DEC-21). */
+export function useTornNotes() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [torn, setTorn] = useState(() => loadTorn());
+  const tear = useCallback(
+    (item: ReminderItem) => {
+      const key = noteKey(item);
+      setTorn((prev) => {
+        const next = { ...prev, [key]: Date.now() };
+        saveTorn(next);
+        return next;
+      });
+      toast.undo(t('reminders.note.tornOff', { title: item.title }), () =>
+        setTorn((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          saveTorn(next);
+          return next;
+        }),
+      );
+    },
+    [t, toast],
+  );
+  const visible = useCallback((items: ReminderItem[]) => items.filter((i) => !torn[noteKey(i)]), [torn]);
+  return { tear, visible };
+}
+
+/**
+ * A reminder as a sticky note: tick the box to mark it Done (Taken for Medication),
+ * swipe it away (or press the tear-off button) to take it off the panel.
+ */
+export function StickyNote({
+  item,
+  meId,
+  timeZone,
+  names,
+  act,
+  busy,
+  axis = 'x',
+  onTear,
+  className,
+}: {
+  item: ReminderItem;
+  meId: string;
+  timeZone: string;
+  names: Record<string, string>;
+  act: (item: ReminderItem, action: 'done' | 'skip') => void;
+  busy: string | null;
+  /** 'x' tears sideways (side panel); 'y' tears upwards (the phone strip scrolls sideways). */
+  axis?: 'x' | 'y';
+  onTear: (item: ReminderItem) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const { color, tilt } = noteStyle(item);
+  const ref = useRef<HTMLLIElement>(null);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [drag, setDrag] = useState({ dx: 0, dy: 0 });
+  const [leaving, setLeaving] = useState(false);
+
+  const mine = item.forUserId === meId;
+  const canTick = mine && Boolean(item.logId) && TICKABLE.has(item.status);
+  const done = item.status === 'done';
+  const doneLabel = item.category === 'medication' ? t('reminders.taken') : t('reminders.done');
+  const statusLabel = done && item.late ? t('reminders.doneLate') : t(`reminders.status.${item.status}`);
+  const name = (id: string) => names[id] ?? t('common.formerMember');
+
+  const tearOff = () => {
+    setLeaving(true);
+    window.setTimeout(() => onTear(item), 220);
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLLIElement>) => {
+    if ((e.target as HTMLElement).closest('button, input, a, label')) return;
+    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLLIElement>) => {
+    if (!start.current || start.current.id !== e.pointerId) return;
+    const dx = e.clientX - start.current.x;
+    const dy = e.clientY - start.current.y;
+    setDrag(axis === 'x' ? { dx, dy: 0 } : { dx: 0, dy: Math.min(0, dy) });
+  };
+  const onPointerEnd = (e: ReactPointerEvent<HTMLLIElement>) => {
+    if (!start.current || start.current.id !== e.pointerId) return;
+    start.current = null;
+    const rect = ref.current?.getBoundingClientRect();
+    const size = axis === 'x' ? (rect?.width ?? 200) : (rect?.height ?? 120);
+    if (swipeOutcome(drag, axis, size) === 'tear') tearOff();
+    else setDrag({ dx: 0, dy: 0 });
+  };
+
+  const off = leaving
+    ? axis === 'x'
+      ? `translateX(${drag.dx < 0 ? -140 : 140}%) rotate(${drag.dx < 0 ? -12 : 12}deg)`
+      : 'translateY(-140%) rotate(-8deg)'
+    : `translate(${drag.dx}px, ${drag.dy}px) rotate(${tilt + drag.dx / 30}deg)`;
+
+  return (
+    <li
+      ref={ref}
+      className={cn(
+        'relative flex select-none flex-col gap-1 rounded-sm p-3 pt-4 text-text shadow-md',
+        axis === 'x' ? 'touch-pan-y' : 'touch-pan-x',
+        BG[color],
+        leaving ? 'opacity-0 transition-all duration-200' : drag.dx || drag.dy ? '' : 'transition-transform duration-200',
+        done && 'opacity-80',
+        className,
+      )}
+      style={{ transform: off }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+    >
+      {/* A strip of tape across the top edge. */}
+      <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rotate-[-2deg] bg-white/70 shadow-sm" />
+      <button
+        type="button"
+        onClick={tearOff}
+        aria-label={t('reminders.note.tearOff', { title: item.title })}
+        title={t('reminders.note.tearOffShort')}
+        className="absolute right-0.5 top-0.5 flex min-h-touch min-w-touch items-center justify-center rounded-full text-muted hover:bg-black/5 hover:text-text"
+      >
+        <X className="h-4 w-4" aria-hidden />
+      </button>
+      <div className="flex items-start gap-2 pr-8">
+        {canTick || done ? (
+          <input
+            type="checkbox"
+            className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-success disabled:cursor-default"
+            checked={done}
+            disabled={!canTick || busy === `${item.logId}:done`}
+            aria-label={`${doneLabel}: ${item.title}`}
+            onChange={() => canTick && act(item, 'done')}
+          />
+        ) : null}
+        <span className={cn('min-w-0 break-words font-semibold leading-snug', done && 'line-through decoration-2')}>
+          {item.title}
+        </span>
+      </div>
+      <p className="text-sm">
+        <time dateTime={item.at}>{formatTime(item.at, timeZone)}</time>
+        {!mine ? <> · {t('reminders.forWhom', { name: name(item.forUserId) })}</> : null}
+      </p>
+      {item.status !== 'upcoming' ? (
+        <p className={cn('text-sm', item.status === 'overdue' || item.status === 'missed' ? 'font-semibold text-danger' : 'text-muted')}>
+          {item.actedBy && !mine
+            ? t('reminders.actedBy', {
+                status: statusLabel,
+                name: name(item.actedBy),
+                time: item.actedAt ? formatTime(item.actedAt, timeZone) : '',
+              })
+            : item.actedAt
+              ? t('reminders.statusAt', { status: statusLabel, time: formatTime(item.actedAt, timeZone) })
+              : statusLabel}
+        </p>
+      ) : null}
+      {canTick && item.status !== 'missed' ? (
+        <button
+          type="button"
+          className="self-start text-sm underline underline-offset-4"
+          disabled={busy === `${item.logId}:skip`}
+          onClick={() => act(item, 'skip')}
+        >
+          {t('reminders.skip')}
+        </button>
+      ) : null}
+    </li>
+  );
+}

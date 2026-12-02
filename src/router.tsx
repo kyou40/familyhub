@@ -22,6 +22,7 @@ const ProfilePage = page(() => import('@/features/profile/ProfilePage'), 'Profil
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
 const DashboardPage = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage');
 const LocationPage = page(() => import('@/features/location/LocationPage'), 'LocationPage');
+const AlbumPage = page(() => import('@/features/album/AlbumPage'), 'AlbumPage');
 const WhoCanSeePage = page(() => import('@/features/settings/WhoCanSeePage'), 'WhoCanSeePage');
 const NotificationsPage = page(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage');
 
@@ -62,6 +63,7 @@ export function AppRoutes() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/location" element={<LocationPage />} />
+          <Route path="/album" element={<AlbumPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings/who-can-see" element={<WhoCanSeePage />} />

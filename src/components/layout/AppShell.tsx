@@ -5,6 +5,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
   Calendar,
   Home,
+  Images,
   LayoutDashboard,
   MapPin,
   MoreHorizontal,
@@ -102,6 +103,8 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
     { to: '/calendar', label: t('nav.calendar'), icon: Calendar },
     { to: '/location', label: t('nav.location'), icon: MapPin },
   ];
+  // The phone tab bar keeps four tabs plus More; the album sits in More there.
+  const album: Item = { to: '/album', label: t('nav.album'), icon: Images };
   const bottom: Item[] = [
     { to: '/settings', label: t('nav.settings'), icon: Settings },
     { to: '/profile', label: t('nav.profile'), icon: User },
@@ -137,6 +140,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
           {main.map((item) => (
             <SideLink key={item.to} item={item} />
           ))}
+          <SideLink item={album} />
           <div className="mt-auto flex flex-col gap-1">
             {bottom.map((item) => (
               <SideLink key={item.to} item={item} />
@@ -174,7 +178,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
               align="end"
               className="z-50 min-w-[12rem] rounded-lg border border-border bg-surface p-1 shadow-lg"
             >
-              {bottom.map((item) => (
+              {[album, ...bottom].map((item) => (
                 <Menu.Item key={item.to} asChild>
                   <Link
                     to={item.to}

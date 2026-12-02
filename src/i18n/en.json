@@ -74,7 +74,7 @@
     },
     "privacy": {
       "title": "Privacy notice",
-      "body": "FamilyHub stores your name, email address, family chat messages, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+      "body": "FamilyHub stores your name, email address, family chat messages (text and voice), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When you tap Translate, only that one message is sent to the AI service. Speak to type uses your browser's own speech service. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     },
     "demo": {
       "title": "Try the demo family",
@@ -98,7 +98,8 @@
     "logout": "Log out",
     "account": "Your account",
     "unread": "{{count}} unread",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "album": "Album"
   },
   "banners": {
     "offline": "You are offline. Showing the last loaded data.",
@@ -199,7 +200,7 @@
     "privacy": {
       "whoCanSee": "Who can see my data",
       "medication": "FamilyHub is a reminder aid, not a medical device. Decisions about medicines belong with a healthcare professional; FamilyHub never suggests doses or changes to a prescription.",
-      "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. Any member can switch this off.",
+      "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. Any member can switch this off. Translate sends only the message you choose.",
       "version": "Version {{version}}",
       "feedback": "Send feedback"
     }
@@ -234,11 +235,11 @@
       "yearly": "Every year"
     },
     "reminder": {
-      "label": "Reminder",
-      "none": "No reminder",
       "15": "15 minutes before",
       "60": "1 hour before",
-      "1440": "1 day before"
+      "1440": "1 day before",
+      "label": "Reminder",
+      "none": "No reminder"
     },
     "form": {
       "newTitle": "New event",
@@ -297,7 +298,81 @@
     "pinnedHeading": "Pinned messages",
     "replaceTitle": "Three messages are already pinned",
     "replaceBody": "Choose one to unpin. The new message takes its place.",
-    "replaceConfirm": "Unpin and pin"
+    "replaceConfirm": "Unpin and pin",
+    "you": "You",
+    "starred": "Starred",
+    "reactionChip": "{{emoji}} {{count}}: {{names}}",
+    "ticks": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "seenBy": "Sent, seen by {{names}}",
+      "seen": "Seen by everyone"
+    },
+    "actions": {
+      "reply": "Reply",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. Select the text instead.",
+      "translate": "Translate",
+      "star": "Star",
+      "unstar": "Unstar",
+      "starredToast": "Starred.",
+      "unstarredToast": "Star removed.",
+      "react": "React",
+      "reactWith": "React with {{emoji}}"
+    },
+    "languages": {
+      "en": "English",
+      "ms": "Bahasa Melayu",
+      "zh": "中文 (Chinese)",
+      "ta": "தமிழ் (Tamil)"
+    },
+    "translation": {
+      "label": "Translated to {{language}}",
+      "loading": "Translating…",
+      "hide": "Hide translation"
+    },
+    "reply": {
+      "to": "Replying to {{name}}",
+      "cancel": "Cancel reply"
+    },
+    "quote": {
+      "title": "Reply",
+      "unavailable": "Original message not available"
+    },
+    "starredList": {
+      "open": "Starred ({{count}})",
+      "title": "Starred messages",
+      "empty": "No starred messages yet.",
+      "show": "Show in chat"
+    },
+    "dictation": {
+      "start": "Speak to type",
+      "stop": "Stop listening",
+      "listening": "Listening… speak now.",
+      "errors": {
+        "not-allowed": "Microphone access is blocked. Allow it in your browser settings to speak your message.",
+        "no-speech": "We did not hear anything. Try again closer to the microphone.",
+        "other": "Speech to text is not available right now."
+      }
+    },
+    "voice": {
+      "label": "Voice message",
+      "record": "Record a voice message",
+      "recording": "Recording {{time}}",
+      "stopAndSend": "Send voice message",
+      "cancel": "Cancel recording",
+      "uploading": "Sending voice message…",
+      "play": "Play voice message",
+      "pause": "Pause",
+      "tooLong": "Voice messages can be up to 2 minutes.",
+      "errors": {
+        "not-allowed": "Microphone access is blocked. Allow it in your browser settings to record.",
+        "unsupported": "This browser cannot record voice messages.",
+        "upload": "The voice message could not be sent. Try again.",
+        "load": "This voice message could not be loaded."
+      }
+    }
   },
   "family": {
     "welcome": {
@@ -382,7 +457,8 @@
       "default": "This invite cannot be used."
     },
     "rate_limited": {
-      "default": "You are doing that too quickly. Try again in a few minutes."
+      "default": "You are doing that too quickly. Try again in a few minutes.",
+      "translate_daily": "You have translated 50 messages today. Try again tomorrow."
     },
     "internal_error": {
       "default": "Something went wrong on our side. Please try again."
@@ -416,11 +492,14 @@
       "device_limit": "Notifications can be on for up to 5 devices. Remove one first.",
       "reminder_limit": "Your family already has 300 open reminders.",
       "too_late": "This can only be marked done within 24 hours.",
-      "default": "That could not be saved because something changed. Try again."
+      "default": "That could not be saved because something changed. Try again.",
+      "album_full": "The album is full (1,000 photos). Delete some photos to add more."
     },
     "validation_error": {
       "password": "That password is not correct.",
-      "default": "Please check the highlighted fields."
+      "default": "Please check the highlighted fields.",
+      "voice_not_found": "The voice message did not finish uploading. Try again.",
+      "photo_not_uploaded": "The photo did not finish uploading. Try again."
     },
     "ai_unavailable": {
       "default": "The assistant is not available right now."
@@ -537,7 +616,12 @@
       "medEveryone": "The whole family will see this medication's title and whether it was taken."
     },
     "visibleTo": "Visible to: {{who}}",
-    "statusAt": "{{status}}, {{time}}"
+    "statusAt": "{{status}}, {{time}}",
+    "note": {
+      "tearOff": "Tear off {{title}}",
+      "tearOffShort": "Tear off",
+      "tornOff": "Tore off {{title}}."
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -644,5 +728,34 @@
     "shared": "Shared with you",
     "nobody": "No one is sharing their location with you.",
     "accuracy": "accurate to about {{metres}} m"
+  },
+  "layout": {
+    "resizePanel": "Resize the reminders panel"
+  },
+  "album": {
+    "title": "Family album",
+    "intro": "Photos here are shared with everyone in your family and nobody else.",
+    "add": "Add photos",
+    "uploading": "Adding {{done}} of {{total}}…",
+    "added_one": "Added 1 photo.",
+    "added_other": "Added {{count}} photos.",
+    "someFailed_one": "1 photo could not be added. Try it again.",
+    "someFailed_other": "{{count}} photos could not be added. Try them again.",
+    "tooMany": "You can add up to {{max}} photos at a time. The first {{max}} are being added.",
+    "full": "The album is full (1,000 photos). Delete some photos to add more.",
+    "empty": "No photos yet. Add the first one.",
+    "photo": "Photo",
+    "open": "{{caption}}, added by {{name}}, {{date}}",
+    "byOn": "{{name}}, {{date}}",
+    "caption": "Caption",
+    "captionPlaceholder": "Add a caption",
+    "captionSaved": "Caption saved.",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "position": "{{n}} of {{total}}",
+    "delete": "Delete photo",
+    "deleteTitle": "Delete this photo?",
+    "deleteBody": "It will be removed from the album for everyone. This cannot be undone.",
+    "deleted": "Photo deleted."
   }
 }

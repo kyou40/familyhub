@@ -7,7 +7,9 @@ export function contentSecurityPolicy(supabaseUrl: string): string {
     "default-src 'self'",
     "script-src 'self' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https://tile.openstreetmap.org",
+    // Album photos and voice messages come from Supabase Storage (signed URLs) or blob: previews.
+    `img-src 'self' data: blob: https://tile.openstreetmap.org ${api.origin}`,
+    `media-src 'self' blob: ${api.origin}`,
     // FullCalendar embeds its arrow icons as a data: font.
     "font-src 'self' data:",
     `connect-src 'self' ${api.origin} ${ws}`,

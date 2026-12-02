@@ -34,7 +34,8 @@ test('TS-10: a shared reminder ticked by the other member shows Done by them, th
 
   // The Scheduler (pg_cron, every minute) creates the occurrence; then Dad can tick it.
   await dad.goto('./');
-  const done = dad.getByRole('complementary').getByRole('button', { name: 'Done' });
+  // The Home panel shows reminders as sticky notes with a tick box (DEC-21).
+  const done = dad.getByRole('complementary').getByRole('checkbox', { name: 'Done: Buy milk' });
   await expect(async () => {
     await dad.reload();
     await expect(done).toBeVisible({ timeout: 5000 });
