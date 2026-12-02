@@ -11,6 +11,7 @@ import {
   Pin,
   PinOff,
   Reply,
+  Sparkles,
   Star,
   StarOff,
   Trash2,
@@ -22,7 +23,7 @@ import { REACTIONS, TRANSLATE_TARGETS, type ChatMessage, type TranslateTarget } 
 import type { TickState } from './ticks';
 import { splitMentions } from './mentions';
 
-export type Author = { name: string; color: string };
+export type Author = { name: string; color: string; /** FamilyHub AI (DEC-25). */ ai?: boolean };
 
 export type BubbleMessage = ChatMessage & { pending?: boolean; previewUrl?: string };
 
@@ -276,7 +277,13 @@ export function MessageBubble({
       id={`msg-${message.id}`}
       className={cn('flex gap-2 px-3 py-0.5', mine ? 'flex-row-reverse' : 'flex-row')}
     >
-      {!mine ? <Avatar name={author.name} color={author.color} size="sm" className="mt-0.5" /> : null}
+      {mine ? null : author.ai ? (
+        <span aria-hidden className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-macaron-lavender text-text">
+          <Sparkles className="h-4 w-4" />
+        </span>
+      ) : (
+        <Avatar name={author.name} color={author.color} size="sm" className="mt-0.5" />
+      )}
       <div className={cn('flex max-w-[80%] flex-col gap-1', mine ? 'items-end' : 'items-start')}>
         <div
           className={cn(

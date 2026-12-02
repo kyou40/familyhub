@@ -6,6 +6,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { formatTime, localDate } from '@/lib/time';
 import { useStarredMessages, useStars } from './api';
 import type { Author } from './MessageBubble';
+import { authorKey } from './mentions';
 import { messagePreview } from './preview';
 
 /** My starred messages (DEC-21): a button above the chat and a sheet that lists them. */
@@ -37,7 +38,7 @@ export function StarredButton({
           {(starred.data ?? []).map((m) => (
             <li key={m.id} className="flex flex-col gap-1 rounded-lg bg-macaron-lemon/60 p-3">
               <p className="text-sm font-semibold">
-                {authorOf(m.author_id).name} · {localDate(m.created_at, timeZone)} {formatTime(m.created_at, timeZone)}
+                {authorOf(authorKey(m)).name} · {localDate(m.created_at, timeZone)} {formatTime(m.created_at, timeZone)}
               </p>
               <p className="whitespace-pre-wrap break-words">{messagePreview(m, t)}</p>
               <Button

@@ -23,6 +23,10 @@ export const LIMITS = {
   quickAddPerMemberPerDay: 20,
   quickAddEventsMax: 3,
   translatePerMemberPerDay: 50,
+  /** @AI answers (DEC-25). */
+  aiRepliesPerMemberPerDay: 30,
+  aiRepliesPerFamilyPerDay: 100,
+  aiReplyMax: 1000,
   voiceMaxSeconds: 120,
   albumPhotosPerFamily: 1000,
   albumUploadBytes: 15 * 1024 * 1024,

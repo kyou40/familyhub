@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
     .select('id, author_id, body, created_at, mentions, voice_text')
     .eq('family_id', familyId)
     .eq('kind', 'message')
+    .eq('ai', false)
     .is('deleted_at', null)
     .gt('created_at', checkedUntil)
     .order('created_at', { ascending: true });
@@ -126,6 +127,7 @@ Deno.serve(async (req) => {
     .select('id, author_id, body, created_at, mentions, voice_text')
     .eq('family_id', familyId)
     .eq('kind', 'message')
+    .eq('ai', false) // FamilyHub AI's own answers are never a source of cards (DEC-25)
     .is('deleted_at', null)
     .lte('created_at', latest.created_at)
     .gt('created_at', enabledSince)

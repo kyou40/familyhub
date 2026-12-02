@@ -43,3 +43,18 @@ describe('@mentions (DEC-22)', () => {
     expect(splitMentions('plain', [])).toEqual([{ text: 'plain', mention: false }]);
   });
 });
+
+describe('@AI (DEC-25)', () => {
+  it('asks the assistant only for @AI as a word', async () => {
+    const { asksAi } = await import('@/features/chat/mentions');
+    expect(asksAi('@AI what should we cook?')).toBe(true);
+    expect(asksAi('ok @ai, summarise this')).toBe(true);
+    expect(asksAi('@Aisyah dinner?')).toBe(false);
+    expect(asksAi('mail x@ai.com')).toBe(false);
+    expect(asksAi(null)).toBe(false);
+  });
+  it('is never sent as a member mention', async () => {
+    const { AI_MENTION, mentionedIds } = await import('@/features/chat/mentions');
+    expect(mentionedIds('@AI and @Dad', [AI_MENTION, { id: 'd1', name: 'Dad' }])).toEqual(['d1']);
+  });
+});

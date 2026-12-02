@@ -10,7 +10,7 @@ import { charLength } from '@shared/limits';
 import { messageSchema } from './schema';
 import { dictationSupported, useDictation, type DictationError } from './useDictation';
 import { Avatar } from '@/components/ui/avatar';
-import { insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
+import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
 import { MAX_PHOTOS_PER_SEND } from './photos';
 
 /**
@@ -210,6 +210,7 @@ export function Composer({
             >
               <Avatar name={m.name} color={(m as { color?: string }).color ?? 'slate'} size="sm" />
               {m.name}
+              {m.id === AI_MENTION.id ? <span className="text-sm text-muted">{t('chat.ai.mentionHint')}</span> : null}
             </li>
           ))}
         </ul>

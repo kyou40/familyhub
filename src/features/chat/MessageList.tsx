@@ -33,6 +33,10 @@ import {
   type TranslateTarget,
 } from './api';
 import { MessageBubble, type Author, type BubbleMessage, type ReactionSummary } from './MessageBubble';
+import { AI_MENTION, asksAi, authorKey } from './mentions';
+
+/** "@AI" is highlighted like a member mention (DEC-25). */
+const withAi = (body: string | null, names: string[]) => (asksAi(body) ? [...names, AI_MENTION.name] : names);
 import { seenBy, tickState } from './ticks';
 import { messagePreview } from './preview';
 
@@ -78,7 +82,7 @@ function QuoteBlock({
       onClick={() => q && onJump?.(q.id)}
       className="mb-1 flex w-full flex-col rounded-md border-l-4 border-seen/60 bg-white/60 px-2 py-1 text-left text-sm"
     >
-      <span className="font-semibold">{q ? authorOf(q.author_id).name : t('chat.quote.title')}</span>
+      <span className="font-semibold">{q ? authorOf(authorKey(q)).name : t('chat.quote.title')}</span>
       <span className="line-clamp-2 break-words text-muted">{text}</span>
     </button>
   );
@@ -363,7 +367,7 @@ export function MessageList({
                 ) : null}
                 <MessageBubble
                   message={m}
-                  author={authorOf(m.author_id)}
+                  author={authorOf(authorKey(m))}
                   mine={m.author_id === meId}
                   timeZone={timeZone}
                   tick={m.author_id === meId ? tickState(m, meId, memberIds, reads.data ?? []) : undefined}
@@ -379,7 +383,7 @@ export function MessageList({
                     ) : undefined
                   }
                   media={renderMedia?.(m)}
-                  mentionNames={(m.mentions ?? []).map((id) => authorOf(id).name)}
+                  mentionNames={withAi(m.body, (m.mentions ?? []).map((id) => authorOf(id).name))}
                   mentionsMe={(m.mentions ?? []).includes(meId)}
                   translation={translationOf(m)}
                   actions={{
@@ -405,7 +409,7 @@ export function MessageList({
               author={authorOf(meId)}
               mine
               timeZone={timeZone}
-              mentionNames={(m.mentions ?? []).map((id) => authorOf(id).name)}
+              mentionNames={withAi(m.body, (m.mentions ?? []).map((id) => authorOf(id).name))}
               tick="sending"
               media={
                 m.previewUrl ? (

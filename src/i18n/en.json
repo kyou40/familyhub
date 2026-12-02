@@ -403,6 +403,10 @@
     "location": {
       "pin": "Shared location",
       "open": "Open in Maps"
+    },
+    "ai": {
+      "name": "FamilyHub AI",
+      "mentionHint": "Ask FamilyHub AI"
     }
   },
   "family": {

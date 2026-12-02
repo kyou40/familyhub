@@ -9,6 +9,8 @@ export type ChatMessage = {
   kind: 'message' | 'system';
   body: string | null;
   author_id: string | null;
+  /** Posted by FamilyHub AI in answer to an @AI request (DEC-25). */
+  ai?: boolean;
   pinned: boolean;
   pinned_at: string | null;
   created_at: string;
@@ -32,7 +34,7 @@ export type ChatMessage = {
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text,ai';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {

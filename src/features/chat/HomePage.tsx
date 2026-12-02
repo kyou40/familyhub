@@ -19,6 +19,7 @@ import { ChatLocation, ChatPhoto } from './ChatPhoto';
 const StarredButton = lazy(() => import('./StarredSheet').then((m) => ({ default: m.StarredButton })));
 const AddToAlbumSheet = lazy(() => import('./AddToAlbumSheet').then((m) => ({ default: m.AddToAlbumSheet })));
 import { removeChatPhotoFiles, sendPhotoMessage } from './photos';
+import { AI_MENTION, authorKey } from './mentions';
 import { messagePreview } from './preview';
 
 /** Home is the family chat (D.3). Slots let later tasks add the pinned banner, cards and reminders. */
@@ -49,6 +50,7 @@ export function HomePage({
 
   const authorOf = useCallback(
     (id: string | null): Author => {
+      if (id === AI_MENTION.id) return { name: t('chat.ai.name'), color: 'violet', ai: true };
       const m = members.data?.find((x) => x.user_id === id);
       return m
         ? { name: m.display_name, color: m.avatar_color }
@@ -218,11 +220,14 @@ export function HomePage({
         />
         <Composer
           onSend={onSend}
-          replyTo={replyTo ? { name: authorOf(replyTo.author_id).name, text: messagePreview(replyTo, t) } : null}
+          replyTo={replyTo ? { name: authorOf(authorKey(replyTo)).name, text: messagePreview(replyTo, t) } : null}
           onCancelReply={() => setReplyTo(null)}
-          members={(members.data ?? [])
-            .filter((m) => m.user_id !== me.id)
-            .map((m) => ({ id: m.user_id, name: m.display_name, color: m.avatar_color }))}
+          members={[
+            { ...AI_MENTION, color: 'violet' },
+            ...(members.data ?? [])
+              .filter((m) => m.user_id !== me.id)
+              .map((m) => ({ id: m.user_id, name: m.display_name, color: m.avatar_color })),
+          ]}
           extras={<VoiceRecorder onSend={onSendVoice} onError={(msg) => toast.error(msg)} />}
         />
       </section>

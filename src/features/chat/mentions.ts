@@ -2,6 +2,13 @@
 
 export type MentionMember = { id: string; name: string };
 
+/** "@AI" asks the assistant (DEC-25); it is offered first in the @ list but is not a member. */
+export const AI_MENTION: MentionMember = { id: 'ai', name: 'AI' };
+/** The author key of a message: 'ai' for the assistant's answers, else the member's id. */
+export const authorKey = (m: { ai?: boolean; author_id: string | null }): string | null => (m.ai ? AI_MENTION.id : m.author_id);
+/** Same rule as public.asks_ai: "@AI" as a word, not part of a name or an e-mail address. */
+export const asksAi = (text: string | null | undefined): boolean => /(^|[^\p{L}\p{N}_@.])@ai(?![\p{L}\p{N}_])/iu.test(text ?? '');
+
 /** The "@query" being typed just before the caret, if any. */
 export function mentionQuery(text: string, caret: number): { start: number; query: string } | null {
   const before = text.slice(0, caret);
@@ -38,7 +45,7 @@ export function insertMention(
 
 /** Picked members still written as "@Name" when the message is sent. */
 export function mentionedIds(text: string, picked: MentionMember[]): string[] {
-  return [...new Set(picked.filter((m) => text.includes(`@${m.name}`)).map((m) => m.id))];
+  return [...new Set(picked.filter((m) => m.id !== AI_MENTION.id && text.includes(`@${m.name}`)).map((m) => m.id))];
 }
 
 /** Splits a message into plain text and "@Name" pieces for highlighting. */
