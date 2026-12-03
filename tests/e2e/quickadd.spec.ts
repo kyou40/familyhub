@@ -22,7 +22,8 @@ test('TS-13: quick-add previews the event in words; Cancel saves nothing and Add
   await box.fill('dinner next Saturday at 7 PM');
   await page.getByRole('button', { name: 'Add with AI' }).click();
   await preview.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByText('Added to the calendar.')).toBeVisible();
+  // No pop-up confirms it (DEC-25): the preview closes and the event is listed.
+  await expect(preview).toHaveCount(0);
   await page.getByRole('button', { name: 'Agenda' }).click();
   await expect(page.locator('main').getByText('Dinner', { exact: true }).first()).toBeVisible();
 });
