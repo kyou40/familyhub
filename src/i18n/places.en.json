@@ -38,6 +38,8 @@
     "move": "Move the pin",
     "note": "Note (optional)",
     "noteHint": "For example: the gate code, or which door to use.",
-    "save": "Save place"
+    "save": "Save place",
+    "filter": "Show places of one kind",
+    "all": "All"
   }
 }

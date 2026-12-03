@@ -57,6 +57,7 @@ export function PlacesSection({
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [filter, setFilter] = useState<PlaceIcon | 'all'>('all');
 
   /** A point was chosen: open the form, keeping what was typed when moving a place. */
   const choose = useCallback(async (lat: number, lng: number, label?: string) => {
@@ -126,7 +127,11 @@ export function PlacesSection({
     }
   };
 
-  const list = places.data ?? [];
+  const all = places.data ?? [];
+  // DEC-26: filter by kind of place; only kinds the family uses are offered.
+  const kinds = (Object.keys(PLACE_ICONS) as PlaceIcon[]).filter((k) => all.some((p) => p.icon === k));
+  const active = filter !== 'all' && kinds.includes(filter) ? filter : 'all';
+  const list = active === 'all' ? all : all.filter((p) => p.icon === active);
 
   return (
     <section aria-labelledby="loc-places" className="flex flex-col gap-3">
@@ -203,6 +208,27 @@ export function PlacesSection({
           onPlace={onPlace}
         />
       </Suspense>
+
+      {kinds.length > 1 ? (
+        <div role="group" aria-label={t('places.filter')} className="flex flex-wrap gap-2">
+          {(['all', ...kinds] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={active === k}
+              onClick={() => setFilter(k)}
+              className={cn(
+                'flex min-h-touch items-center gap-1.5 rounded-full border-2 px-3 text-sm',
+                active === k ? 'border-primary bg-primary-soft font-semibold' : 'border-border',
+              )}
+            >
+              {k === 'all' ? null : <span aria-hidden>{PLACE_ICONS[k]}</span>}
+              {k === 'all' ? t('places.all') : t(`places.icons.${k}`)}
+              <span className="text-muted">{k === 'all' ? all.length : all.filter((p) => p.icon === k).length}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {list.length === 0 ? (
         <p className="text-muted">{t('places.empty')}</p>
