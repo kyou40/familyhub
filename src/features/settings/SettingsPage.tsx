@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SelectField } from '@/components/ui/select-field';
 import { useAuth } from '@/features/auth/SessionContext';
@@ -16,7 +16,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-sm"
+      className="flex scroll-mt-20 flex-col gap-3 rounded-lg bg-surface p-4 shadow-sm"
     >
       <h2 id={`${id}-heading`} className="text-xl font-semibold">
         {title}
@@ -26,12 +26,22 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-/** Settings sections (FR-099). A member without a family sees Appearance, Language and Account. */
-export function SettingsPage({ devices }: { devices?: ReactNode }) {
+/**
+ * Profile and settings (FR-098, FR-099, DEC-28): one page, opened from the avatar in the
+ * top bar; the family picture opens it at Family. A member without a family sees
+ * Profile, Appearance, Language and Account.
+ */
+export function SettingsPage({ devices, profile }: { devices?: ReactNode; profile?: ReactNode }) {
   const { t } = useTranslation();
   const { me } = useAuth();
+  const { hash } = useLocation();
   const inFamily = Boolean(me?.familyId);
+  // Links such as /settings#family land on that section.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
   const sections = [
+    profile && ['profile', t('profile.title')],
     ['family', t('settings.sections.family')],
     inFamily && ['notifications', t('settings.sections.notifications')],
     inFamily && ['ai', t('settings.sections.ai')],
@@ -43,7 +53,7 @@ export function SettingsPage({ devices }: { devices?: ReactNode }) {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
+      <h1 className="text-2xl font-semibold">{t('settings.titleWithProfile')}</h1>
       <nav aria-label={t('settings.title')} className="flex flex-wrap gap-2">
         {sections.map(([id, label]) => (
           <a
@@ -55,6 +65,11 @@ export function SettingsPage({ devices }: { devices?: ReactNode }) {
           </a>
         ))}
       </nav>
+      {profile ? (
+        <Section id="profile" title={t('profile.title')}>
+          {profile}
+        </Section>
+      ) : null}
       {!inFamily ? (
         <Section id="family" title={t('settings.sections.family')}>
           <p>{t('settings.family.none')}</p>

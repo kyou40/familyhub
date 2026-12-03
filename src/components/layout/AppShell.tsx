@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Calendar, Home, Images, KeyRound, LayoutDashboard, MapPin, MoreHorizontal, Settings, User } from 'lucide-react';
+import { Calendar, Home, Images, KeyRound, LayoutDashboard, MapPin, MoreHorizontal } from 'lucide-react';
 import { FamilyAvatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useFamily } from '@/features/family/api';
@@ -97,10 +97,6 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
   // The phone tab bar keeps four tabs plus More; the album sits in More there.
   const album: Item = { to: '/album', label: t('nav.album'), icon: Images };
   const vault: Item = { to: '/vault', label: t('nav.vault'), icon: KeyRound };
-  const bottom: Item[] = [
-    { to: '/settings', label: t('nav.settings'), icon: Settings },
-    { to: '/profile', label: t('nav.profile'), icon: User },
-  ];
   const f = family.data;
 
   return (
@@ -108,10 +104,11 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
     // sits in the flow right under the chat box, so nothing can be dragged up or leave a gap.
     <div className={cn('flex flex-col bg-background', wide ? 'h-[100dvh] overflow-hidden overscroll-none' : 'min-h-screen')}>
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
+        {/* DEC-28: the family picture and name open the family's settings. */}
         <Link
-          to="/"
+          to={f ? '/settings#family' : '/'}
           className="flex min-h-touch min-w-0 items-center gap-2 rounded-lg px-1"
-          aria-label={f?.name ?? t('nav.home')}
+          aria-label={f ? t('nav.familySettings', { family: f.name }) : t('nav.home')}
         >
           {f ? (
             <span className="shrink-0">
@@ -139,11 +136,6 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
           ))}
           <SideLink item={album} />
           <SideLink item={vault} />
-          <div className="mt-auto flex flex-col gap-1">
-            {bottom.map((item) => (
-              <SideLink key={item.to} item={item} />
-            ))}
-          </div>
         </nav>
         <main
           id="main"
@@ -179,7 +171,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
               align="end"
               className="z-50 min-w-[12rem] rounded-lg border border-border bg-surface p-1 shadow-lg"
             >
-              {[album, vault, ...bottom].map((item) => (
+              {[album, vault].map((item) => (
                 <Menu.Item key={item.to} asChild>
                   <Link
                     to={item.to}

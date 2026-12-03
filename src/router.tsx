@@ -18,7 +18,6 @@ const ResetPage = page(() => import('@/features/auth/ResetPage'), 'ResetPage');
 const WelcomePage = page(() => import('@/features/family/WelcomePage'), 'WelcomePage');
 const JoinPage = page(() => import('@/features/family/JoinPage'), 'JoinPage');
 const SettingsRoute = page(() => import('@/features/settings/SettingsRoute'), 'SettingsRoute');
-const ProfilePage = page(() => import('@/features/profile/ProfilePage'), 'ProfilePage');
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
 const DashboardPage = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage');
 const LocationPage = page(() => import('@/features/location/LocationPage'), 'LocationPage');
@@ -68,7 +67,7 @@ export function AppRoutes() {
           <Route path="/location" element={<LocationPage />} />
           <Route path="/album" element={<AlbumPage />} />
           <Route path="/vault" element={<VaultPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile" element={<SettingsRoute />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings/who-can-see" element={<WhoCanSeePage />} />
           <Route path="/settings" element={<SettingsRoute />} />

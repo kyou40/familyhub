@@ -100,7 +100,8 @@
     "unread": "{{count}} unread",
     "notifications": "Notifications",
     "album": "Album",
-    "vault": "Family database"
+    "vault": "Family database",
+    "familySettings": "{{family}}: family settings"
   },
   "banners": {
     "offline": "You are offline. Showing the last loaded data.",
@@ -213,7 +214,8 @@
       "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. Any member can switch this off. Translate sends only the message you choose.",
       "version": "Version {{version}}",
       "feedback": "Send feedback"
-    }
+    },
+    "titleWithProfile": "Profile and settings"
   },
   "calendar": {
     "title": "Calendar",

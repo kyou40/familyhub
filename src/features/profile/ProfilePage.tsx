@@ -16,8 +16,8 @@ function timeZones(): string[] {
   return intl.supportedValuesOf?.('timeZone') ?? ['Asia/Kuala_Lumpur', 'Asia/Singapore', 'UTC'];
 }
 
-/** Display name, avatar colour (8) and time zone (FR-098). */
-export function ProfilePage() {
+/** Display name, avatar colour (8) and time zone (FR-098), at the top of Profile and settings (DEC-28). */
+export function ProfileSection() {
   const { t } = useTranslation();
   const me = useMe();
   const queryClient = useQueryClient();
@@ -44,8 +44,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">{t('profile.title')}</h1>
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <Avatar name={name || '?'} color={color} size="lg" />
         <span className="text-lg">{name}</span>

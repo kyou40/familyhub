@@ -39,18 +39,21 @@ describe('AppShell (F.2)', () => {
     expect(within(tabs).getByRole('button', { name: /more/i })).toBeInTheDocument();
   });
 
-  it('has a sidebar with Dashboard, Calendar, Location, Settings and Profile', () => {
+  it('has a sidebar with Dashboard, Calendar, Location, Album and Family database, and no Settings or Profile (DEC-28)', () => {
     renderShell();
     const side = screen.getByRole('navigation', { name: 'Main' });
-    for (const name of [/dashboard/i, /calendar/i, /location/i, /settings/i, /profile/i]) {
+    for (const name of [/dashboard/i, /calendar/i, /location/i, /album/i, /family database/i]) {
       expect(within(side).getByRole('link', { name })).toBeInTheDocument();
+    }
+    for (const name of [/settings/i, /profile/i]) {
+      expect(within(side).queryByRole('link', { name })).not.toBeInTheDocument();
     }
   });
 
-  it('links the family name to Home and marks the active page', () => {
+  it('links the family picture to the family settings and marks the active page (DEC-28)', () => {
     renderShell();
-    const home = screen.getByRole('link', { name: /tan family/i });
-    expect(home).toHaveAttribute('href', '/');
+    const family = screen.getByRole('link', { name: /tan family: family settings/i });
+    expect(family).toHaveAttribute('href', '/settings#family');
     const side = screen.getByRole('navigation', { name: 'Main' });
     expect(within(side).getByRole('link', { name: /calendar/i })).toHaveAttribute(
       'aria-current',
