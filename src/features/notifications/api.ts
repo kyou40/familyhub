@@ -35,10 +35,18 @@ export async function markRead(id: string): Promise<void> {
 
 export const markAllRead = () => rpc<void>('mark_all_read');
 
-export type Device = { id: string; endpoint: string; label: string; created_at: string; last_used_at: string | null };
+export type Device = {
+  id: string;
+  endpoint: string;
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+  /** Find my device is on for it (DEC-29). */
+  findable: boolean;
+};
 
 export async function listDevices(): Promise<Device[]> {
   return unwrap(
-    await supabase.from('push_subscriptions').select('id, endpoint, label, created_at, last_used_at').order('created_at'),
+    await supabase.from('push_subscriptions').select('id, endpoint, label, created_at, last_used_at, findable').order('created_at'),
   ) as Device[];
 }

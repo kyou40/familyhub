@@ -7,7 +7,7 @@ import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts'
 import { LIMITS } from '../_shared/limits.ts';
 import { missedRecipients, planDueOccurrences, planEventReminders, type SchedEvent, type SchedReminder } from '../_shared/scheduler/plan.ts';
 import { nextRetryAt, pushDecision, pushText, type NotificationRow, type Prefs, type QuietHours } from '../_shared/scheduler/pushPolicy.ts';
-import { pushConfigured, sendWebPush, type Subscription } from './push.ts';
+import { pushConfigured, sendWebPush, type Subscription } from '../_deno/push.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 

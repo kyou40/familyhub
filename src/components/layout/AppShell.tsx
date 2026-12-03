@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -83,6 +83,8 @@ function TabLink({ item }: { item: Item }) {
 }
 
 /** Top bar, left sidebar (≥640 px) and bottom tab bar (<640 px), spec F.2 and F.6. */
+const FindMeListener = lazy(() => import('@/features/find/FindMeListener'));
+
 export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { t } = useTranslation();
   const family = useFamily();
@@ -122,6 +124,10 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
         </div>
       </header>
       <Banners />
+      {/* DEC-29: rings this device when a family member is looking for it. */}
+      <Suspense fallback={null}>
+        <FindMeListener />
+      </Suspense>
       <div className={cn('flex flex-1', wide && 'min-h-0')}>
         <nav
           aria-label={t('nav.main')}

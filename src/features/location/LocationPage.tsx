@@ -13,6 +13,7 @@ import { setLocationViewers, stopShare, useMyViewers, useShares } from './api';
 import { ShareSheet } from './ShareSheet';
 import { pinState } from './staleness';
 import { PlacesSection } from './PlacesSection';
+import { FindDevicesSection } from '@/features/find/FindDevicesSection';
 
 
 /** Location sharing (D.7): explanation first, opt-in, time-limited, chosen viewers only. */
@@ -134,6 +135,8 @@ export function LocationPage() {
           </>
         )}
       </section>
+
+      <FindDevicesSection names={names} />
 
       <PlacesSection shares={visible} names={names} now={now} />
 

@@ -7,6 +7,8 @@ import { toAppError } from '@/lib/errors';
 import { listDevices } from './api';
 import { IosInstallGuide } from './IosInstallGuide';
 import { currentEndpoint, deviceLabel, enablePush, pushSupport, removeDevice } from './push';
+import { setFindable, reportLocation } from '@/features/find/api';
+import { currentPosition } from '@/features/location/api';
 
 /** Settings > Notifications: this device and the others with push (FR-091, FR-096). */
 export function DevicesSection() {
@@ -21,6 +23,26 @@ export function DevicesSection() {
   useEffect(() => {
     void currentEndpoint().then(setMine);
   }, [devices.data]);
+
+  // DEC-29: Find my device, for this device only. Switching on asks for location once,
+  // so the family sees where it was last; switching off forgets it.
+  const toggleFindable = async (endpoint: string, on: boolean) => {
+    setBusy(true);
+    try {
+      await setFindable(endpoint, on);
+      if (on) {
+        await currentPosition()
+          .then((pos) => reportLocation(endpoint, pos))
+          .catch(() => toast.error(t('find.locationOff')));
+      }
+      await queryClient.invalidateQueries({ queryKey: ['push_devices'] });
+      await queryClient.invalidateQueries({ queryKey: ['findable_devices'] });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const enable = async () => {
     setBusy(true);
@@ -57,7 +79,23 @@ export function DevicesSection() {
               <span>
                 {d.label || deviceLabel()}
                 {d.endpoint === mine ? ` (${t('notifications.devices.thisDevice')})` : ''}
+                {d.findable ? <span className="block text-sm text-muted">{t('find.on')}</span> : null}
               </span>
+              {d.endpoint === mine ? (
+                <label className="flex min-h-touch basis-full items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={d.findable}
+                    disabled={busy}
+                    onChange={(e) => void toggleFindable(d.endpoint, e.target.checked)}
+                  />
+                  <span>
+                    {t('find.optIn')}
+                    <span className="block text-sm text-muted">{t('find.optInHint')}</span>
+                  </span>
+                </label>
+              ) : null}
               <Button
                 size="sm"
                 variant="secondary"

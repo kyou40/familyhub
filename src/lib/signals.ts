@@ -29,6 +29,7 @@ export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   album_folders: [['album_folders']],
   family_places: [['family_places']],
   family_vault_items: [['family_vault_items']],
+  device_finds: [['device_finds'], ['findable_devices']],
 };
 
 export const POLL_INTERVAL_MS = 30_000;

@@ -39,8 +39,12 @@ export function PushBridge() {
     const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : undefined;
     if (!sw) return;
     const onMessage = (e: MessageEvent) => {
-      const data = e.data as { type?: string; payload?: { title?: string; body?: string } } | undefined;
+      const data = e.data as { type?: string; payload?: { title?: string; body?: string; kind?: string } } | undefined;
       if (data?.type !== 'push') return;
+      if (data.payload?.kind === 'find_device') {
+        void queryClient.invalidateQueries({ queryKey: ['device_finds'] });
+        return;
+      }
       // A push that arrives while the app is open is an alert, not an action confirmation.
       toast.notice([data.payload?.title, data.payload?.body].filter(Boolean).join(': '));
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });

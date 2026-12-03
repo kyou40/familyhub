@@ -861,5 +861,44 @@
       "heading": "Folders",
       "empty": "No photos in this folder yet."
     }
+  },
+  "find": {
+    "title": "Find a device",
+    "none": "No family device can be found yet.",
+    "howTo": "To let the family find a phone or computer: on that device, open Profile and settings, Notifications, switch on notifications and tick \"Let my family find this device\".",
+    "device": "{{name}}: {{label}}",
+    "aDevice": "device",
+    "lastSeen": "Last seen {{when}} near",
+    "neverSeen": "Not seen yet: open FamilyHub on it once with location allowed.",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} minute ago",
+    "minutesAgo_other": "{{count}} minutes ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "on": "Find my device is on",
+    "optIn": "Let my family find this device",
+    "optInHint": "Family members can make it ring and see where it is. It is seen only while FamilyHub is open on it; when it is closed, a notification appears instead.",
+    "locationOff": "Find my device is on, but location is not allowed, so the family cannot see where it is.",
+    "status": {
+      "sent": "Asked the device to ring. Waiting for it to answer…",
+      "ringing": "Ringing now.",
+      "found": "Found at {{time}}:",
+      "stopped": "Ringing was stopped on the device.",
+      "noAnswer": "No answer yet. It may be off, offline or have FamilyHub closed; a notification is waiting on it."
+    },
+    "ring": {
+      "button": "Make it ring",
+      "title": "{{name}} is looking for this device",
+      "you": "You are",
+      "tapToRing": "Tap anywhere to ring loudly.",
+      "stop": "Stop ringing",
+      "location": {
+        "sending": "Sending where this device is…",
+        "sent": "{{name}} can now see where this device is.",
+        "failed": "Location is not allowed, so its place was not sent."
+      }
+    }
   }
 }

@@ -46,6 +46,10 @@ sw.addEventListener('push', (event) => {
         badge: appUrl('favicon.svg'),
         data: payload,
         ...(payload.actions ? { actions: payload.actions } : {}),
+        // DEC-29: Find my device stays until tapped and buzzes as much as the phone allows.
+        ...(payload.kind === 'find_device'
+          ? { requireInteraction: true, renotify: true, vibrate: [800, 200, 800, 200, 800], silent: false }
+          : {}),
       } as NotificationOptions);
     })(),
   );

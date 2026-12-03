@@ -515,6 +515,7 @@
     "translate": { "verify_jwt": false },
     "transcribe": { "verify_jwt": false },
     "ai-reply": { "verify_jwt": false },
+    "find-device": { "verify_jwt": false },
     "send-reminders": { "verify_jwt": false }
   },
 

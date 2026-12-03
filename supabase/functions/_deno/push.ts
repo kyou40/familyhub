@@ -1,3 +1,4 @@
+// Deno-only helpers shared by Edge Functions (not type-checked with the web app).
 // Web Push sender (Deno only: the library is a jsr package). VAPID keys come from the
 // VAPID_KEYS_JSON secret ({publicKey, privateKey} as JWK) and VAPID_SUBJECT.
 import * as webpush from 'webpush';
