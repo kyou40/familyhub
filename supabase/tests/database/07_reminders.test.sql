@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(23);
 
 select tests.create_user('mum');
 select tests.create_user('dad');
@@ -85,6 +85,23 @@ update public.reminders set starts_at = '2026-12-01T00:00:00Z' where id = (selec
 update public.profiles set time_zone = 'Europe/London' where id = tests.uid('dad');
 select is((select starts_at from public.reminders where id = (select id from r_dad)), '2026-12-01T08:00:00Z'::timestamptz,
   'moving from Kuala Lumpur to London keeps 8 AM local');
+
+-- DEC-27: a reminder everyone sees and that alerts everyone can be deleted by anyone in the family.
+select tests.login_as('mum');
+create temp table r_all on commit drop as
+  select * from public.create_reminder('{"title":"Take out the rubbish","category":"other","starts_at":"2026-12-05T12:00:00Z","visibility":"everyone","alert_scope":"everyone"}'::jsonb);
+create temp table r_seen on commit drop as
+  select * from public.create_reminder('{"title":"Water the plants","category":"other","starts_at":"2026-12-05T12:00:00Z","visibility":"everyone","alert_scope":"none"}'::jsonb);
+grant select on r_all, r_seen to authenticated;
+select tests.login_as('dad');
+delete from public.reminders where id = (select id from r_seen);
+select is((select count(*) from public.reminders where id = (select id from r_seen)), 1::bigint,
+  'a shared reminder that does not alert everyone stays with its setter');
+delete from public.reminders where id = (select id from r_all);
+select is((select count(*) from public.reminders where id = (select id from r_all)), 0::bigint,
+  'any member deletes a reminder everyone sees and that alerts everyone');
+select tests.login_as('stranger');
+select is((select count(*) from public.reminders), 0::bigint, 'nobody outside the family sees family reminders');
 
 -- A member leaving: their reminders go, the ones they set for others stay (D.4).
 select tests.login_as('kid');

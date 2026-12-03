@@ -80,6 +80,9 @@ export function DashboardPage() {
   };
 
   const canEdit = (r: ReminderRow | undefined) => Boolean(r && (r.for_user_id === me.id || r.created_by === me.id));
+  // DEC-27: a reminder everyone sees and that alerts everyone can be deleted by any member.
+  const canDelete = (r: ReminderRow | undefined) =>
+    canEdit(r) || Boolean(r && r.visibility === 'everyone' && r.alert_scope === 'everyone');
   const reminderRow = (i: ReminderItem, key: string, withActions = true) => {
     const r = byId.get(i.reminderId);
     return (
@@ -93,11 +96,13 @@ export function DashboardPage() {
         busy={busy}
         showVisibility
         actions={
-          withActions && r && canEdit(r) ? (
+          withActions && r && canDelete(r) ? (
             <>
-              <Button size="sm" variant="text" onClick={() => setSheet({ edit: r })}>
-                {t('dashboard.edit')}
-              </Button>
+              {canEdit(r) ? (
+                <Button size="sm" variant="text" onClick={() => setSheet({ edit: r })}>
+                  {t('dashboard.edit')}
+                </Button>
+              ) : null}
               <Button size="sm" variant="text" onClick={() => remove(r.id)}>
                 {t('dashboard.delete')}
               </Button>
