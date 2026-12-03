@@ -104,7 +104,9 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
   const f = family.data;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    // Home (wide) is one screen tall: the chat scrolls inside it and, on phones, the tab bar
+    // sits in the flow right under the chat box, so nothing can be dragged up or leave a gap.
+    <div className={cn('flex flex-col bg-background', wide ? 'h-[100dvh] overflow-hidden overscroll-none' : 'min-h-screen')}>
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <Link
           to="/"
@@ -123,10 +125,13 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
         </div>
       </header>
       <Banners />
-      <div className="flex flex-1">
+      <div className={cn('flex flex-1', wide && 'min-h-0')}>
         <nav
           aria-label={t('nav.main')}
-          className="sticky top-[61px] hidden h-[calc(100vh-61px)] w-16 shrink-0 flex-col gap-1 border-r border-border bg-surface p-2 sm:flex lg:w-60"
+          className={cn(
+            'hidden w-16 shrink-0 flex-col gap-1 border-r border-border bg-surface p-2 sm:flex lg:w-60',
+            wide ? 'overflow-y-auto' : 'sticky top-[61px] h-[calc(100vh-61px)]',
+          )}
         >
           <SideLink item={home} />
           {main.map((item) => (
@@ -143,8 +148,8 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
         <main
           id="main"
           className={cn(
-            'flex min-w-0 flex-1 flex-col pb-20 sm:pb-0',
-            !wide && 'mx-auto w-full max-w-5xl',
+            'flex min-w-0 flex-1 flex-col',
+            wide ? 'min-h-0' : 'mx-auto w-full max-w-5xl pb-20 sm:pb-0',
           )}
         >
           {children}
@@ -152,7 +157,10 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
       </div>
       <nav
         aria-label={t('nav.mainPhone')}
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className={cn(
+          'z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden',
+          wide ? 'shrink-0' : 'fixed inset-x-0 bottom-0',
+        )}
       >
         <TabLink item={home} />
         {main.map((item) => (

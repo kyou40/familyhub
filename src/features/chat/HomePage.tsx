@@ -208,7 +208,7 @@ export function HomePage({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-61px-5rem)] min-h-0 sm:h-[calc(100dvh-61px)]">
+    <div className="flex min-h-0 flex-1">
       <section aria-label={t('chat.title')} className="flex min-w-0 flex-1 flex-col">
         <h1 className="sr-only">{t('chat.title')}</h1>
         {banner}
