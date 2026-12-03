@@ -73,6 +73,15 @@
       "other": {
         "notes": "Details"
       }
+    },
+    "photos": {
+      "title": "Photos",
+      "hint": "For example the front and back of an IC. Up to {{count}} photos; they follow who can see the item.",
+      "add": "Add photos",
+      "open": "Photo {{n}} of {{title}}",
+      "new": "New photo {{n}}",
+      "remove": "Remove photo {{n}}",
+      "removeNew": "Remove new photo {{n}}"
     }
   }
 }

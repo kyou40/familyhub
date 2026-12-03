@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Camera, Copy, Eye, EyeOff, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextAreaField, TextField } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
@@ -31,6 +31,15 @@ import {
   type VaultKind,
   type VaultVisibility,
 } from './api';
+import {
+  listVaultPhotos,
+  MAX_VAULT_PHOTOS,
+  removeVaultPhotos,
+  uploadVaultPhoto,
+  useVaultPhotoUrl,
+  type VaultPhoto,
+} from './photos';
+import { VaultPhotos } from './VaultPhotos';
 
 const KIND_ICON: Record<VaultKind, string> = { ic: '🪪', passport: '🛂', bank: '🏦', login: '🔑', other: '📄' };
 /** Shown details hide themselves after a minute, and when the app goes to the background. */
@@ -44,9 +53,10 @@ export function VaultPage() {
   const queryClient = useQueryClient();
   const items = useVaultItems();
   const members = useMembers();
-  const [open, setOpen] = useState<{ id: string; fields: VaultFields } | null>(null);
+  const [open, setOpen] = useState<{ id: string; fields: VaultFields; photos: VaultPhoto[] } | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ item: VaultItem | null; fields: VaultFields } | null>(null);
+  const [editing, setEditing] = useState<{ item: VaultItem | null; fields: VaultFields; photos: VaultPhoto[] } | null>(null);
+  const familyId = me.familyId ?? '';
   const [removing, setRemoving] = useState<VaultItem | null>(null);
 
   const names: Record<string, string> = {};
@@ -72,7 +82,9 @@ export function VaultPage() {
     }
     setLoading(item.id);
     try {
-      setOpen({ id: item.id, fields: await revealVaultItem(item.id) });
+      // The details first: opening them is what records who looked at a shared item.
+      const fields = await revealVaultItem(item.id);
+      setOpen({ id: item.id, fields, photos: await listVaultPhotos(familyId, item.id) });
     } catch (e) {
       toast.error(toAppError(e).message);
     } finally {
@@ -84,8 +96,9 @@ export function VaultPage() {
     setLoading(item.id);
     try {
       const fields = open?.id === item.id ? open.fields : await revealVaultItem(item.id);
+      const photos = open?.id === item.id ? open.photos : await listVaultPhotos(familyId, item.id);
       setOpen(null);
-      setEditing({ item, fields });
+      setEditing({ item, fields, photos });
     } catch (e) {
       toast.error(toAppError(e).message);
     } finally {
@@ -96,6 +109,7 @@ export function VaultPage() {
   const remove = async () => {
     if (!removing) return;
     try {
+      await removeVaultPhotos(await listVaultPhotos(familyId, removing.id));
       await deleteVaultItem(removing.id);
       if (open?.id === removing.id) setOpen(null);
       await queryClient.invalidateQueries({ queryKey: ['family_vault_items'] });
@@ -146,7 +160,12 @@ export function VaultPage() {
             ) : null}
           </div>
         </div>
-        {shown ? <Details kind={item.kind} fields={shown} /> : null}
+        {shown && open ? (
+          <>
+            <Details kind={item.kind} fields={shown} hasPhotos={open.photos.length > 0} />
+            <VaultPhotos photos={open.photos} title={item.title} />
+          </>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" loading={loading === item.id} onClick={() => void reveal(item)}>
             {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
@@ -177,7 +196,7 @@ export function VaultPage() {
           {t('vault.title')}
         </h1>
         {!me.isDemo ? (
-          <Button onClick={() => setEditing({ item: null, fields: {} })}>
+          <Button onClick={() => setEditing({ item: null, fields: {}, photos: [] })}>
             <Plus className="h-5 w-5" aria-hidden />
             {t('vault.add')}
           </Button>
@@ -220,9 +239,12 @@ export function VaultPage() {
           <VaultForm
             item={editing.item}
             initial={editing.fields}
+            initialPhotos={editing.photos}
+            familyId={familyId}
             onSaved={() => {
               setEditing(null);
               void queryClient.invalidateQueries({ queryKey: ['family_vault_items'] });
+              void queryClient.invalidateQueries({ queryKey: ['vault_photos'] });
             }}
           />
         ) : null}
@@ -241,12 +263,12 @@ export function VaultPage() {
 }
 
 /** The opened details: secret ones as dots until shown; each can be copied. */
-function Details({ kind, fields }: { kind: VaultKind; fields: VaultFields }) {
+function Details({ kind, fields, hasPhotos }: { kind: VaultKind; fields: VaultFields; hasPhotos: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [visible, setVisible] = useState<Set<VaultField>>(new Set());
   const rows = KIND_FIELDS[kind].filter((f) => fields[f]);
-  if (rows.length === 0) return <p className="text-sm text-muted">{t('vault.noDetails')}</p>;
+  if (rows.length === 0) return hasPhotos ? null : <p className="text-sm text-muted">{t('vault.noDetails')}</p>;
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -297,7 +319,19 @@ function Details({ kind, fields }: { kind: VaultKind; fields: VaultFields }) {
   );
 }
 
-function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial: VaultFields; onSaved: () => void }) {
+function VaultForm({
+  item,
+  initial,
+  initialPhotos,
+  familyId,
+  onSaved,
+}: {
+  item: VaultItem | null;
+  initial: VaultFields;
+  initialPhotos: VaultPhoto[];
+  familyId: string;
+  onSaved: () => void;
+}) {
   const { t } = useTranslation();
   const [kind, setKind] = useState<VaultKind>(item?.kind ?? 'login');
   const [title, setTitle] = useState(item?.title ?? '');
@@ -307,6 +341,14 @@ function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | undefined>();
+  // Photos (DEC-26): kept ones, ones to remove on save, and new files to upload on save.
+  const [kept, setKept] = useState<VaultPhoto[]>(initialPhotos);
+  const [dropped, setDropped] = useState<VaultPhoto[]>([]);
+  const [added, setAdded] = useState<{ file: File; url: string }[]>([]);
+  const room = MAX_VAULT_PHOTOS - kept.length - added.length;
+  const addedRef = useRef(added);
+  addedRef.current = added;
+  useEffect(() => () => addedRef.current.forEach((a) => URL.revokeObjectURL(a.url)), []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -317,7 +359,9 @@ function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial
     setBusy(true);
     setError(null);
     try {
-      await saveVaultItem({ id: item?.id ?? null, kind, title, visibility, fields });
+      const id = await saveVaultItem({ id: item?.id ?? null, kind, title, visibility, fields });
+      await removeVaultPhotos(dropped);
+      for (const a of added) await uploadVaultPhoto(familyId, id, a.file);
       onSaved();
     } catch (err) {
       setError(toAppError(err).message);
@@ -382,6 +426,61 @@ function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial
         </label>
       ) : null}
       <fieldset className="flex flex-col gap-2">
+        <legend className="font-medium">{t('vault.photos.title')}</legend>
+        <p className="text-sm text-muted">{t('vault.photos.hint', { count: MAX_VAULT_PHOTOS })}</p>
+        <ul className="flex flex-wrap gap-2">
+          {kept.map((p, i) => (
+            <li key={p.id} className="relative">
+              <ExistingThumb photo={p} />
+              <button
+                type="button"
+                onClick={() => {
+                  setKept((k) => k.filter((x) => x.id !== p.id));
+                  setDropped((d) => [...d, p]);
+                }}
+                aria-label={t('vault.photos.remove', { n: i + 1 })}
+                className="absolute right-0.5 top-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+          {added.map((a, i) => (
+            <li key={a.url} className="relative h-20 w-20 overflow-hidden rounded-lg bg-black/5">
+              <img src={a.url} alt={t('vault.photos.new', { n: i + 1 })} className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => {
+                  URL.revokeObjectURL(a.url);
+                  setAdded((x) => x.filter((y) => y.url !== a.url));
+                }}
+                aria-label={t('vault.photos.removeNew', { n: i + 1 })}
+                className="absolute right-0.5 top-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {room > 0 ? (
+          <label className="flex min-h-touch cursor-pointer items-center gap-2 self-start rounded-md border-2 border-border px-3 font-medium focus-within:ring-1 focus-within:ring-primary">
+            <Camera className="h-5 w-5" aria-hidden />
+            {t('vault.photos.add')}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/') || f.type === '');
+                setAdded((x) => [...x, ...files.slice(0, room).map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        ) : null}
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
         <legend className="font-medium">{t('vault.whoCanSee')}</legend>
         {(['private', 'family'] as const).map((v) => (
           <div key={v} className="flex flex-col">
@@ -405,5 +504,14 @@ function VaultForm({ item, initial, onSaved }: { item: VaultItem | null; initial
         {t('vault.save')}
       </Button>
     </form>
+  );
+}
+
+function ExistingThumb({ photo }: { photo: VaultPhoto }) {
+  const url = useVaultPhotoUrl(photo.thumb);
+  return (
+    <span className="block h-20 w-20 overflow-hidden rounded-lg bg-black/5">
+      {url.data ? <img src={url.data} alt="" className="h-full w-full object-cover" /> : null}
+    </span>
   );
 }
