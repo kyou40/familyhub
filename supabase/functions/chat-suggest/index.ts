@@ -11,7 +11,7 @@ import { LIMITS } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
-import { validateSuggestions } from '../_shared/ai/schemas.ts';
+import { validatePlaceSuggestions, validateSuggestions } from '../_shared/ai/schemas.ts';
 import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
 import {
@@ -26,8 +26,8 @@ declare const Deno: { env: { get(name: string): string | undefined }; serve: (h:
 const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const Body = z.object({ message_id: z.string().uuid() });
 type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null; voice_text?: string | null };
-/** Typed text, or the transcript of a voice message (DEC-24). */
-const textOf = (m: Msg) => m.body ?? m.voice_text ?? null;
+/** Typed text (or a caption) and the words of a voice note or video (DEC-24, DEC-26). */
+const textOf = (m: Msg) => [m.body, m.voice_text].filter(Boolean).join(' — ') || null;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const done = (cards: number, why?: string) => json(200, { cards, ...(why ? { skipped: why } : {}) });
@@ -197,6 +197,30 @@ Deno.serve(async (req) => {
       .select('id');
     if (askError) console.error('chat-suggest: location request insert failed', askError.message);
     asked = askInserted?.length ?? 0;
+  }
+  // DEC-26: a recommended place with its address, unless the family already saved it.
+  const placeIdeas = validatePlaceSuggestions(reply, { messageTexts: context.map((m) => textOf(m) ?? ''), firstNew });
+  if (placeIdeas.length > 0) {
+    const { data: saved } = await admin.from('family_places').select('name').eq('family_id', familyId);
+    const known = new Set(((saved ?? []) as { name: string }[]).map((p) => normaliseTitle(p.name)));
+    const rows = placeIdeas
+      .filter((p) => !known.has(normaliseTitle(p.title)))
+      .map((p) => ({
+        family_id: familyId,
+        source_message_id: context[p.source]!.id,
+        kind: 'place',
+        title: p.title,
+        details: { address: p.address, icon: p.icon },
+        dedupe_key: `place|${normaliseTitle(p.title)}`,
+      }));
+    if (rows.length > 0) {
+      const { data: placed, error: placeError } = await admin
+        .from('ai_suggestions')
+        .upsert(rows, { onConflict: 'family_id,dedupe_key', ignoreDuplicates: true })
+        .select('id');
+      if (placeError) console.error('chat-suggest: place insert failed', placeError.message);
+      asked += placed?.length ?? 0;
+    }
   }
   if (room <= 0) return done(asked);
 

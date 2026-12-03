@@ -215,6 +215,35 @@ export function validateDraftEvents(
   return events.length > 0 ? { ok: events } : { invalid: true };
 }
 
+export const PLACE_ICONS = ['pin', 'home', 'school', 'work', 'shop', 'food', 'health', 'heart'] as const;
+export type PlaceSuggestion = { title: string; address: string; icon: (typeof PLACE_ICONS)[number]; source: number };
+
+/**
+ * DEC-26: a place worth saving on the family map, recommended in a new message (typed,
+ * a voice note or a video's words). Its name and its address must both be in the text,
+ * so nothing is made up; at most one per check.
+ */
+export function validatePlaceSuggestions(
+  raw: unknown,
+  ctx: { messageTexts: string[]; firstNew: number },
+): PlaceSuggestion[] {
+  const parsed = chatSuggestReply.safeParse(raw);
+  if (!parsed.success) return [];
+  for (const s of parsed.data.suggestions) {
+    if (s.kind !== 'place') continue;
+    const title = text(s.title, 60);
+    const address = text(s.address, 200);
+    if (!title || !address) continue;
+    const source = typeof s.source === 'number' && Number.isInteger(s.source) ? s.source : -1;
+    if (source < ctx.firstNew || source >= ctx.messageTexts.length) continue;
+    const said = ctx.messageTexts[source]!;
+    if (!grounded(title, said) || !grounded(address, said)) continue;
+    const icon = PLACE_ICONS.includes(s.category as PlaceSuggestion['icon']) ? (s.category as PlaceSuggestion['icon']) : 'pin';
+    return [{ title, address, icon, source }];
+  }
+  return [];
+}
+
 export function validateSuggestions(
   raw: unknown,
   ctx: AiContext & {

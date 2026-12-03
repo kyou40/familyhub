@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Crosshair, MapPinned, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -8,6 +9,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useToast } from '@/components/feedback/Toaster';
 import { toAppError } from '@/lib/errors';
+import { rpc } from '@/lib/rpc';
+import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import type { LocationShare } from './api';
 import { currentPosition } from './api';
@@ -60,13 +63,17 @@ export function PlacesSection({
   const [filter, setFilter] = useState<PlaceIcon | 'all'>('all');
 
   /** A point was chosen: open the form, keeping what was typed when moving a place. */
+  // A place card from the chat (DEC-26): its name and kind fill the form.
+  const fromCard = useRef<{ id: string; name: string; icon: PlaceIcon } | null>(null);
+  const [params, setParams] = useSearchParams();
+
   const choose = useCallback(async (lat: number, lng: number, label?: string) => {
     setPicking(false);
     setHits(null);
     setDraft((d) => ({
       id: d?.id ?? null,
-      name: d?.name ?? '',
-      icon: d?.icon ?? 'pin',
+      name: d?.name ?? fromCard.current?.name ?? '',
+      icon: d?.icon ?? fromCard.current?.icon ?? 'pin',
       note: d?.note ?? '',
       lat,
       lng,
@@ -79,7 +86,56 @@ export function PlacesSection({
     }
   }, []);
 
+  // Opened from a place card: look the address up; if it is found, the form opens on it,
+  // otherwise the member finishes the search or taps the map.
+  const cardId = params.get('suggestion');
+  useEffect(() => {
+    if (!cardId) return;
+    setParams((p) => {
+      p.delete('suggestion');
+      return p;
+    }, { replace: true });
+    void (async () => {
+      const { data } = await supabase
+        .from('ai_suggestions')
+        .select('id, kind, title, details, status')
+        .eq('id', cardId)
+        .maybeSingle();
+      const card = data as { id: string; kind: string; title: string; details: { address?: string; icon?: string }; status: string } | null;
+      if (!card || card.kind !== 'place' || card.status !== 'open') return;
+      const icon = (card.details.icon && card.details.icon in PLACE_ICONS ? card.details.icon : 'pin') as PlaceIcon;
+      fromCard.current = { id: card.id, name: card.title, icon };
+      const address = card.details.address ?? '';
+      setDraft(null);
+      setQuery(address || card.title);
+      // The full address first, then the name in its area, then the area alone.
+      const area = address.split(',').map((x) => x.trim()).filter(Boolean).slice(-2).join(', ');
+      const tail = address.split(/[\s,]+/).filter(Boolean).slice(-3).join(' ');
+      const tries = [
+        `${card.title}, ${address}`,
+        address,
+        area && `${card.title}, ${area}`,
+        tail && `${card.title}, ${tail}`,
+        card.title,
+      ].filter(Boolean);
+      let hit: SearchHit | undefined;
+      for (const q of tries) {
+        hit = (await searchAddress(q).catch(() => [] as SearchHit[]))[0];
+        if (hit) break;
+      }
+      document.getElementById('loc-places')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (hit) {
+        setFocus({ lat: hit.lat, lng: hit.lng, at: Date.now() });
+        await choose(hit.lat, hit.lng, address || hit.label);
+      } else {
+        setHits([]);
+        setPicking(true);
+      }
+    })();
+  }, [cardId, choose, setParams]);
+
   const startAdding = () => {
+    fromCard.current = null;
     setDraft(null);
     setQuery('');
     setHits(null);
@@ -303,6 +359,13 @@ export function PlacesSection({
             onSaved={() => {
               setEditing(false);
               setDraft(null);
+              const card = fromCard.current;
+              fromCard.current = null;
+              if (card) {
+                void rpc('accept_place_suggestion', { p_id: card.id })
+                  .catch(() => undefined)
+                  .then(() => queryClient.invalidateQueries({ queryKey: ['ai_suggestions'] }));
+              }
               void queryClient.invalidateQueries({ queryKey: ['family_places'] });
             }}
           />

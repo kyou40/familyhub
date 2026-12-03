@@ -21,7 +21,7 @@ export type SuggestionRow = {
   id: string;
   family_id: string;
   source_message_id: string;
-  kind: 'event' | 'reminder' | 'location_request';
+  kind: 'event' | 'reminder' | 'location_request' | 'place';
   title: string;
   details: {
     date?: string | null;
@@ -31,6 +31,9 @@ export type SuggestionRow = {
     /** Location requests (DEC-22): who asked. */
     asker?: string | null;
     asker_id?: string | null;
+    /** Place cards (DEC-26): where it is, and its kind of place. */
+    address?: string | null;
+    icon?: string | null;
   };
   status: 'open' | 'accepted' | 'dismissed';
   acted_by: string | null;

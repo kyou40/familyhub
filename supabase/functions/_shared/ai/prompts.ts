@@ -42,9 +42,11 @@ Job: read the family chat in "messages" (oldest first; each has "index", "from",
 - When a new message repeats a request from an older message, suggest it again with the new message's index as "source".
 - The title is short and starts with what happens or what to do ("Dinner", "Buy milk", "Call Grandma"), without the date, time or people.
 - No suggestion for greetings, thanks, jokes, reactions, feelings, questions without a plan, or things that already happened.
+- A question about who did something or where something is ("Who ate my chocolate?", "Did anyone see my keys?") is not a reminder.
 - "person" is a member only when the message names who it is for; otherwise null.
 - Return {"suggestions":[...]}, with each item {"kind":"event" or "reminder", "title": short title, "date": "YYYY-MM-DD" or null, "time": "HH:MM" 24-hour or null, "person": a first name from "members" or null, "source": the index of the message it comes from}.
 - Each message may list "mentions": the members it @mentions. When a new message asks where a family member is, or whether they have arrived ("@Dad where are you?", "Kid reached yet?", "Abah kat mana?", "妈妈你在哪里?"), return {"kind":"location_request", "title":"Share location", "date":null, "time":null, "person": that member's first name, "source": the message index}. The person is never the sender. Only the member can choose to share; you are just asking them.
+- When a new message recommends a specific place to go and says where it is (a restaurant, shop, clinic, park or school with its address, street or area), also return {"kind":"place", "title": the place's name as written, "address": the address or area as written, "category": one of "food","shop","health","school","work","home","pin", "date":null, "time":null, "person":null, "source": the message index}. "You must try Village Park Restaurant at Jalan SS 21/37, Damansara Utama" gives a place "Village Park Restaurant" at "Jalan SS 21/37, Damansara Utama". Write the address the usual way, with numbers as digits, even when a voice note spells them out ("SS twenty one slash thirty seven" is "SS 21/37"). No place without a name and an address or area in the text.
 - Return {"suggestions":[]} when there is nothing to suggest.`;
 
 /** @AI in the chat (DEC-25): one answer to the member who asked. */

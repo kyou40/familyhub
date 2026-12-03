@@ -27,6 +27,8 @@ ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
 | 3, same as run 2 | 19/20 | 18/20 | 0/20 | Pass |
 | 4, 2 December: lone weekday goes on its first occurrence (DEC-24) | 20/20 | 19/20 | 0/20 | Pass |
 | 5, 2 December: wants, needs and "remember to" are reminders; voice-note wording (DEC-25) | 20/20 | 19/20 | 1/20 | Pass |
+| 6, 3 December: place cards from messages and videos (DEC-26) | 20/20 | 19/20 | 2/20 | Pass |
+| 7, 3 December: questions about who did something are not reminders | 20/20 | 19/20 | 0/20 | Pass |
 
 Run 5 also checked by hand: "I want some eggs!" gives "Buy eggs", "We are out of rice" gives
 "Buy rice", while "I want to sleep", "I miss you all" and "haha I want that too" give nothing.

@@ -10,6 +10,9 @@ import { SuggestionCard, type SuggestionRow } from '@/features/ai/SuggestionCard
 const LocationRequestCard = lazy(() =>
   import('@/features/ai/LocationRequestCard').then((m) => ({ default: m.LocationRequestCard })),
 );
+const PlaceSuggestionCard = lazy(() =>
+  import('@/features/ai/PlaceSuggestionCard').then((m) => ({ default: m.PlaceSuggestionCard })),
+);
 import type { EventFormValues } from '@/features/calendar/schema';
 import { LazyEventForm, LazyReminderForm } from '@/components/forms/LazyForms';
 import { RemindersPanel } from '@/features/reminders/RemindersPanel';
@@ -97,6 +100,10 @@ export function ChatHome() {
             s.kind === 'location_request' ? (
               <Suspense key={s.id} fallback={null}>
                 <LocationRequestCard suggestion={s} messageDeleted={Boolean(m.deleted_at)} />
+              </Suspense>
+            ) : s.kind === 'place' ? (
+              <Suspense key={s.id} fallback={null}>
+                <PlaceSuggestionCard suggestion={s} messageDeleted={Boolean(m.deleted_at)} />
               </Suspense>
             ) : (
             <SuggestionCard

@@ -609,6 +609,11 @@
       "shareQuestion": "Share the location?",
       "showMine": "Show my location",
       "finding": "Finding your location…"
+    },
+    "place": {
+      "ask": "Add {{name}} to the family places?",
+      "add": "Add to places",
+      "addedBy": "Added to family places by {{name}}"
     }
   },
   "reminders": {

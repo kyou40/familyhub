@@ -7,7 +7,9 @@ export const ILMU_ASR_MODEL = 'ilmu-asr-v4.2';
 
 /** The file name tells the service the format: webm (Chrome), m4a (Safari), ogg, mp3 or wav. */
 export function audioFileName(path: string): string {
-  const ext = /\.([a-z0-9]{2,4})$/i.exec(path)?.[1]?.toLowerCase() ?? 'webm';
+  const found = /\.([a-z0-9]{2,4})$/i.exec(path)?.[1]?.toLowerCase() ?? 'webm';
+  // Phone videos (DEC-26): QuickTime and 3GP are MP4-family files.
+  const ext = ['mov', 'm4v', '3gp'].includes(found) ? 'mp4' : found;
   return `voice.${['webm', 'm4a', 'mp4', 'ogg', 'mp3', 'wav', 'aac'].includes(ext) ? ext : 'webm'}`;
 }
 
