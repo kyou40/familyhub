@@ -198,5 +198,55 @@
     ],
     "today": "2026-12-01",
     "expect": null
+  },
+  {
+    "messages": [
+      {
+        "author": "Mum",
+        "body": "@AI Suggest dinner for us later..We have fresh meat in fridge"
+      }
+    ],
+    "today": "2026-12-03",
+    "expect": null
+  },
+  {
+    "messages": [
+      {
+        "author": "Dad",
+        "body": "I’m glad to receive this praise from you, wish to start chatting with you all later 3pm"
+      }
+    ],
+    "today": "2026-12-03",
+    "expect": null
+  },
+  {
+    "messages": [
+      {
+        "author": "Aisyah",
+        "body": "Looking forward to seeing everyone at dinner later!"
+      }
+    ],
+    "today": "2026-12-03",
+    "expect": null
+  },
+  {
+    "messages": [
+      {
+        "author": "Adam",
+        "body": "@AI what should I buy for Mum’s birthday?"
+      }
+    ],
+    "today": "2026-12-03",
+    "expect": null
+  },
+  {
+    "messages": [
+      {
+        "author": "Mum",
+        "body": "Thank you all, hope to talk again tonight at 9"
+      }
+    ],
+    "today": "2026-12-03",
+    "expect": null
   }
 ]

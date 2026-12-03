@@ -12,7 +12,7 @@ import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validatePlaceSuggestions, validateSuggestions } from '../_shared/ai/schemas.ts';
-import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
+import { asksAi, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
 import {
   asksWhereabouts,
@@ -96,7 +96,8 @@ Deno.serve(async (req) => {
   const markChecked = () =>
     admin.from('families').update({ ai_checked_until: latest.created_at }).eq('id', familyId);
 
-  if (unchecked.every((m) => isSkippableMessage(textOf(m)))) {
+  // Requests to @AI are answered by ai-reply; with nothing else new there is nothing to check.
+  if (unchecked.every((m) => isSkippableMessage(textOf(m)) || asksAi(textOf(m)))) {
     await markChecked();
     return done(0, 'skippable');
   }
@@ -155,6 +156,7 @@ Deno.serve(async (req) => {
         from: (m.author_id && byId[m.author_id]) || 'Former member',
         text: textOf(m) ?? '',
         mentions: (m.mentions ?? []).map((id) => byId[id]).filter(Boolean),
+        ...(asksAi(textOf(m)) ? { to_assistant: true } : {}),
         new: index >= firstNew,
       })),
     });

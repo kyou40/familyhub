@@ -1,12 +1,12 @@
 // AI evaluation (spec SC-6, AC-6.3; plan Task 19). Runs the real pipeline: the
 // production prompts, the ILMU client and the server validators, on fixed dates.
 //   ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
-// Targets: quick-add >= 18/20, snippets >= 16/20, casual false positives <= 2/20.
+// Targets: quick-add >= 18/20, snippets >= 16/20, casual false positives <= 2 (of 25).
 import { readFileSync } from 'node:fs';
 import { callIlmuJson, ILMU_MODEL } from '../../supabase/functions/_shared/ai/ilmu.ts';
 import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '../../supabase/functions/_shared/ai/prompts.ts';
 import { validateDraftEvents, validateSuggestions } from '../../supabase/functions/_shared/ai/schemas.ts';
-import { isSkippableMessage } from '../../supabase/functions/_shared/ai/normalise.ts';
+import { asksAi, isSkippableMessage } from '../../supabase/functions/_shared/ai/normalise.ts';
 
 type QuickCase = {
   text: string;
@@ -69,7 +69,7 @@ async function suggest(c: SnippetCase) {
       time_zone: TZ,
       days: upcomingDays(c.today),
       members: MEMBERS,
-      messages: c.messages.map((m, index) => ({ index, from: m.author, text: m.body, new: true })),
+      messages: c.messages.map((m, index) => ({ index, from: m.author, text: m.body, ...(asksAi(m.body) ? { to_assistant: true } : {}), new: true })),
     },
     timeoutMs: 20_000,
   });
@@ -125,7 +125,7 @@ const falsePositives = casualCases.length - cOk;
 console.log(`\nmodel ${ILMU_MODEL}`);
 console.log(`quick-add ${q}/20 (target 18)`);
 console.log(`snippets ${s}/20 (target 16)`);
-console.log(`casual false ${falsePositives}/20 (target at most 2)`);
+console.log(`casual false ${falsePositives}/${casualCases.length} (target at most 2)`);
 const pass = q >= 18 && s >= 16 && falsePositives <= 2;
 console.log(pass ? 'PASS' : 'FAIL');
 process.exit(pass ? 0 : 1);

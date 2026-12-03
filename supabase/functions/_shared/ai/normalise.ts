@@ -45,6 +45,29 @@ export function planCards<T extends { key: string; sourceMessageId: string }>(
   return { insert, move };
 }
 
+/** "@AI" as a word: the message asks FamilyHub AI, which answers it itself (DEC-25, DEC-27). */
+export function asksAi(text: string | null | undefined): boolean {
+  return /(^|[^\p{L}\p{N}_@.])@ai(?![\p{L}\p{N}_])/iu.test(text ?? '');
+}
+
+// Words that ask for something to be done, or say something is needed (DEC-27). A
+// reminder card needs one in its message: "wish to start chatting at 3pm" has none.
+const TASK_WORDS = [
+  'need', 'needs', 'needed', 'have to', 'has to', 'must', 'should', 'remember', 'remind', 'forget', 'forgot',
+  'buy', 'get', 'grab', 'pick up', 'pick', 'bring', 'take', 'pay', 'call', 'phone', 'book', 'renew', 'return',
+  'send', 'fetch', 'collect', 'order', 'fix', 'clean', 'cook', 'prepare', 'wash', 'feed', 'water', 'check',
+  'submit', 'sign', 'top up', 'refill', 'want', 'wants', 'out of', 'run out', 'running out', 'ran out',
+  'finished', 'empty', 'please', 'pls', 'plz', 'help', "don't", 'dont', 'do not', 'can someone', 'can anyone',
+  'can you', 'could someone', 'could you', 'tolong', 'beli', 'ambil', 'jangan lupa', 'ingat', 'perlu', 'kena',
+  'nak', 'bayar', 'hantar', 'habis',
+];
+const TASK_CUE = new RegExp(`(^|[^\\p{L}])(${TASK_WORDS.map((w) => w.replace(/['\s]/g, (c) => (c === ' ' ? '\\s+' : "['’]?"))).join('|')})(?![\\p{L}])|记得|别忘|不要忘|需要|帮忙|帮我|要买|买|提醒`, 'iu');
+
+/** True when the text asks for something to be done or says something is needed. */
+export function hasTaskCue(text: string | null | undefined): boolean {
+  return TASK_CUE.test(text ?? '');
+}
+
 const EMOJI_ONLY = /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u;
 
 /** Null, fewer than 4 characters, or only emoji and spaces: not worth an AI check. */

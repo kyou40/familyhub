@@ -3,6 +3,7 @@
 // The model's reply is untrusted data: every field is checked, anything invalid is dropped.
 import { z } from 'zod';
 import { LIMITS, charLength } from '../limits.ts';
+import { asksAi, hasTaskCue } from './normalise.ts';
 import type { EventRepeat } from '../recurrence.ts';
 
 export const EVENT_CATEGORIES = ['medical', 'family', 'work_school', 'birthday', 'other'] as const;
@@ -160,6 +161,9 @@ function findMember(name: unknown, members: Record<string, string>): [string, st
   return hit ?? null;
 }
 
+/** FR-062: a card's time must come from the message: a number, or a word for a time of day. */
+const TIME_CUE = /\d|\b(noon|midday|midnight|morning|afternoon|evening|tonight|night|pagi|tengah hari|petang|malam)\b|点|早上|中午|下午|晚上/i;
+
 const REPEAT_CUE = /\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
 const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
 
@@ -282,6 +286,10 @@ export function validateSuggestions(
     }
     const sourceText = ctx.messageTexts?.[source];
     if (sourceText !== undefined && !grounded(title, sourceText)) continue;
+    // DEC-27: a message to @AI is answered by FamilyHub AI, never turned into a card;
+    // a reminder needs words that ask for something to be done.
+    if (sourceText !== undefined && asksAi(sourceText)) continue;
+    if (s.kind === 'reminder' && sourceText !== undefined && !hasTaskCue(sourceText)) continue;
     const proposed = s.date == null ? null : dateInWindow(s.date, ctx.today);
     const date = proposed && alignToWeekday(sourceText, proposed, ctx.today);
     if (s.date != null && !date) continue;
@@ -290,7 +298,7 @@ export function validateSuggestions(
       kind: s.kind,
       title,
       date,
-      time: time(s.time),
+      time: sourceText !== undefined && !TIME_CUE.test(sourceText) ? null : time(s.time),
       // FR-062 applies to cards too: a person only when the message names them.
       person: person && namedIn(ctx.messageTexts ? sourceText ?? '' : undefined, person) ? person : null,
       source,

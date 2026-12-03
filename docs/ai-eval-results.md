@@ -29,6 +29,13 @@ ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts
 | 5, 2 December: wants, needs and "remember to" are reminders; voice-note wording (DEC-25) | 20/20 | 19/20 | 1/20 | Pass |
 | 6, 3 December: place cards from messages and videos (DEC-26) | 20/20 | 19/20 | 2/20 | Pass |
 | 7, 3 December: questions about who did something are not reminders | 20/20 | 19/20 | 0/20 | Pass |
+| 8, 3 December: @AI requests and wishes give no card; 5 more casual cases (DEC-27) | 20/20 | 19/20 | 1/25 | Pass |
+
+Run 8 added the owner's two cases to the casual set ("@AI Suggest dinner for us later..We have fresh
+meat in fridge" and "I'm glad to receive this praise from you, wish to start chatting with you all
+later 3pm") plus three like them; all give no card now. The server also drops a card's time when the
+message gives none, so "Looking forward to seeing everyone at dinner later!" no longer gets an
+invented 7 PM (it can still get an all-day Dinner card, the one casual miss).
 
 Run 5 also checked by hand: "I want some eggs!" gives "Buy eggs", "We are out of rice" gives
 "Buy rice", while "I want to sleep", "I miss you all" and "haha I want that too" give nothing.
