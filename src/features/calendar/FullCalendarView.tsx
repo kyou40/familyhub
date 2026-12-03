@@ -39,6 +39,9 @@ export default function FullCalendarView({
         now={() => wallClock(new Date().toISOString(), timeZone)}
         height="auto"
         firstDay={1}
+        // Every event in a month looks the same, dot, time and title, whether it was typed
+        // in the form or added by the AI, timed or all-day (DEC-26).
+        eventDisplay={view === 'month' ? 'list-item' : 'auto'}
         headerToolbar={{ left: 'prev,next today', center: 'title', right: '' }}
         events={instances.map((i) => ({
           id: i.key,

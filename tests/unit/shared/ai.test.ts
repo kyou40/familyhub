@@ -109,7 +109,7 @@ describe('validateDraftEvents (FR-062 to FR-064)', () => {
   });
   it('falls back to safe values for an unknown category, repeat or reminder', () => {
     const r = validateDraftEvents(event({ date: '2026-12-05', category: 'party', repeat: 'daily', reminder_minutes: 5 }), ctx);
-    expect(r).toEqual({ ok: [expect.objectContaining({ category: 'other', repeat: 'none', reminder_minutes: null })] });
+    expect(r).toEqual({ ok: [expect.objectContaining({ category: 'family', repeat: 'none', reminder_minutes: null })] });
   });
   it('drops an end time that is not after the start', () => {
     const r = validateDraftEvents(event({ date: '2026-12-05', start_time: '19:00', end_time: '18:00' }), ctx);

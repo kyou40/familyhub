@@ -48,7 +48,7 @@ function toDraft(s: SuggestionRow): DraftEvent {
     end_time: null,
     place: null,
     participants: person_id ? [person_id] : [],
-    category: 'other',
+    category: 'family', // DEC-26: the event form's default
     repeat: 'none',
     reminder_minutes: null,
   };

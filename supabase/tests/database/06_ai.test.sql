@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select tests.create_user('mum');
 select tests.create_user('dad');
@@ -95,6 +95,19 @@ select is(public.ai_usage_on((select fam from ids), tests.uid('mum'), 'quick_add
 select ok((select prosrc ilike '%timeout_milliseconds := 30000%' from pg_proc
             where oid = 'public.tg_chat_after_insert_ai'::regproc),
   'the chat trigger gives chat-suggest 30 seconds');
+
+-- DEC-26: an event saved straight from a card gets the event form's default category.
+reset role;
+update public.profiles set ai_events_without_asking = true where id = tests.uid('mum');
+set local role service_role;
+insert into public.ai_suggestions (family_id, source_message_id, kind, title, details, dedupe_key)
+select fam, msg, 'event', 'Picnic', '{"date":"2026-12-06","time":null}', 'event|picnic|2026-12-06' from ids;
+reset role;
+select tests.login_as('mum');
+select is(
+  (public.accept_suggestion((select id from public.ai_suggestions where title = 'Picnic' and family_id = (select fam from ids)), 'event'))
+    ->'event'->>'category',
+  'family', 'an AI event looks like one added by hand (Family by default)');
 
 select * from finish();
 rollback;

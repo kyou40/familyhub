@@ -177,7 +177,7 @@ function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | 
         .filter((m): m is [string, string] => m !== null && namedIn(ctx.text, m[0]))
         .map(([, id]) => id)
     : [];
-  const category = EVENT_CATEGORIES.includes(raw.category as Category) ? (raw.category as Category) : 'other';
+  const category = EVENT_CATEGORIES.includes(raw.category as Category) ? (raw.category as Category) : 'family'; // DEC-26: the event form's default
   // FR-062: no invented details. A repeat or reminder needs words for it in the sentence.
   const asksRepeat = ctx.text === undefined || REPEAT_CUE.test(ctx.text);
   const asksReminder = ctx.text === undefined || REMINDER_CUE.test(ctx.text);
