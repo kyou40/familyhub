@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -42,10 +42,16 @@ export function PlacesSection({
   shares,
   names,
   now,
+  actions,
+  belowMap,
 }: {
   shares: LocationShare[];
   names: Record<string, string>;
   now: string;
+  /** Buttons shown beside Add place (Share location, DEC-30). */
+  actions?: ReactNode;
+  /** Shown right under the map (who is sharing, DEC-30). */
+  belowMap?: ReactNode;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -195,12 +201,15 @@ export function PlacesSection({
         <h2 id="loc-places" className="text-xl font-semibold">
           {t('places.title')}
         </h2>
-        {!picking ? (
-          <Button onClick={startAdding}>
-            <Plus className="h-5 w-5" aria-hidden />
-            {t('places.add')}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {actions}
+          {!picking ? (
+            <Button onClick={startAdding}>
+              <Plus className="h-5 w-5" aria-hidden />
+              {t('places.add')}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {picking ? (
@@ -252,6 +261,27 @@ export function PlacesSection({
         </div>
       ) : null}
 
+      {kinds.length > 1 ? (
+        <div role="group" aria-label={t('places.filter')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {(['all', ...kinds] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={active === k}
+              onClick={() => setFilter(k)}
+              className={cn(
+                'flex min-h-touch shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-sm',
+                active === k ? 'border-primary bg-primary-soft font-semibold' : 'border-border',
+              )}
+            >
+              {k === 'all' ? null : <span aria-hidden>{PLACE_ICONS[k]}</span>}
+              {k === 'all' ? t('places.all') : t(`places.icons.${k}`)}
+              <span className="text-muted">{k === 'all' ? all.length : all.filter((p) => p.icon === k).length}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
         <MapView
           shares={shares}
@@ -265,26 +295,8 @@ export function PlacesSection({
         />
       </Suspense>
 
-      {kinds.length > 1 ? (
-        <div role="group" aria-label={t('places.filter')} className="flex flex-wrap gap-2">
-          {(['all', ...kinds] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={active === k}
-              onClick={() => setFilter(k)}
-              className={cn(
-                'flex min-h-touch items-center gap-1.5 rounded-full border-2 px-3 text-sm',
-                active === k ? 'border-primary bg-primary-soft font-semibold' : 'border-border',
-              )}
-            >
-              {k === 'all' ? null : <span aria-hidden>{PLACE_ICONS[k]}</span>}
-              {k === 'all' ? t('places.all') : t(`places.icons.${k}`)}
-              <span className="text-muted">{k === 'all' ? all.length : all.filter((p) => p.icon === k).length}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {belowMap}
+
 
       {list.length === 0 ? (
         <p className="text-muted">{t('places.empty')}</p>

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { rpc, unwrap } from '@/lib/rpc';
-import type { AvatarColor } from '@shared/limits';
+import type { AvatarColor, Theme } from '@shared/limits';
 
 export type Family = {
   id: string;
@@ -9,6 +9,8 @@ export type Family = {
   avatar_kind: 'color' | 'emoji';
   avatar_value: string;
   ai_suggestions_enabled: boolean;
+  /** The family's colour theme (DEC-30). */
+  theme: Theme;
   created_at: string;
 };
 
@@ -106,7 +108,7 @@ export function leaveFamily() {
 }
 
 export function updateFamily(
-  patch: Partial<Pick<Family, 'name' | 'avatar_kind' | 'avatar_value' | 'ai_suggestions_enabled'>>,
+  patch: Partial<Pick<Family, 'name' | 'avatar_kind' | 'avatar_value' | 'ai_suggestions_enabled' | 'theme'>>,
   id: string,
 ) {
   return supabase

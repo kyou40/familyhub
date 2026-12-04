@@ -5,7 +5,7 @@ test('TS-01: register, verify, create a family, invite and join in under 3 minut
   const started = Date.now();
   const { mum, dad } = await twoMembers(browser);
   for (const page of [mum, dad]) {
-    await page.goto('settings');
+    await page.goto('family');
     await expect(page.getByText('Mum Tan', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('Dad Tan', { exact: false }).first()).toBeVisible();
   }

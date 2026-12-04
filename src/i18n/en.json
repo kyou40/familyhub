@@ -215,7 +215,17 @@
       "version": "Version {{version}}",
       "feedback": "Send feedback"
     },
-    "titleWithProfile": "Profile and settings"
+    "titleWithProfile": "My settings",
+    "familyTitle": "Family settings",
+    "familyTheme": {
+      "title": "Family theme",
+      "hint": "The colour of FamilyHub for everyone in the family."
+    },
+    "familySections": {
+      "family": "Name and picture",
+      "theme": "Theme",
+      "ai": "AI suggestions"
+    }
   },
   "calendar": {
     "title": "Calendar",
@@ -796,7 +806,7 @@
     },
     "denied": "Location is blocked for FamilyHub. Allow location for this site in your browser settings, then try again.",
     "unavailable": "Your location is not available right now. Check that location services are on, then try again.",
-    "youShare": "You are sharing your location",
+    "youShare": "You are sharing your location.",
     "until": "Until {{when}}.",
     "untilStopped": "Until you stop.",
     "with": "Visible to {{names}}.",
@@ -807,7 +817,9 @@
     "banner_other": "Sharing your location with {{count}} people",
     "shared": "Shared with you",
     "nobody": "No one is sharing their location with you.",
-    "accuracy": "accurate to about {{metres}} m"
+    "accuracy": "accurate to about {{metres}} m",
+    "shareButton": "Share location",
+    "isSharing": "{{name}} is sharing"
   },
   "layout": {
     "resizePanel": "Resize the reminders panel"
@@ -864,7 +876,6 @@
   },
   "find": {
     "title": "Find a device",
-    "none": "No family device can be found yet.",
     "howTo": "To let the family find a phone or computer: on that device, open Profile and settings, Notifications, switch on notifications and tick \"Let my family find this device\".",
     "device": "{{name}}: {{label}}",
     "aDevice": "device",
@@ -898,7 +909,21 @@
         "sending": "Sending where this device is…",
         "sent": "{{name}} can now see where this device is.",
         "failed": "Location is not allowed, so its place was not sent."
-      }
+      },
+      "buttonNamed": "Make {{name}}’s {{label}} ring"
+    },
+    "search": "Search by email or name",
+    "noAccount": "No account matches.",
+    "noneMine": "No device registered for your account. Use Register this device on your phone.",
+    "noneTheirs": "No device registered for this account yet. They can tap Register this device on their phone.",
+    "google": "Android phone that is off or has no FamilyHub?",
+    "googleLink": "Use Google's Find Hub with that Gmail",
+    "register": {
+      "button": "Register this device",
+      "done": "This device can be found",
+      "denied": "Notifications are blocked for FamilyHub on this device. Allow them in the browser or phone settings, then try again.",
+      "unsupported": "This browser cannot get notifications, so it cannot be found.",
+      "iosInstall": "On iPhone, add FamilyHub to the Home Screen first (Share, Add to Home Screen), open it from there, then register."
     }
   }
 }

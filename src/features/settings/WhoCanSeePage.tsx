@@ -124,7 +124,7 @@ export function WhoCanSeePage() {
 
       <p className="text-sm text-muted">
         {t('whoCanSee.family')}{' '}
-        <Link to="/settings#family" className="underline underline-offset-4">
+        <Link to="/family" className="underline underline-offset-4">
           {t('settings.sections.family')}
         </Link>
       </p>

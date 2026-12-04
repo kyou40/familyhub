@@ -18,6 +18,7 @@ const ResetPage = page(() => import('@/features/auth/ResetPage'), 'ResetPage');
 const WelcomePage = page(() => import('@/features/family/WelcomePage'), 'WelcomePage');
 const JoinPage = page(() => import('@/features/family/JoinPage'), 'JoinPage');
 const SettingsRoute = page(() => import('@/features/settings/SettingsRoute'), 'SettingsRoute');
+const FamilySettingsPage = page(() => import('@/features/settings/FamilySettingsPage'), 'FamilySettingsPage');
 const CalendarPage = page(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
 const DashboardPage = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage');
 const LocationPage = page(() => import('@/features/location/LocationPage'), 'LocationPage');
@@ -71,6 +72,7 @@ export function AppRoutes() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings/who-can-see" element={<WhoCanSeePage />} />
           <Route path="/settings" element={<SettingsRoute />} />
+          <Route path="/family" element={<FamilySettingsPage />} />
           <Route path="*" element={<PlaceholderPage titleKey="errors.not_found.default" />} />
         </Route>
       </Routes>

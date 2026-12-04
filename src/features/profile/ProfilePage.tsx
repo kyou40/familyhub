@@ -8,7 +8,6 @@ import { SelectField } from '@/components/ui/select-field';
 import { useMe } from '@/features/auth/SessionContext';
 import { displayNameSchema } from '@/features/auth/schema';
 import { toAppError } from '@/lib/errors';
-import { AVATAR_COLORS, COLOR_HEX, type AvatarColor } from '@shared/limits';
 import { updateMe } from './api';
 
 function timeZones(): string[] {
@@ -16,13 +15,12 @@ function timeZones(): string[] {
   return intl.supportedValuesOf?.('timeZone') ?? ['Asia/Kuala_Lumpur', 'Asia/Singapore', 'UTC'];
 }
 
-/** Display name, avatar colour (8) and time zone (FR-098), at the top of Profile and settings (DEC-28). */
+/** Display name and time zone (FR-098), at the top of my settings (DEC-28); the avatar colour is in Appearance (DEC-30). */
 export function ProfileSection() {
   const { t } = useTranslation();
   const me = useMe();
   const queryClient = useQueryClient();
   const [name, setName] = useState(me.displayName);
-  const [color, setColor] = useState<AvatarColor>(me.avatarColor);
   const [tz, setTz] = useState(me.timeZone);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +32,7 @@ export function ProfileSection() {
     setBusy(true);
     setError(null);
     try {
-      await updateMe(me.id, { display_name: parsed.data, avatar_color: color, time_zone: tz });
+      await updateMe(me.id, { display_name: parsed.data, time_zone: tz });
       await queryClient.invalidateQueries();
     } catch (e) {
       setError(toAppError(e).message);
@@ -46,7 +44,7 @@ export function ProfileSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Avatar name={name || '?'} color={color} size="lg" />
+        <Avatar name={name || '?'} color={me.avatarColor} size="lg" />
         <span className="text-lg">{name}</span>
       </div>
       <TextField
@@ -55,31 +53,6 @@ export function ProfileSection() {
         autoComplete="name"
         onChange={(e) => setName(e.target.value)}
       />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-medium">{t('profile.color')}</legend>
-        <div className="flex flex-wrap gap-2">
-          {AVATAR_COLORS.map((c) => (
-            <label
-              key={c}
-              className="flex min-h-touch cursor-pointer items-center gap-2 rounded-lg border-2 border-border px-2 has-[:checked]:border-text"
-            >
-              <input
-                type="radio"
-                name="avatar-color"
-                className="sr-only"
-                checked={color === c}
-                onChange={() => setColor(c)}
-              />
-              <span
-                className="h-6 w-6 rounded-full"
-                style={{ backgroundColor: COLOR_HEX[c] }}
-                aria-hidden
-              />
-              <span>{t(`family.colors.${c}`)}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <SelectField
         label={t('profile.timeZone')}
         value={tz}

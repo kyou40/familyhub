@@ -55,9 +55,9 @@ export async function createFamily(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Family chat' })).toBeVisible({ timeout: 20_000 });
 }
 
-/** Creates an invite in Settings and returns its 8-character code. */
+/** Creates an invite in Family settings (DEC-30) and returns its 8-character code. */
 export async function createInvite(page: Page): Promise<string> {
-  await page.goto('settings');
+  await page.goto('family');
   await page.waitForLoadState('networkidle');
   const codes = page.locator('.font-mono');
   await page.getByRole('button', { name: 'Create invite' }).waitFor();

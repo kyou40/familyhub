@@ -18,7 +18,7 @@ export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   events: [['events']],
   event_participants: [['events']],
   ai_suggestions: [['ai_suggestions']],
-  families: [['families'], ['family_members']],
+  families: [['families'], ['family_members'], ['me']],
   family_members: [['families'], ['family_members'], ['me']],
   invites: [['invites']],
   notifications: [['notifications']],

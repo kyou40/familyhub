@@ -52,7 +52,7 @@ export async function fetchMe(session: Session): Promise<Me> {
   const user = session.user;
   const [profile, member] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('family_members').select('family_id').eq('user_id', user.id).maybeSingle(),
+    supabase.from('family_members').select('family_id, families(theme)').eq('user_id', user.id).maybeSingle(),
   ]);
   if (profile.error) throw toAppError(profile.error);
   if (member.error) throw toAppError(member.error);
@@ -64,11 +64,12 @@ export async function fetchMe(session: Session): Promise<Me> {
     avatarColor: p?.avatar_color ?? 'sky',
     timeZone: p?.time_zone ?? 'Asia/Kuala_Lumpur',
     textSize: p?.text_size ?? 'normal',
-    theme: p?.theme ?? 'blue',
+    // DEC-30: the colour theme is the family's.
+    theme: (member.data as { families?: { theme?: Theme } | null } | null)?.families?.theme ?? p?.theme ?? 'blue',
     emailConfirmed: Boolean(user.email_confirmed_at),
     familyId: (member.data as { family_id: string } | null)?.family_id ?? null,
     isDemo: p?.is_demo ?? false,
-    prefs: p?.notification_prefs ?? { missed: true, event: true, chat: false, chat_muted: false },
+    prefs: p?.notification_prefs ?? { missed: true, event: true, chat: true, chat_muted: false },
     quietHours: p?.quiet_hours ?? null,
     showMedTitlesInPush: p?.show_med_titles_in_push ?? false,
     hideAiCards: p?.hide_ai_cards ?? false,

@@ -52,6 +52,11 @@ export function ShareSheet({
 
   return (
     <div className="flex flex-col gap-4">
+      <ul className="list-disc pl-6 text-sm text-muted">
+        <li>{t('location.explain1')}</li>
+        <li>{t('location.explain2')}</li>
+        <li>{t('location.explain3')}</li>
+      </ul>
       <fieldset className="flex flex-col gap-2">
         <legend className="font-medium">{t('location.viewers')}</legend>
         {others.length === 0 ? <p className="text-muted">{t('location.noOthers')}</p> : null}

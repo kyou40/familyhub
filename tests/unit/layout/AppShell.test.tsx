@@ -53,7 +53,7 @@ describe('AppShell (F.2)', () => {
   it('links the family picture to the family settings and marks the active page (DEC-28)', () => {
     renderShell();
     const family = screen.getByRole('link', { name: /tan family: family settings/i });
-    expect(family).toHaveAttribute('href', '/settings#family');
+    expect(family).toHaveAttribute('href', '/family');
     const side = screen.getByRole('navigation', { name: 'Main' });
     expect(within(side).getByRole('link', { name: /calendar/i })).toHaveAttribute(
       'aria-current',

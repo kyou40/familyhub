@@ -4,14 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { SelectField } from '@/components/ui/select-field';
 import { useAuth } from '@/features/auth/SessionContext';
 import { AccountSection } from './sections/Account';
-import { AiSuggestionsSection } from './sections/AiSuggestions';
 import { AppearanceSection } from './sections/Appearance';
-import { FamilySection } from './sections/Family';
 import { NotificationsSection } from './sections/Notifications';
 
 const VERSION = '0.1.0';
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section
       id={id}
@@ -27,9 +25,9 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 /**
- * Profile and settings (FR-098, FR-099, DEC-28): one page, opened from the avatar in the
- * top bar; the family picture opens it at Family. A member without a family sees
- * Profile, Appearance, Language and Account.
+ * My settings (FR-098, FR-099, DEC-28, DEC-30), opened from the avatar in the top bar:
+ * Profile, Notifications, Appearance (avatar and text size), Language, Account and
+ * Privacy. The family's own settings are a separate page, opened from the family picture.
  */
 export function SettingsPage({ devices, profile }: { devices?: ReactNode; profile?: ReactNode }) {
   const { t } = useTranslation();
@@ -42,9 +40,8 @@ export function SettingsPage({ devices, profile }: { devices?: ReactNode; profil
   }, [hash]);
   const sections = [
     profile && ['profile', t('profile.title')],
-    ['family', t('settings.sections.family')],
+    !inFamily && ['family', t('settings.sections.family')],
     inFamily && ['notifications', t('settings.sections.notifications')],
-    inFamily && ['ai', t('settings.sections.ai')],
     ['appearance', t('settings.sections.appearance')],
     ['language', t('settings.sections.language')],
     ['account', t('settings.sections.account')],
@@ -79,17 +76,9 @@ export function SettingsPage({ devices, profile }: { devices?: ReactNode; profil
         </Section>
       ) : null}
       {inFamily ? (
-        <>
-          <Section id="family" title={t('settings.sections.family')}>
-            <FamilySection />
-          </Section>
-          <Section id="notifications" title={t('settings.sections.notifications')}>
-            <NotificationsSection devices={devices} />
-          </Section>
-          <Section id="ai" title={t('settings.sections.ai')}>
-            <AiSuggestionsSection />
-          </Section>
-        </>
+        <Section id="notifications" title={t('settings.sections.notifications')}>
+          <NotificationsSection devices={devices} />
+        </Section>
       ) : null}
       <Section id="appearance" title={t('settings.sections.appearance')}>
         <AppearanceSection />

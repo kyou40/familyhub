@@ -30,6 +30,8 @@ insert into public.chat_messages (family_id, body) select fam, '@AI ideas for di
 
 -- The Edge Function (service role) posts the answer as a reply.
 reset role;
+-- Dad has chat alerts off (they are on by default since DEC-30).
+update public.profiles set notification_prefs = notification_prefs || '{"chat": false}'::jsonb where id = tests.uid('dad');
 select lives_ok(
   $$ insert into public.chat_messages (family_id, body, ai, reply_to_id)
      select fam, 'Try nasi lemak.', true,

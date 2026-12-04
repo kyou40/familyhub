@@ -108,7 +108,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         {/* DEC-28: the family picture and name open the family's settings. */}
         <Link
-          to={f ? '/settings#family' : '/'}
+          to={f ? '/family' : '/'}
           className="flex min-h-touch min-w-0 items-center gap-2 rounded-lg px-1"
           aria-label={f ? t('nav.familySettings', { family: f.name }) : t('nav.home')}
         >

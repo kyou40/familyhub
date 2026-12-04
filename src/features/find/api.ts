@@ -57,6 +57,15 @@ export function useRecentFinds(enabled = true) {
   });
 }
 
+/** Each family member's login email (DEC-30): devices are found by the account they use. */
+export function useMemberEmails() {
+  return useQuery({
+    queryKey: ['member_emails'],
+    queryFn: () => rpc<{ user_id: string; email: string }[]>('family_member_emails'),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export const requestFind = (deviceId: string) =>
   invokeFunction<{ find: DeviceFind; pushed: boolean }>('find-device', { device_id: deviceId });
 
