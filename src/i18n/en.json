@@ -914,8 +914,8 @@
     },
     "search": "Search by email or name",
     "noAccount": "No account matches.",
-    "noneMine": "No device registered for your account. Use Register this device on your phone.",
-    "noneTheirs": "No device registered for this account yet. They can tap Register this device on their phone.",
+    "noneMine": "No device registered yet. Tap Register this device on each phone or laptop you want to find.",
+    "noneTheirs": "No device registered for this account yet. They can tap Register this device on their phone or laptop.",
     "google": "Android phone that is off or has no FamilyHub?",
     "googleLink": "Use Google's Find Hub with that Gmail",
     "register": {
@@ -924,6 +924,31 @@
       "denied": "Notifications are blocked for FamilyHub on this device. Allow them in the browser or phone settings, then try again.",
       "unsupported": "This browser cannot get notifications, so it cannot be found.",
       "iosInstall": "On iPhone, add FamilyHub to the Home Screen first (Share, Add to Home Screen), open it from there, then register."
+    },
+    "filter": "Show devices",
+    "show": {
+      "all": "All",
+      "mine": "My devices",
+      "others": "Others"
+    },
+    "thisDevice": "This device",
+    "name": "Device name",
+    "rename": "Rename",
+    "renameNamed": "Rename {{label}}",
+    "stop": "Stop finding",
+    "stopNamed": "Stop finding {{label}}",
+    "devicesOf": "{{name}}'s devices",
+    "notFindableList": "Your devices that cannot be found yet",
+    "notFindable": "Gets FamilyHub notifications, but the family cannot find it yet.",
+    "makeFindable": "Let family find it",
+    "makeFindableNamed": "Let family find {{label}}",
+    "copyFailed": "Could not copy the link. Open FamilyHub on the other device and go to Location.",
+    "add": {
+      "how": "Add another phone, tablet or laptop: open FamilyHub on it, sign in as {{email}}, go to Location and tap Register this device. Up to {{count}} devices per account.",
+      "full": "Your account has {{count}} devices, the most it can have. Remove one in Profile and settings, Notifications, to add another.",
+      "laptop": "Laptops work too, in Chrome, Edge, Firefox or Safari. A laptop rings only while it is awake with the browser running, and its place comes from Wi-Fi, so it is less exact than a phone.",
+      "copy": "Copy link to open this on another device",
+      "copied": "Link copied"
     }
   }
 }

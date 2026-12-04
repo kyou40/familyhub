@@ -261,6 +261,22 @@ export function PlacesSection({
         </div>
       ) : null}
 
+      <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
+        <MapView
+          shares={shares}
+          names={names}
+          now={now}
+          places={list}
+          focus={focus}
+          draft={draft && (picking || editing) ? draft : null}
+          onPick={picking ? (lat, lng) => void choose(lat, lng) : undefined}
+          onPlace={onPlace}
+        />
+      </Suspense>
+
+      {belowMap}
+
+      {/* DEC-32: the map first, then the filter right above the list it filters. */}
       {kinds.length > 1 ? (
         <div role="group" aria-label={t('places.filter')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {(['all', ...kinds] as const).map((k) => (
@@ -281,22 +297,6 @@ export function PlacesSection({
           ))}
         </div>
       ) : null}
-
-      <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
-        <MapView
-          shares={shares}
-          names={names}
-          now={now}
-          places={list}
-          focus={focus}
-          draft={draft && (picking || editing) ? draft : null}
-          onPick={picking ? (lat, lng) => void choose(lat, lng) : undefined}
-          onPlace={onPlace}
-        />
-      </Suspense>
-
-      {belowMap}
-
 
       {list.length === 0 ? (
         <p className="text-muted">{t('places.empty')}</p>

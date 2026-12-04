@@ -43,10 +43,12 @@ export type Device = {
   last_used_at: string | null;
   /** Find my device is on for it (DEC-29). */
   findable: boolean;
+  /** Phone, tablet or computer (DEC-32); unknown for devices registered before. */
+  kind: 'phone' | 'tablet' | 'computer' | null;
 };
 
 export async function listDevices(): Promise<Device[]> {
   return unwrap(
-    await supabase.from('push_subscriptions').select('id, endpoint, label, created_at, last_used_at, findable').order('created_at'),
+    await supabase.from('push_subscriptions').select('id, endpoint, label, created_at, last_used_at, findable, kind').order('created_at'),
   ) as Device[];
 }

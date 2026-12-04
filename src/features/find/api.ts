@@ -8,6 +8,7 @@ export type FindableDevice = {
   id: string;
   user_id: string;
   label: string;
+  kind: 'phone' | 'tablet' | 'computer' | null;
   last_lat: number | null;
   last_lng: number | null;
   last_accuracy_m: number | null;
@@ -79,6 +80,9 @@ export const reportLocation = (endpoint: string, pos: GeolocationPosition) =>
     p_lng: pos.coords.longitude,
     p_accuracy: Math.round(pos.coords.accuracy),
   });
+
+/** Names one of my devices, e.g. "Work laptop" (DEC-32). */
+export const renameDevice = (id: string, label: string) => rpc<void>('rename_my_device', { p_id: id, p_label: label });
 
 export const markFind = (endpoint: string, stopped: boolean) =>
   rpc<void>('mark_device_find', { p_endpoint: endpoint, p_stopped: stopped });

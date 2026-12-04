@@ -49,6 +49,7 @@ export async function enablePush(label: string): Promise<'enabled' | 'denied' | 
     p_p256dh: json.keys.p256dh,
     p_auth: json.keys.auth,
     p_label: label.slice(0, 60),
+    p_kind: deviceKind(),
   });
   return 'enabled';
 }
@@ -61,9 +62,19 @@ export async function removeDevice(endpoint: string): Promise<void> {
   unwrap(await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint));
 }
 
+export type DeviceKind = 'phone' | 'tablet' | 'computer';
+
+/** What this device is (DEC-32), so the family sees a phone or a laptop icon. */
+export function deviceKind(ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0): DeviceKind {
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'tablet';
+  if (/iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua))) return 'phone';
+  if (/Android|Tablet/.test(ua)) return 'tablet';
+  return 'computer';
+}
+
 export function deviceLabel(): string {
   const ua = navigator.userAgent;
-  const os = /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'This device';
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'Chromebook' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'This device';
   const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   return `${browser} on ${os}`;
 }
