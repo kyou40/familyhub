@@ -242,8 +242,12 @@ export function MessageList({
     if (!newest || document.visibilityState !== 'visible' || !nearBottom()) return;
     if (newest.created_at <= markedUpTo.current) return;
     markedUpTo.current = newest.created_at;
+    // DEC-33: the chat notices for what I have now seen are marked read with it.
     void markRead(newest.created_at).then(() =>
-      queryClient.invalidateQueries({ queryKey: ['chat_unread'] }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['chat_unread'] }),
+        queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+      ]),
     );
   }, [newest, queryClient]);
 
