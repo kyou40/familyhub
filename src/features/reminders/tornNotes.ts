@@ -1,6 +1,7 @@
-// Sticky notes torn off the Home reminders panel (DEC-21). Tearing off only hides
-// that one occurrence on this device: the reminder, its alerts and the Dashboard
-// are unchanged, and the next occurrence is a new note.
+// Sticky notes torn off the Home reminders panel (DEC-21). Tearing off hides that one
+// occurrence: on this device, and for a reminder everyone can see also on every
+// member's panel (DEC-31, stored in reminder_tear_offs). The reminder, its alerts and
+// the Dashboard are unchanged, and the next occurrence is a new note.
 import type { ReminderItem } from './selectors';
 
 const STORE = 'fh.tornNotes';

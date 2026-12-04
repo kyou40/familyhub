@@ -15,6 +15,7 @@ export const SIGNAL_KEYS: Record<string, QueryKey[]> = {
   chat_stars: [['chat_stars'], ['chat_messages', 'starred']],
   reminders: [['reminders'], ['reminder_logs']],
   reminder_logs: [['reminders'], ['reminder_logs']],
+  reminder_tear_offs: [['reminder_tear_offs']],
   events: [['events']],
   event_participants: [['events']],
   ai_suggestions: [['ai_suggestions']],

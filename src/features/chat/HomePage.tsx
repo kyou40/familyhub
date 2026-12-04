@@ -10,7 +10,6 @@ import { deleteMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
 import { MessageList } from './MessageList';
 import type { Author, BubbleMessage } from './MessageBubble';
-import { VoiceRecorder } from './VoiceRecorder';
 import { removeVoiceFile, sendVoiceMessage } from './voice';
 
 // Loaded on first use (NFR-02): the Starred list and the Add to album sheet.
@@ -19,6 +18,8 @@ const AddToAlbumSheet = lazy(() => import('./AddToAlbumSheet').then((m) => ({ de
 import { isVideoFile, removeChatPhotoFiles, sendPhotoMessage } from './photos';
 import { AI_MENTION, authorKey } from './mentions';
 
+// NFR-02: the recorder loads just after Home appears; the mic button shows a moment later.
+const VoiceRecorder = lazy(async () => ({ default: (await import('./VoiceRecorder')).VoiceRecorder }));
 const ChatVideo = lazy(async () => ({ default: (await import('./ChatVideo')).ChatVideo }));
 // NFR-02: media bubbles load on first use, keeping Home's first load within budget.
 const ChatPhoto = lazy(async () => ({ default: (await import('./ChatPhoto')).ChatPhoto }));
@@ -243,7 +244,11 @@ export function HomePage({
               .filter((m) => m.user_id !== me.id)
               .map((m) => ({ id: m.user_id, name: m.display_name, color: m.avatar_color })),
           ]}
-          extras={<VoiceRecorder onSend={onSendVoice} onError={(msg) => toast.error(msg)} />}
+          extras={
+            <Suspense fallback={null}>
+              <VoiceRecorder onSend={onSendVoice} onError={(msg) => toast.error(msg)} />
+            </Suspense>
+          }
         />
       </section>
       {side}

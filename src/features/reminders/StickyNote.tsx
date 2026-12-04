@@ -1,4 +1,7 @@
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
+import { rpc } from '@/lib/rpc';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,18 +21,45 @@ const BG: Record<NoteColor, string> = {
 
 const TICKABLE = new Set<ReminderItem['status']>(['due', 'overdue', 'missed']);
 
-/** Notes torn off on this device (DEC-21); no pop-up confirms it (DEC-25). */
+/**
+ * Torn-off notes (DEC-21, DEC-25, DEC-31): a reminder everyone can see comes off every
+ * member's panel, live; a private one only on this device. No pop-up confirms it.
+ */
 export function useTornNotes() {
+  const queryClient = useQueryClient();
   const [torn, setTorn] = useState(() => loadTorn());
-  const tear = useCallback((item: ReminderItem) => {
-    const key = noteKey(item);
-    setTorn((prev) => {
-      const next = { ...prev, [key]: Date.now() };
-      saveTorn(next);
-      return next;
-    });
-  }, []);
-  const visible = useCallback((items: ReminderItem[]) => items.filter((i) => !torn[noteKey(i)]), [torn]);
+  const shared = useQuery({
+    queryKey: ['reminder_tear_offs'],
+    queryFn: async () => {
+      const { data } = await supabase.from('reminder_tear_offs').select('reminder_id, occurrence_at');
+      return (data ?? []) as { reminder_id: string; occurrence_at: string }[];
+    },
+  });
+  const sharedKeys = useMemo(
+    () => new Set((shared.data ?? []).map((r) => noteKey({ reminderId: r.reminder_id, at: new Date(r.occurrence_at).toISOString() }))),
+    [shared.data],
+  );
+  const tear = useCallback(
+    (item: ReminderItem) => {
+      const key = noteKey(item);
+      setTorn((prev) => {
+        const next = { ...prev, [key]: Date.now() };
+        saveTorn(next);
+        return next;
+      });
+      if (item.visibility === 'everyone') {
+        void rpc('tear_off_reminder', { p_reminder: item.reminderId, p_at: item.at })
+          .then(() => queryClient.invalidateQueries({ queryKey: ['reminder_tear_offs'] }))
+          .catch(() => undefined);
+      }
+    },
+    [queryClient],
+  );
+  const visible = useCallback(
+    (items: ReminderItem[]) =>
+      items.filter((i) => !torn[noteKey(i)] && !sharedKeys.has(noteKey({ reminderId: i.reminderId, at: new Date(i.at).toISOString() }))),
+    [torn, sharedKeys],
+  );
   return { tear, visible };
 }
 
