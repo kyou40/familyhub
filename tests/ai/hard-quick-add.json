@@ -1,0 +1,12 @@
+[
+  { "text": "makan malam rumah nenek Sabtu ni pukul 8 malam", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "dinner|makan|nenek|grandma", "date": "2026-12-05", "all_day": false, "time": "20:00" } },
+  { "text": "下星期三下午三点看牙医", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "牙医|dentist|牙", "date": "2026-12-09", "all_day": false, "time": "15:00" } },
+  { "text": "Adam swimming every Saturday 9am", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "swim", "date": "2026-12-05", "all_day": false, "time": "09:00" } },
+  { "text": "Aisyah's recital on the 20th at half past six in the evening", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "recital", "date": "2026-12-20", "all_day": false, "time": "18:30" } },
+  { "text": "lunch with Auntie Mei day after tomorrow 12.30pm", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "lunch", "date": "2026-12-03", "all_day": false, "time": "12:30" } },
+  { "text": "Hari Sukan sekolah 17 Dis", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "sukan|sport", "date": "2026-12-17", "all_day": true } },
+  { "text": "Family trip to Cameron Highlands 26 Dec", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "cameron|trip", "date": "2026-12-26", "all_day": true } },
+  { "text": "school party on the last Friday of December at 2pm", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "party", "date": "2026-12-25", "all_day": false, "time": "14:00" } },
+  { "text": "lusa pukul 10 pagi servis kereta", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "servis|service|kereta|car", "date": "2026-12-03", "all_day": false, "time": "10:00" } },
+  { "text": "明天晚上七点半家庭聚餐", "today": "2026-12-01", "tz": "Asia/Kuala_Lumpur", "expect": { "title_contains": "聚餐|dinner|家庭|family", "date": "2026-12-02", "all_day": false, "time": "19:30" } }
+]

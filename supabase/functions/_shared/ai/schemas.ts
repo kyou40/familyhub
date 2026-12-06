@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { LIMITS, charLength } from '../limits.ts';
 import { asksAi, hasTaskCue } from './normalise.ts';
+import { hasDayCue, resolveDate } from './dates.ts';
 import type { EventRepeat } from '../recurrence.ts';
 
 export const EVENT_CATEGORIES = ['medical', 'family', 'work_school', 'birthday', 'other'] as const;
@@ -52,59 +53,23 @@ function namedIn(text: string | undefined, name: string): boolean {
   return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, 'iu').test(text);
 }
 
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-
-/**
- * Models miscount weekdays even with a day table. When the text names weekdays, the
- * date must fall on one of them. With exactly one named, a miscounted date moves to
- * that weekday's next occurrence (today only when the text says today or tonight);
- * with several, a mismatched date is dropped (null).
- */
-function alignToWeekday(text: string | undefined, date: string, today: string): string | null {
-  if (text === undefined) return date;
-  const named = WEEKDAYS.filter((d) => new RegExp(`\\b${d}\\b`, 'i').test(text));
-  // "tonight", "today" and "tomorrow" (without a weekday) name exactly one day.
-  if (named.length === 0) {
-    const soon = /\btomorrow\b/i.test(text);
-    const now = /\b(today|tonight)\b/i.test(text);
-    if (soon !== now) {
-      const d = new Date(`${today}T12:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + (soon ? 1 : 0));
-      return d.toISOString().slice(0, 10);
-    }
-  }
-  if (named.length === 0) return date;
-  const onNamedDay = named.includes(WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!);
-  if (named.length > 1) return onNamedDay ? date : null;
-  const start = new Date(`${today}T12:00:00Z`);
-  const ahead = (WEEKDAYS.indexOf(named[0]!) - start.getUTCDay() + 7) % 7;
-  start.setUTCDate(start.getUTCDate() + (ahead === 0 && !/\b(today|tonight)\b/i.test(text) ? 7 : ahead));
-  const first = start.toISOString().slice(0, 10);
-  // A weekday on its own, "this X" and "next X" all mean the first such day (spec D.6);
-  // models sometimes skip a week (DEC-24). A written date or "next week" keeps the later one.
-  if (onNamedDay && (EXPLICIT_DATE.test(text) || LATER_WEEK.test(text))) return date;
-  return first;
-}
-
-const MONTHS = 'jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?';
-const EXPLICIT_DATE = new RegExp(
-  `\\b\\d{1,2}(st|nd|rd|th)?\\s+(${MONTHS})\\b|\\b(${MONTHS})\\s+\\d{1,2}\\b|\\b\\d{1,2}[/.-]\\d{1,2}\\b|\\bthe\\s+\\d{1,2}(st|nd|rd|th)\\b`,
-  'i',
-);
-const LATER_WEEK = /\b(next|following)\s+week\b|\bweek\s+after\b|\bin\s+(two|2|three|3)\s+weeks\b/i;
-
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'our', 'your', 'have', 'has', 'had', 'will', 'can', 'need', 'needs', 'want',
   'get', 'let', 'lets', 'some', 'more', 'later', 'today', 'tonight', 'tomorrow', 'from', 'this', 'that',
   'there', 'please', 'someone', 'help', 'remind', 'reminder', 'don', 'forget',
 ]);
+const HAN = /\p{Script=Han}/u;
+/** Chinese has no spaces: a run of characters counts by its pairs ("\u5e26\u96e8\u4f1e" \u2192 \u5e26\u96e8, \u96e8\u4f1e). */
+const pairs = (run: string) => Array.from({ length: Math.max(1, run.length - 1) }, (_, i) => run.slice(i, i + 2));
 const words = (s: string) =>
   new Set(
     s
       .toLowerCase()
       .replace(/['\u2019]s\b/g, '')
+      .replace(/(\p{Script=Han}+)/gu, ' $1 ')
       .split(/[^\p{L}\p{N}]+/u)
-      .filter((w) => w.length >= 3 && !STOPWORDS.has(w))
+      .flatMap((w) => (HAN.test(w) ? pairs(w) : [w]))
+      .filter((w) => (HAN.test(w) ? w.length === 2 : w.length >= 3 && !STOPWORDS.has(w)))
       .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
   );
 
@@ -164,13 +129,24 @@ function findMember(name: unknown, members: Record<string, string>): [string, st
 /** FR-062: a card's time must come from the message: a number, or a word for a time of day. */
 const TIME_CUE = /\d|\b(noon|midday|midnight|morning|afternoon|evening|tonight|night|pagi|tengah hari|petang|malam)\b|点|早上|中午|下午|晚上/i;
 
+// DEC-35: no card for what is already done, not needed or called off.
+const NOT_NEEDED =
+  /(?<![\p{L}])(no need|not needed|no longer need|don['’]?t need|do not need|already (bought|got|have|did|done|paid|picked|booked|called|sent|ordered|took|brought|renewed)|(bought|got|paid|did|done) (it |them |that )?already|dah (beli|ada|bayar|ambil)|sudah (beli|ada|bayar|ambil)|tak payah|tak perlu|tidak perlu)(?![\p{L}])|不用|不需要|不必|已经/iu;
+const CALLED_OFF = /(?<![\p{L}])(cancell?ed|called off|never ?mind|tak jadi|(dah|sudah) batal|dibatalkan)(?![\p{L}])|取消了|不去了/iu;
+const PLEASANTRY = /(?<![\p{L}])(looking forward|can['’]?t wait|see you|hope|wish|glad|excited)(?![\p{L}])/iu;
+const LATER = /(?<![\p{L}])(later|nanti)(?![\p{L}])|待会|等一下|一会儿/iu;
+// A clock time with no day ("Dinner at Grandma at 7pm") is today, like "later".
+const CLOCK = /(?<![\p{L}])(at\s+\d|pukul)|\d\s*(am|pm)(?![\p{L}])|\d[:.]\d\d|\d点/iu;
+// "ok I'll do it": a reply agreeing to a task asked about just before (DEC-35).
+const AGREES = /(?<![\p{L}])(i['’]?ll|i will|i can|let me|ok|okay|sure|boleh|saya (boleh|ambil|pergi))(?![\p{L}])|我来|我去|我可以/iu;
+
 const REPEAT_CUE = /\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
 const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
 
 function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
   const title = text(raw.title, LIMITS.eventTitle.max);
   const proposed = dateInWindow(raw.date, ctx.today);
-  const date = proposed && alignToWeekday(ctx.text, proposed, ctx.today);
+  const date = proposed && resolveDate(ctx.text, proposed, ctx.today);
   if (!title || !date) return null;
   const start = time(raw.start_time);
   let end = start ? time(raw.end_time) : null;
@@ -285,13 +261,27 @@ export function validateSuggestions(
       source = repeatedAt;
     }
     const sourceText = ctx.messageTexts?.[source];
-    if (sourceText !== undefined && !grounded(title, sourceText)) continue;
+    // A reply agreeing to do a task ("ok I'll do it") stands for the request just before it.
+    const thread =
+      sourceText !== undefined && s.kind === 'reminder' && AGREES.test(sourceText)
+        ? ctx.messageTexts!.slice(Math.max(0, source - 3), source + 1)
+        : sourceText === undefined ? [] : [sourceText];
+    if (sourceText !== undefined && !thread.some((t) => grounded(title, t))) continue;
     // DEC-27: a message to @AI is answered by FamilyHub AI, never turned into a card;
     // a reminder needs words that ask for something to be done.
     if (sourceText !== undefined && asksAi(sourceText)) continue;
-    if (s.kind === 'reminder' && sourceText !== undefined && !hasTaskCue(sourceText)) continue;
+    if (s.kind === 'reminder' && sourceText !== undefined && !thread.some(hasTaskCue)) continue;
+    if (sourceText !== undefined && CALLED_OFF.test(sourceText)) continue;
+    if (s.kind === 'reminder' && sourceText !== undefined && NOT_NEEDED.test(sourceText)) continue;
+    // DEC-35: an event needs a day in the words, here or earlier in the exchange; "later"
+    // counts as today unless it is only a pleasantry ("looking forward to dinner later").
+    if (s.kind === 'event' && sourceText !== undefined) {
+      const said = ctx.messageTexts!.slice(Math.max(0, source - 3), source + 1);
+      const dayKnown = said.some((t) => hasDayCue(t, ctx.today)) || ((LATER.test(sourceText) || CLOCK.test(sourceText)) && !PLEASANTRY.test(sourceText));
+      if (!dayKnown) continue;
+    }
     const proposed = s.date == null ? null : dateInWindow(s.date, ctx.today);
-    const date = proposed && alignToWeekday(sourceText, proposed, ctx.today);
+    const date = proposed && resolveDate(sourceText, proposed, ctx.today);
     if (s.date != null && !date) continue;
     const person = findMember(s.person, ctx.memberFirstNames)?.[0] ?? null;
     out.push({

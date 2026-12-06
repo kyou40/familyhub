@@ -116,16 +116,40 @@ async function runSet<C>(label: string, cases: C[], run: (c: C) => Promise<[bool
   return passed;
 }
 
-const q = await runSet('quick-add', load<QuickCase>('quick-add'), quickAdd, (c) => c.text);
-const s = await runSet('snippet', load<SnippetCase>('chat-snippets'), snippet, (c) => c.messages.map((m) => m.body).join(' / '));
-const casualCases = load<SnippetCase>('casual');
-const cOk = await runSet('casual', casualCases, casual, (c) => c.messages.map((m) => m.body).join(' / '));
-const falsePositives = casualCases.length - cOk;
+// Which sets to run: all by default, or e.g. `-- hard` for the harder ones only (DEC-35).
+const only = process.argv[2];
+const want = (name: string) => !only || name.startsWith(only) || only === name;
 
-console.log(`\nmodel ${ILMU_MODEL}`);
-console.log(`quick-add ${q}/20 (target 18)`);
-console.log(`snippets ${s}/20 (target 16)`);
-console.log(`casual false ${falsePositives}/${casualCases.length} (target at most 2)`);
-const pass = q >= 18 && s >= 16 && falsePositives <= 2;
+const results: { name: string; passed: number; total: number; target: number; casual?: boolean }[] = [];
+async function runNamed(name: string, kind: 'quick' | 'snippet' | 'casual', target: number) {
+  if (!want(name)) return;
+  const cases = load<never>(name);
+  const run = kind === 'quick' ? quickAdd : kind === 'snippet' ? snippet : casual;
+  const describe = (c: QuickCase | SnippetCase) =>
+    'text' in c ? c.text : c.messages.map((m) => m.body).join(' / ');
+  const passed = await runSet(name, cases, run as (c: never) => Promise<[boolean, string]>, describe as (c: never) => string);
+  results.push({ name, passed, total: cases.length, target, casual: kind === 'casual' });
+}
+
+await runNamed('quick-add', 'quick', 18);
+await runNamed('chat-snippets', 'snippet', 16);
+await runNamed('casual', 'casual', 2);
+await runNamed('hard-quick-add', 'quick', 8);
+await runNamed('hard-snippets', 'snippet', 12);
+await runNamed('hard-casual', 'casual', 1);
+
+console.log(`
+model ${ILMU_MODEL}`);
+let pass = true;
+for (const r of results) {
+  if (r.casual) {
+    const wrong = r.total - r.passed;
+    console.log(`${r.name} false cards ${wrong}/${r.total} (target at most ${r.target})`);
+    pass &&= wrong <= r.target;
+  } else {
+    console.log(`${r.name} ${r.passed}/${r.total} (target ${r.target})`);
+    pass &&= r.passed >= r.target;
+  }
+}
 console.log(pass ? 'PASS' : 'FAIL');
 process.exit(pass ? 0 : 1);

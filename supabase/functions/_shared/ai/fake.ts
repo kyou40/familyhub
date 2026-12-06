@@ -48,7 +48,12 @@ export async function fakeIlmu(system: string, user: unknown): Promise<unknown> 
   if (all.includes('[ai-down]')) throw new AiUnavailableError('fake outage');
 
   if (system === AI_REPLY_SYSTEM) {
-    const r = user as { request: string; quoted: string | null };
+    const r = user as { request: string; quoted: string | null; agenda?: { date: string; time: string | null; title: string }[] };
+    // DEC-35: a question about plans is answered from the agenda.
+    if (/\b(what'?s on|plans?|schedule|coming up)\b/i.test(r.request) && r.agenda) {
+      const list = r.agenda.slice(0, 3).map((i) => `- ${i.title}, ${i.date}${i.time ? ` ${i.time}` : ''}`);
+      return { reply: list.length ? `Coming up:\n${list.join('\n')}` : 'I do not see anything in the calendar.' };
+    }
     return { reply: `You asked: ${r.request.replace(/@ai\b/gi, '').trim()}${r.quoted ? ` (about: ${r.quoted})` : ''}` };
   }
 

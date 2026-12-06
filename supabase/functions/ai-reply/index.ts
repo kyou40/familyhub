@@ -1,6 +1,7 @@
 // POST /functions/v1/ai-reply {message_id}, header x-cron-secret (DEC-25).
 // Called by the chat insert trigger when a message says @AI. Sends the request, the
-// message it replies to and the 12 messages before it to the AI service, then posts the
+// message it replies to, the 12 messages before it and the family's plans for the next
+// month that the asker may see (DEC-35) to the AI service, then posts the
 // answer as a FamilyHub AI message replying to the request. With AI switched off for the
 // family, or a daily limit reached, it answers with a fixed sentence and sends nothing.
 import { z } from 'zod';
@@ -13,11 +14,13 @@ import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { AI_REPLY_SYSTEM } from '../_shared/ai/prompts.ts';
 import { aiReplyText } from '../_shared/ai/reply.ts';
+import { buildAgenda, type AgendaEvent, type AgendaReminder } from '../_shared/ai/agenda.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 
 const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const CONTEXT = 12;
+const AGENDA_DAYS = 31; // DEC-35: @AI sees the family's plans for the next month
 const Body = z.object({ message_id: z.string().uuid() });
 type Row = {
   id: string;
@@ -95,7 +98,10 @@ Deno.serve(async (req) => {
   if ((mine as number) >= LIMITS.aiRepliesPerMemberPerDay) return answer(MEMBER_CAP);
   if ((family_used as number) >= LIMITS.aiRepliesPerFamilyPerDay) return answer(FAMILY_CAP);
 
-  const [{ data: before }, quotedRow, { byId }] = await Promise.all([
+  const now = new Date();
+  const fromIso = new Date(now.getTime() - 86_400_000).toISOString();
+  const yesterday = fromIso.slice(0, 10);
+  const [{ data: before }, quotedRow, { byId }, { data: eventRows }, { data: reminderRows }] = await Promise.all([
     admin
       .from('chat_messages')
       .select(COLS)
@@ -108,10 +114,34 @@ Deno.serve(async (req) => {
       ? admin.from('chat_messages').select(COLS).eq('id', msg.reply_to_id).eq('family_id', familyId).maybeSingle()
       : Promise.resolve({ data: null }),
     memberNames(admin, familyId),
+    // Events every member can see; repeating ones, and one-off ones not yet over.
+    admin
+      .from('events')
+      .select('title, place, all_day, starts_at, start_date, end_date, repeat, time_zone, everyone, event_participants(user_id)')
+      .eq('family_id', familyId)
+      .or(`repeat.neq.none,starts_at.gte.${fromIso},start_date.gte.${yesterday},end_date.gte.${yesterday}`)
+      .limit(500),
+    // Reminders are filtered to the ones the asker may read in buildAgenda.
+    admin
+      .from('reminders')
+      .select('title, starts_at, time_zone, repeat_rule, end_date, for_user_id, created_by, alert_user_id, visibility')
+      .eq('family_id', familyId)
+      .or(`repeat_rule.not.is.null,starts_at.gte.${fromIso}`)
+      .limit(500),
   ]);
   const nameOf = (m: Row) => (m.ai ? 'FamilyHub AI' : (m.author_id && byId[m.author_id]) || 'Former member');
   const quoted = quotedRow.data as Row | null;
-  const now = new Date();
+  const agenda = buildAgenda({
+    events: ((eventRows ?? []) as (Omit<AgendaEvent, 'participants'> & { event_participants: { user_id: string }[] })[]).map(
+      ({ event_participants, ...e }) => ({ ...e, participants: event_participants.map((p) => p.user_id) }),
+    ),
+    reminders: (reminderRows ?? []) as AgendaReminder[],
+    userId: msg.author_id,
+    now,
+    tz: FAMILY_TZ,
+    days: AGENDA_DAYS,
+    names: byId,
+  });
 
   await admin.from('ai_usage').insert({ family_id: familyId, user_id: msg.author_id, kind: 'reply' });
   let reply: unknown;
@@ -124,6 +154,7 @@ Deno.serve(async (req) => {
       request: textOf(msg),
       quoted: quoted ? { from: nameOf(quoted), text: textOf(quoted) } : null,
       recent: ((before ?? []) as Row[]).reverse().map((m) => ({ from: nameOf(m), text: textOf(m) })),
+      agenda,
     });
   } catch (e) {
     if (!(e instanceof AiUnavailableError)) console.error('ai-reply: unexpected', e);

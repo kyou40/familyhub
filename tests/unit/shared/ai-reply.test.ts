@@ -28,3 +28,16 @@ describe('aiReplyText (DEC-25: the @AI answer is checked before it is posted)', 
     expect(await fakeIlmu(AI_REPLY_SYSTEM, { request: '@AI dinner ideas?', quoted: null })).toEqual({ reply: 'You asked: dinner ideas?' });
   });
 });
+
+describe('@AI knows the family (DEC-35)', () => {
+  it('the prompt tells the AI to answer plans from the agenda and never guess', () => {
+    expect(AI_REPLY_SYSTEM).toMatch(/"agenda"/);
+    expect(AI_REPLY_SYSTEM).toMatch(/Never guess plans/);
+  });
+  it('the fake AI answers a question about plans from the agenda', async () => {
+    const agenda = [{ date: '2026-12-12', time: '19:00', title: 'Dinner at Gran' }];
+    expect(await fakeIlmu(AI_REPLY_SYSTEM, { request: "@AI what's on this weekend?", quoted: null, agenda })).toEqual({
+      reply: 'Coming up:\n- Dinner at Gran, 2026-12-12 19:00',
+    });
+  });
+});

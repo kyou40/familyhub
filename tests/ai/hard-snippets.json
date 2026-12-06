@@ -1,0 +1,17 @@
+[
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Esok pagi pukul 8 Adam ada appointment dengan doktor gigi" }], "expect": { "kind": "event", "title_contains": "gigi|dentist|doktor|appointment", "date": "2026-12-02", "time": "08:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Jangan lupa bayar bil api sebelum Jumaat" }], "expect": { "kind": "reminder", "title_contains": "bil|electric|api|bill" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "星期六晚上7点去外婆家吃饭" }], "expect": { "kind": "event", "title_contains": "外婆|吃饭|饭|dinner|grandma", "date": "2026-12-05", "time": "19:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Aisyah", "body": "lepas sekolah hari Rabu ada latihan bola jaring at 4pm" }], "expect": { "kind": "event", "title_contains": "bola jaring|netball|latihan|training|practice", "date": "2026-12-02", "time": "16:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Adam's tuition is every Thursday 5pm starting this week" }], "expect": { "kind": "event", "title_contains": "tuition", "date": "2026-12-03", "time": "17:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "End of the month we need to renew Aisyah's passport" }], "expect": { "kind": "reminder", "title_contains": "passport" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Car road tax expires 15/12, must renew before that" }], "expect": { "kind": "reminder", "title_contains": "road tax|roadtax|tax" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Gran", "body": "Doctor moved my check-up from Thursday to Friday 10am" }], "expect": { "kind": "event", "title_contains": "check|doctor|appointment", "date": "2026-12-04", "time": "10:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Beli telur dan susu balik kerja nanti" }], "expect": { "kind": "reminder", "title_contains": "telur|egg|susu|milk" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Adam", "body": "Mum we're out of toothpaste" }], "expect": { "kind": "reminder", "title_contains": "toothpaste" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "明天记得带雨伞" }], "expect": { "kind": "reminder", "title_contains": "雨伞|umbrella|伞" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Open house at Pak Ali's on the 13th from 11am" }], "expect": { "kind": "event", "title_contains": "open house|pak ali", "date": "2026-12-13", "time": "11:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Gotong-royong at the surau this Sunday 8am, everyone come" }], "expect": { "kind": "event", "title_contains": "gotong|surau", "date": "2026-12-06", "time": "08:00" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Who's picking Adam up from school on Friday?" }, { "author": "Mum", "body": "I can't, I have a meeting at 4" }, { "author": "Dad", "body": "ok I'll do it then, school ends at 1:30" }], "expect": { "kind": "reminder", "title_contains": "pick|adam" } },
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Christmas lunch at Auntie Mei's is on 22 Dec at 1pm this year" }], "expect": { "kind": "event", "title_contains": "lunch|christmas", "date": "2026-12-22", "time": "13:00" } }
+]

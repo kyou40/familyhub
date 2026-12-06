@@ -59,7 +59,8 @@ const TASK_WORDS = [
   'submit', 'sign', 'top up', 'refill', 'want', 'wants', 'out of', 'run out', 'running out', 'ran out',
   'finished', 'empty', 'please', 'pls', 'plz', 'help', "don't", 'dont', 'do not', 'can someone', 'can anyone',
   'can you', 'could someone', 'could you', 'tolong', 'beli', 'ambil', 'jangan lupa', 'ingat', 'perlu', 'kena',
-  'nak', 'bayar', 'hantar', 'habis',
+  'nak', 'bayar', 'hantar', 'habis', 'picking', 'buying', 'getting', 'bringing', 'paying', 'calling', 'collecting',
+  'fetching', 'taking', 'sending', 'booking', 'renewing',
 ];
 const TASK_CUE = new RegExp(`(^|[^\\p{L}])(${TASK_WORDS.map((w) => w.replace(/['\s]/g, (c) => (c === ' ' ? '\\s+' : "['’]?"))).join('|')})(?![\\p{L}])|记得|别忘|不要忘|需要|帮忙|帮我|要买|买|提醒`, 'iu');
 
