@@ -8,6 +8,7 @@ import { useMembers } from '@/features/family/api';
 import { toAppError, type AppError } from '@/lib/errors';
 import { deleteMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
+import { UnsentPhotos } from './unsent';
 import { MessageList } from './MessageList';
 import type { Author, BubbleMessage } from './MessageBubble';
 import { removeVoiceFile, sendVoiceMessage } from './voice';
@@ -119,7 +120,8 @@ export function HomePage({
       previewVideo: isVideoFile(file),
     }));
     setPending((p) => [...p, ...temps]);
-    let failed = 0;
+    const failedFiles: File[] = [];
+    let captionLost = false;
     let lastError: AppError | null = null;
     try {
       for (const [i, file] of photos.entries()) {
@@ -134,7 +136,8 @@ export function HomePage({
             mentions: i === 0 ? mentions : [],
           });
         } catch (e) {
-          failed += 1;
+          failedFiles.push(file);
+          if (i === 0) captionLost = true;
           lastError = toAppError(e);
         }
       }
@@ -143,9 +146,16 @@ export function HomePage({
       setPending((p) => p.filter((m) => !temps.some((x) => x.id === m.id)));
       temps.forEach((x) => x.previewUrl && URL.revokeObjectURL(x.previewUrl));
     }
+    // The files that did not go return to the tray, with the caption if it went with them.
     // A single file that failed says why (too big, unreadable); several give a count.
-    if (failed === 1 && lastError?.reason) toast.error(lastError.message);
-    else if (failed) toast.error(t('chat.photo.someFailed', { count: failed }));
+    if (failedFiles.length) {
+      const why = lastError!;
+      const reason: AppError =
+        (failedFiles.length === 1 && why.reason) || why.code === 'offline'
+          ? why
+          : { ...why, message: t('chat.photo.someFailed', { count: failedFiles.length }) };
+      throw new UnsentPhotos(failedFiles, captionLost && caption ? caption : null, reason);
+    }
   };
 
   const onSendVoice = async (blob: Blob, ext: string, durationMs: number) => {

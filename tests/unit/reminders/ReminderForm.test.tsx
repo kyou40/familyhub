@@ -52,6 +52,19 @@ describe('ReminderForm (FR-034 to FR-047)', () => {
     expect(screen.getByLabelText('Alert if missed')).toHaveValue('member');
   });
 
+  it('offers an Everyone alert only when everyone can see the reminder (review I4)', () => {
+    show();
+    const alert = screen.getByLabelText('Alert if missed');
+    const options = () => Array.from((alert as HTMLSelectElement).options).map((o) => o.value);
+    fireEvent.change(screen.getByLabelText('Who can see it'), { target: { value: 'everyone' } });
+    expect(alert).toHaveValue('everyone');
+    fireEvent.change(alert, { target: { value: 'everyone' } });
+    fireEvent.change(screen.getByLabelText('For'), { target: { value: 'dad' } });
+    fireEvent.change(screen.getByLabelText('Who can see it'), { target: { value: 'private' } });
+    expect(options()).not.toContain('everyone');
+    expect(alert).toHaveValue('member');
+  });
+
   it('saves a pre-filled AI reminder with the card id (FR-052)', async () => {
     show({ initial: { title: 'Buy milk', date: '2026-12-02', time: '18:00' }, suggestionId: 's1' });
     fireEvent.click(screen.getByRole('button', { name: 'Save reminder' }));

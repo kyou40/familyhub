@@ -1,6 +1,7 @@
 // What @AI can see of the family's plans (DEC-35): the family's events and the reminders
-// the asking member may read, from the start of today for the next few weeks, as short
-// plain items. Runtime-agnostic: the ai-reply function and Vitest.
+// everyone in the family can see, from the start of today for the next few weeks, as short
+// plain items. The answer is posted in the family chat, so a private reminder, even the
+// asker's own, is never in it (review I1). Runtime-agnostic: the ai-reply function and Vitest.
 import {
   addLocalDays,
   allDayOccurrencesBetween,
@@ -56,15 +57,9 @@ export type AgendaItem = {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekdayOf = (date: string) => WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!;
 
-/** The same rule as public.can_read_reminder, for a given member (FR-036). */
-export function reminderVisibleTo(r: AgendaReminder, userId: string): boolean {
-  return r.for_user_id === userId || r.created_by === userId || r.alert_user_id === userId || r.visibility === 'everyone';
-}
-
 export function buildAgenda(a: {
   events: AgendaEvent[];
   reminders: AgendaReminder[];
-  userId: string;
   now: Date;
   tz: string;
   days: number;
@@ -108,7 +103,7 @@ export function buildAgenda(a: {
   }
 
   for (const r of a.reminders) {
-    if (!reminderVisibleTo(r, a.userId)) continue;
+    if (r.visibility !== 'everyone') continue;
     const who = a.names[r.for_user_id];
     const rule = r.repeat_rule;
     const often = rule?.type === 'daily' ? 'every day' : rule?.type === 'interval' ? `every ${rule.every_days} days` : null;

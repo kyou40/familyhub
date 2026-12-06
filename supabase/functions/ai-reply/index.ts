@@ -1,7 +1,7 @@
 // POST /functions/v1/ai-reply {message_id}, header x-cron-secret (DEC-25).
 // Called by the chat insert trigger when a message says @AI. Sends the request, the
 // message it replies to, the 12 messages before it and the family's plans for the next
-// month that the asker may see (DEC-35) to the AI service, then posts the
+// month that everyone in the family can see (DEC-35) to the AI service, then posts the
 // answer as a FamilyHub AI message replying to the request. With AI switched off for the
 // family, or a daily limit reached, it answers with a fixed sentence and sends nothing.
 import { z } from 'zod';
@@ -13,7 +13,7 @@ import { LIMITS } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { AI_REPLY_SYSTEM } from '../_shared/ai/prompts.ts';
-import { aiReplyText } from '../_shared/ai/reply.ts';
+import { aiReplyText, sinceAiOn } from '../_shared/ai/reply.ts';
 import { buildAgenda, type AgendaEvent, type AgendaReminder } from '../_shared/ai/agenda.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
@@ -89,7 +89,11 @@ Deno.serve(async (req) => {
     .eq('ai', true);
   if ((already ?? 0) > 0) return json(200, { skipped: 'answered' });
 
-  const { data: family } = await admin.from('families').select('ai_suggestions_enabled').eq('id', familyId).maybeSingle();
+  const { data: family } = await admin
+    .from('families')
+    .select('ai_suggestions_enabled, ai_enabled_since')
+    .eq('id', familyId)
+    .maybeSingle();
   if (!family?.ai_suggestions_enabled) return answer(SWITCHED_OFF);
 
   const usage = (user: string | null) =>
@@ -121,22 +125,27 @@ Deno.serve(async (req) => {
       .eq('family_id', familyId)
       .or(`repeat.neq.none,starts_at.gte.${fromIso},start_date.gte.${yesterday},end_date.gte.${yesterday}`)
       .limit(500),
-    // Reminders are filtered to the ones the asker may read in buildAgenda.
+    // Only reminders everyone can see: the answer is posted to the whole family (review I1).
     admin
       .from('reminders')
       .select('title, starts_at, time_zone, repeat_rule, end_date, for_user_id, created_by, alert_user_id, visibility')
       .eq('family_id', familyId)
+      .eq('visibility', 'everyone')
       .or(`repeat_rule.not.is.null,starts_at.gte.${fromIso}`)
       .limit(500),
   ]);
   const nameOf = (m: Row) => (m.ai ? 'FamilyHub AI' : (m.author_id && byId[m.author_id]) || 'Former member');
-  const quoted = quotedRow.data as Row | null;
+  // FR-075: nothing written while AI was off goes to the AI service (review I2).
+  const { recent, quoted } = sinceAiOn({
+    recent: ((before ?? []) as Row[]).reverse(),
+    quoted: quotedRow.data as Row | null,
+    enabledSince: (family.ai_enabled_since as string | null) ?? null,
+  });
   const agenda = buildAgenda({
     events: ((eventRows ?? []) as (Omit<AgendaEvent, 'participants'> & { event_participants: { user_id: string }[] })[]).map(
       ({ event_participants, ...e }) => ({ ...e, participants: event_participants.map((p) => p.user_id) }),
     ),
     reminders: (reminderRows ?? []) as AgendaReminder[],
-    userId: msg.author_id,
     now,
     tz: FAMILY_TZ,
     days: AGENDA_DAYS,
@@ -153,7 +162,7 @@ Deno.serve(async (req) => {
       from: nameOf(msg),
       request: textOf(msg),
       quoted: quoted ? { from: nameOf(quoted), text: textOf(quoted) } : null,
-      recent: ((before ?? []) as Row[]).reverse().map((m) => ({ from: nameOf(m), text: textOf(m) })),
+      recent: recent.map((m) => ({ from: nameOf(m), text: textOf(m) })),
       agenda,
     });
   } catch (e) {

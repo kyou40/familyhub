@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiReplyText } from '@shared/ai/reply';
+import { aiReplyText, sinceAiOn } from '@shared/ai/reply';
 import { AI_REPLY_SYSTEM } from '@shared/ai/prompts';
 import { fakeIlmu } from '@shared/ai/fake';
 
@@ -39,5 +39,23 @@ describe('@AI knows the family (DEC-35)', () => {
     expect(await fakeIlmu(AI_REPLY_SYSTEM, { request: "@AI what's on this weekend?", quoted: null, agenda })).toEqual({
       reply: 'Coming up:\n- Dinner at Gran, 2026-12-12 19:00',
     });
+  });
+});
+
+describe('sinceAiOn (review I2: messages written while AI was off never reach it)', () => {
+  const at = (created_at: string) => ({ id: created_at, created_at });
+  it('keeps only context and a quoted message written after AI was switched on', () => {
+    const r = sinceAiOn({
+      recent: [at('2026-12-01T10:00:00Z'), at('2026-12-05T10:00:00Z')],
+      quoted: at('2026-12-02T10:00:00Z'),
+      enabledSince: '2026-12-04T00:00:00Z',
+    });
+    expect(r.recent.map((m) => m.id)).toEqual(['2026-12-05T10:00:00Z']);
+    expect(r.quoted).toBeNull();
+  });
+  it('keeps everything when AI has never been off', () => {
+    const r = sinceAiOn({ recent: [at('2026-12-01T10:00:00Z')], quoted: at('2026-12-01T09:00:00Z'), enabledSince: null });
+    expect(r.recent).toHaveLength(1);
+    expect(r.quoted).not.toBeNull();
   });
 });

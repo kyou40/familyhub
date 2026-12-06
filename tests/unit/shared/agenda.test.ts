@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAgenda, reminderVisibleTo, type AgendaEvent, type AgendaReminder } from '@shared/ai/agenda';
+import { buildAgenda, type AgendaEvent, type AgendaReminder } from '@shared/ai/agenda';
 
 const TZ = 'Asia/Kuala_Lumpur';
 // Sunday 6 December 2026, 10:00 in Kuala Lumpur.
@@ -31,18 +31,7 @@ const reminder = (r: Partial<AgendaReminder>): AgendaReminder => ({
   visibility: 'private',
   ...r,
 });
-const agenda = (events: AgendaEvent[], reminders: AgendaReminder[], userId = 'u-dad') =>
-  buildAgenda({ events, reminders, userId, now: NOW, tz: TZ, days: 31, names });
-
-describe('reminderVisibleTo (the same rule as can_read_reminder)', () => {
-  it('shows a reminder to the person it is for, its creator, the one it alerts, and everyone when shared', () => {
-    expect(reminderVisibleTo(reminder({}), 'u-mum')).toBe(true);
-    expect(reminderVisibleTo(reminder({}), 'u-dad')).toBe(false);
-    expect(reminderVisibleTo(reminder({ created_by: 'u-dad' }), 'u-dad')).toBe(true);
-    expect(reminderVisibleTo(reminder({ alert_user_id: 'u-dad' }), 'u-dad')).toBe(true);
-    expect(reminderVisibleTo(reminder({ visibility: 'everyone' }), 'u-dad')).toBe(true);
-  });
-});
+const agenda = (events: AgendaEvent[], reminders: AgendaReminder[]) => buildAgenda({ events, reminders, now: NOW, tz: TZ, days: 31, names });
 
 describe('buildAgenda (DEC-35: what @AI can see)', () => {
   it('lists timed and all-day events in order, with weekday, time, place and who', () => {
@@ -80,14 +69,17 @@ describe('buildAgenda (DEC-35: what @AI can see)', () => {
     expect(items[0]).toMatchObject({ date: '2026-12-06', time: '08:30', title: 'Breakfast' });
   });
 
-  it('has only the reminders the asker may see', () => {
-    const items = agenda([], [reminder({ title: 'Mum private' }), reminder({ title: 'Shared bill', visibility: 'everyone' })]);
+  it("has only reminders everyone can see, never even the asker's own private ones: the answer is posted to the whole family (review I1)", () => {
+    const items = agenda(
+      [],
+      [reminder({ title: 'Mum private' }), reminder({ title: 'Dad private', for_user_id: 'u-dad', created_by: 'u-dad' }), reminder({ title: 'Shared bill', visibility: 'everyone' })],
+    );
     expect(items.map((i) => i.title)).toEqual(['Shared bill']);
     expect(items[0]).toMatchObject({ kind: 'reminder', date: '2026-12-07', time: '09:00', who: 'Mum' });
   });
 
   it('shows a daily reminder once, as repeating', () => {
-    const items = agenda([], [reminder({ title: 'Vitamins', for_user_id: 'u-dad', repeat_rule: { type: 'daily' } })]);
+    const items = agenda([], [reminder({ title: 'Vitamins', for_user_id: 'u-dad', visibility: 'everyone', repeat_rule: { type: 'daily' } })]);
     expect(items).toEqual([
       { date: '2026-12-07', weekday: 'Monday', time: '09:00', kind: 'reminder', title: 'Vitamins', who: 'Dad', repeats: 'every day' },
     ]);
@@ -95,6 +87,6 @@ describe('buildAgenda (DEC-35: what @AI can see)', () => {
 
   it('stops at the limit', () => {
     const many = Array.from({ length: 80 }, (_, i) => event({ title: `E${i}`, all_day: true, start_date: '2026-12-10' }));
-    expect(buildAgenda({ events: many, reminders: [], userId: 'u-dad', now: NOW, tz: TZ, days: 31, names, limit: 50 })).toHaveLength(50);
+    expect(buildAgenda({ events: many, reminders: [], now: NOW, tz: TZ, days: 31, names, limit: 50 })).toHaveLength(50);
   });
 });

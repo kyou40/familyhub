@@ -13,6 +13,7 @@ import { dictationSupported, useDictation, type DictationError } from './useDict
 import { Avatar } from '@/components/ui/avatar';
 import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
 import { isVideoFile, MAX_PHOTOS_PER_SEND } from './photos';
+import { UnsentPhotos } from './unsent';
 
 const attachItem =
   'flex min-h-touch cursor-pointer items-center gap-3 rounded-xl px-3 text-base outline-none data-[highlighted]:bg-black/5';
@@ -93,6 +94,7 @@ export function Composer({
     setText('');
     setMention(null);
     const mentions = mentionedIds(body, picked);
+    const pickedNow = picked;
     setPicked([]);
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
@@ -101,8 +103,17 @@ export function Composer({
       if (withPhotos) await onSend(body, mentions, files);
       else await onSend(body, mentions);
     } catch (e) {
-      const err = toAppError(e);
-      setText((now) => (now ? now : body));
+      // Failure keeps the member's work: the text, its mentions and any photos not sent.
+      const unsent = e instanceof UnsentPhotos ? e : null;
+      const err = toAppError(unsent ? unsent.reason : e);
+      const lost = unsent ? unsent.caption : body;
+      if (lost) {
+        setText((now) => (now ? now : lost));
+        setPicked((now) => (now.length ? now : pickedNow));
+      }
+      if (unsent?.files.length) {
+        setPhotos((now) => [...unsent.files.map((file) => ({ file, url: URL.createObjectURL(file) })), ...now].slice(0, MAX_PHOTOS_PER_SEND));
+      }
       setError(err.code === 'offline' ? t('errors.offline.message') : err.message);
     }
   };

@@ -14,8 +14,8 @@ changes DEC-21 to DEC-35; see [Changes since the first run](#changes-since-the-f
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit and component | `npx vitest run` | 59 files, 362 tests, all pass (6 December) |
-| Database (pgTAP) | `supabase test db` | 30 files, 324 tests, all pass (6 December) |
+| Unit and component | `npx vitest run` | 59 files, 365 tests, all pass (6 December, after the review fixes) |
+| Database (pgTAP) | `supabase test db` | 31 files, 337 tests, all pass (6 December, after the review fixes) |
 | End to end (Playwright, functions with `AI_FAKE=1`) | `npx playwright test` | 10 tests, all pass (3.0 min, 6 December) |
 | AI evaluation (real ILMU, `ilmu-mini-v3.3`) | `npx tsx tests/ai/run-eval.ts` | 6 December, two runs, both pass: quick-add 20/20 both runs, snippets 20/20 and 19/20, casual false 0/25 both runs; harder set (DEC-35, English, Malay and Chinese) quick-add 10/10, snippets 15/15, casual false 0/12 in both runs ([results](ai-eval-results.md)) |
 
@@ -138,7 +138,29 @@ go-ahead. The suites above cover all of them.
 | DEC-32 | Several devices per account in Find my device, with My devices and Others; laptops | pgTAP `26_device_kinds`; unit FindDevicesSection |
 | DEC-33 | Chat notifications for messages already seen are marked read | pgTAP `27_seen_chat_notifications` |
 | DEC-34 | First screen 249.8 to 228.7 KB gzip; faster access rules; chat opens at the newest message | `scripts/initial-size.mjs`; pgTAP `28_policy_perf`; unit useStickToBottom; checked in the browser |
-| DEC-35 | Sharper AI dates and cards in English, Malay and Chinese; @AI answers from the family's events and the reminders the asker may see | Unit `aiDates`, `agenda`; AI evaluation (harder set); local check with the real AI: Dad's answer listed the weekend's events and left out Mum's private reminder, Mum's answer included it |
+| DEC-35 | Sharper AI dates and cards in English, Malay and Chinese; @AI answers from the family's events and the reminders the asker may see | Unit `aiDates`, `agenda`; AI evaluation (harder set); local check with the real AI: Dad's answer listed the weekend's events; after the final review, private reminders stay out of every answer, the asker's own included (DEC-36) |
+
+## Final review (6 December)
+
+A fresh reviewer read the whole branch against the plan and spec. Its verdict was "with
+fixes": one critical and five important findings, plus one minor finding graded up to
+important here because it fails open on location privacy. All seven were fixed with a test
+that failed first (DEC-36); the suites were then run again in full.
+
+| Finding | Fix | Test |
+| --- | --- | --- |
+| C1 The alert recipient of a reminder could not leave or delete their account | Their alerts go to nobody before the member row goes | pgTAP `29_review_fixes` |
+| I1 @AI could post a private reminder in the family chat | Only reminders everyone can see reach @AI | unit `agenda`; checked with the real AI |
+| I2 @AI could send messages written while AI was off | Context and the quoted message are kept only after AI was switched on | unit `ai-reply` (sinceAiOn) |
+| I3 Find my device kept a readable position history | 15-minute read window, a 5-minute clean-up job, deleted on switch-off and on leaving | pgTAP `29_review_fixes` |
+| I4 A missed alert could reach everyone for a private reminder | An Everyone alert on a private reminder narrows to the setter, in the database and the form | pgTAP `29_review_fixes`; unit `ReminderForm` |
+| I5 Photos that failed to send were lost with their caption | They return to the tray with the caption and mentions | unit `Composer` |
+| M3 (graded up) An expired location share stayed readable until the Scheduler ran | Viewers read a share only before its end time | pgTAP `29_review_fixes` |
+
+The other minor findings are recorded for v1 in the build ledger: Kuala Lumpur time for
+the AI features, two members with the same first name, a torn note when Done failed offline,
+the switched-off @AI wording ("a family admin"), and vault photos left in storage after
+their item is deleted.
 
 ## Release criteria (M.3)
 

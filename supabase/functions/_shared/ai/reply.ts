@@ -19,3 +19,18 @@ export function aiReplyText(raw: unknown): string | null {
   }
   return text;
 }
+
+/**
+ * FR-075: messages written while AI suggestions were off never reach the AI service, not
+ * even later as @AI context or as the message an @AI request quotes (review I2).
+ */
+export function sinceAiOn<T extends { created_at: string }>(a: {
+  recent: T[];
+  quoted: T | null;
+  enabledSince: string | null;
+}): { recent: T[]; quoted: T | null } {
+  if (!a.enabledSince) return { recent: a.recent, quoted: a.quoted };
+  const since = Date.parse(a.enabledSince);
+  const after = (m: T) => Date.parse(m.created_at) > since;
+  return { recent: a.recent.filter(after), quoted: a.quoted && after(a.quoted) ? a.quoted : null };
+}

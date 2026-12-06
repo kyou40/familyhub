@@ -74,7 +74,7 @@
     },
     "privacy": {
       "title": "Privacy notice",
-      "body": "FamilyHub stores your name, email address, family chat messages (text, voice, photos and locations you choose to share), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When someone writes @AI, the AI service also sees the family's events and the reminders that person can see for the next month, to answer them. When you tap Translate, only that one message is sent to the AI service. Voice messages are turned into text by the AI service while AI suggestions are on, or when you tap Convert to text. Speak to type uses your browser's own speech service. When you share a location in the chat, its position is sent to OpenStreetMap to turn it into a one-line address. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
+      "body": "FamilyHub stores your name, email address, family chat messages (text, voice, photos and locations you choose to share), photos you add to the family album, reminders, calendar events and, only while you choose to share it, your latest location. Only members of your family can see family data, and reminders and locations are visible only to the people you choose. The latest chat messages (up to 11), members' first names, today's date and your time zone are sent to an AI service to suggest events and reminders; any member can switch this off. When someone writes @AI, the AI service also sees the family's events and the reminders everyone can see for the next month, to answer them. When you tap Translate, only that one message is sent to the AI service. Voice messages are turned into text by the AI service while AI suggestions are on, or when you tap Convert to text. Speak to type uses your browser's own speech service. When you share a location in the chat, its position is sent to OpenStreetMap to turn it into a one-line address. Chat messages are kept for 12 months. You can delete your account and data at any time in Settings."
     },
     "demo": {
       "title": "Try the demo family",
@@ -211,7 +211,7 @@
     "privacy": {
       "whoCanSee": "Who can see my data",
       "medication": "FamilyHub is a reminder aid, not a medical device. Decisions about medicines belong with a healthcare professional; FamilyHub never suggests doses or changes to a prescription.",
-      "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. When you write @AI, it also sees the family's events and the reminders you can see for the next month, so it can answer questions about your plans. Any member can switch this off. Translate sends only the message you choose.",
+      "ai": "Family chat messages and calendar sentences are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and your time zone are sent. When you write @AI, it also sees the family's events and the reminders everyone can see for the next month, so it can answer questions about your plans. Any member can switch this off. Translate sends only the message you choose.",
       "version": "Version {{version}}",
       "feedback": "Send feedback"
     },
@@ -603,7 +603,7 @@
     },
     "notice": {
       "title": "About AI suggestions",
-      "body": "Messages in this chat are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and the time zone are sent. When you write @AI, it also sees the family's events and the reminders you can see for the next month, so it can answer questions about your plans. Any member can switch this off in Settings.",
+      "body": "Messages in this chat are sent to an AI service to suggest events and reminders. Only the latest messages, first names, today's date and the time zone are sent. When you write @AI, it also sees the family's events and the reminders everyone can see for the next month, so it can answer questions about your plans. Any member can switch this off in Settings.",
       "ok": "Got it"
     },
     "location": {

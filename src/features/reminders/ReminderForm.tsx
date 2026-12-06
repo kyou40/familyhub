@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -77,6 +77,7 @@ export function ReminderForm({
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<ReminderFormValues>({
     resolver: zodResolver(reminderSchema),
@@ -86,6 +87,12 @@ export function ReminderForm({
   const alertScope = watch('alert_scope');
   const repeat = watch('repeat');
   const days = watch('days');
+
+  // The Everyone alert option comes and goes with Who can see it; once the options have
+  // re-rendered, show the alert value the form holds.
+  useEffect(() => {
+    setValue('alert_scope', getValues('alert_scope'));
+  }, [visibility, setValue, getValues]);
 
   // FR-037: the alert follows For and Who can see it until the member changes it.
   const applyAlertDefault = (forUserId: string, vis: Visibility) => {
@@ -153,7 +160,13 @@ export function ReminderForm({
         {...visibilityField}
         onChange={(e) => {
           void visibilityField.onChange(e);
-          applyAlertDefault(watch('for_user_id'), e.target.value as Visibility);
+          const vis = e.target.value as Visibility;
+          // An alert never reaches wider than who may see the reminder (review I4).
+          if (vis === 'private' && watch('alert_scope') === 'everyone') {
+            const d = defaultAlert(watch('for_user_id'), me.id, vis);
+            setValue('alert_scope', d.scope);
+            setValue('alert_user_id', d.scope === 'member' ? d.userId : '');
+          } else applyAlertDefault(watch('for_user_id'), vis);
         }}
       />
       <SelectField
@@ -161,7 +174,7 @@ export function ReminderForm({
         options={[
           { value: 'none', label: t('reminders.alert.none') },
           { value: 'member', label: t('reminders.alert.member') },
-          { value: 'everyone', label: t('reminders.alert.everyone') },
+          ...(visibility === 'everyone' ? [{ value: 'everyone', label: t('reminders.alert.everyone') }] : []),
         ]}
         {...alertField}
         onChange={(e) => {

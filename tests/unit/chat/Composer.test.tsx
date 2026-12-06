@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { Composer } from '@/features/chat/Composer';
+import { UnsentPhotos } from '@/features/chat/unsent';
 import { makeError } from '@/lib/errors';
 
 describe('Composer (FR-023)', () => {
@@ -29,6 +30,28 @@ describe('Composer (FR-023)', () => {
     await userEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(onSend).toHaveBeenLastCalledWith('hello', []);
     expect(box).toHaveValue('');
+  });
+
+  it('photos, their caption and mentions come back when they could not be sent (review I5)', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${Math.random()}`), revokeObjectURL: vi.fn() }));
+    const a = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    const b = new File(['b'], 'b.jpg', { type: 'image/jpeg' });
+    const onSend = vi.fn().mockRejectedValueOnce(new UnsentPhotos([a, b], 'Party @Dad Tan', makeError('offline')));
+    const { container } = render(<Composer onSend={onSend} members={[{ id: 'd', name: 'Dad Tan' }]} />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, [a, b]);
+    const box = screen.getByRole('textbox', { name: /message/i });
+    await userEvent.type(box, 'Party @Dad');
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Enter}');
+    expect(onSend).toHaveBeenCalledWith('Party @Dad Tan', ['d'], [a, b]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are offline');
+    expect(box).toHaveValue('Party @Dad Tan');
+    expect(within(screen.getByRole('list', { name: /photos and videos to send/i })).getAllByRole('listitem')).toHaveLength(2);
+    onSend.mockResolvedValueOnce(undefined);
+    await userEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(onSend).toHaveBeenLastCalledWith('Party @Dad Tan', ['d'], [a, b]);
+    vi.unstubAllGlobals();
   });
 
   it('typing @ offers members; Enter picks one and the message is sent with the mention (DEC-22)', async () => {
