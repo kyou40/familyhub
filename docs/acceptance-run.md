@@ -1,7 +1,8 @@
 # Acceptance run
 
-Spec section M.3; plan Task 31. Run on 1 December 2026 (Malaysia time) against commit
-`f1a397f` plus the documentation changes in this commit.
+Spec section M.3; plan Task 31. First run on 1 December 2026 (Malaysia time) against commit
+`f1a397f`. Refreshed on 6 December 2026 against `3dfc8b5` (the live build), after the owner's
+changes DEC-21 to DEC-35; see [Changes since the first run](#changes-since-the-first-run).
 
 **Status key**
 
@@ -13,10 +14,10 @@ Spec section M.3; plan Task 31. Run on 1 December 2026 (Malaysia time) against c
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit and component | `npx vitest run` | 37 files, 194 tests, all pass |
-| Database (pgTAP) | `supabase test db` | 13 files, 173 tests, all pass |
-| End to end (Playwright, functions with `AI_FAKE=1`) | `npx playwright test` | 9 tests, all pass (2.5 min) |
-| AI evaluation (real ILMU, `ilmu-mini-v3.3`) | `npx tsx tests/ai/run-eval.ts` | Runs 2 and 3 pass: quick-add 20/20 and 19/20, snippets 18/20 twice, casual false 0/20 ([results](ai-eval-results.md)) |
+| Unit and component | `npx vitest run` | 59 files, 362 tests, all pass (6 December) |
+| Database (pgTAP) | `supabase test db` | 30 files, 324 tests, all pass (6 December) |
+| End to end (Playwright, functions with `AI_FAKE=1`) | `npx playwright test` | 10 tests, all pass (3.0 min, 6 December) |
+| AI evaluation (real ILMU, `ilmu-mini-v3.3`) | `npx tsx tests/ai/run-eval.ts` | 6 December, two runs, both pass: quick-add 20/20 both runs, snippets 20/20 and 19/20, casual false 0/25 both runs; harder set (DEC-35, English, Malay and Chinese) quick-add 10/10, snippets 15/15, casual false 0/12 in both runs ([results](ai-eval-results.md)) |
 
 The database file names below are in `supabase/tests/database/`; e2e titles start with
 their scenario ID.
@@ -81,7 +82,7 @@ their scenario ID.
 | --- | --- | --- |
 | AC-6.1 "There will be a dinner this Sunday" gives a calendar card with the right date within 10 seconds | Pass | TS-14 on Day 4: card in 7 s, Sunday 6 December; cards confirmed on the live link by the owner |
 | AC-6.2 "Help to buy milk later" gives a Buy milk reminder with no time | Pass | Evaluation snippet; live retest by the owner after the fix in `bb0fde1` |
-| AC-6.3 At least 16 of 20 snippets right; at most 2 of 20 casual messages give a false card | Pass | Evaluation: 18/20, 0/20 |
+| AC-6.3 At least 16 of 20 snippets right; at most 2 of 20 casual messages give a false card | Pass | Evaluation on 6 December: 20/20 and 19/20 snippets, 0 of 25 casual false cards (first run 18/20, 0/20) |
 | AC-6.4 Nothing without a tap; two members adding at once create one item | Pass | `06_ai` (create_event twice with one card conflicts); TS-14 race on Day 4 |
 | AC-6.5 Switching off stops all AI calls and posts a system line | Pass, local | TS-16 on Day 4: system line, 0 pg_net calls, 0 cards |
 | AC-6.6 At the daily cap the chat still works and no card appears | Pass, local | This run: with the family's checks at 208 of 200, a new message was saved and chat-suggest replied `{"cards":0,"skipped":"daily_cap"}`; test rows removed afterwards |
@@ -120,7 +121,24 @@ their scenario ID.
 | TS-18 Browser notifications blocked | Pass, local | Settings and the push offer explain that notifications are blocked and that reminders still appear in the app; unit: a browser without push is reported as unsupported |
 | TS-20 Extra large text, no sideways scrolling | Pass | e2e TS-20 at 320 px |
 | TS-21 Email only, wrong registration code refused | Pass | Unit: sign-up asks no phone, code check ignores case and invisible characters and rejects others; live sign-up by the owner |
-| TS-23 Demo login, two members, two browsers, on the live link | Owner | Local on Day 7 with one member: Mum's demo login opened the seed chat and a password change was refused. Live needs the repository variables `VITE_DEMO_MODE` and `VITE_DEMO_PASSWORD`, then a redeploy |
+| TS-23 Demo login, two members, two browsers, on the live link | Owner | The live login page shows Try the demo family (Mum, Dad, Kid) on 6 December, so the repository variables are set. The buttons need the CAPTCHA check, which only a person completes. Local: Mum's demo login opened the seed chat and a password change was refused |
+
+## Changes since the first run
+
+The owner asked for these changes between 2 and 6 December. Each is in the decision log
+(spec part 1, DEC-21 to DEC-35), has tests that failed first, and went live with the owner's
+go-ahead. The suites above cover all of them.
+
+| Decision | What changed | Evidence |
+| --- | --- | --- |
+| DEC-21 to DEC-24 | Macaron look and member colour themes, sticky-note reminders, @mentions, chat bubbles, replies, reactions, stars, translate | pgTAP `12_chat_extras`, `15_mentions`; unit and component tests; e2e mentions and TS-05 |
+| DEC-25 to DEC-27 | @AI in the chat, voice notes to text, places from the chat, no card for wishes or requests to @AI | pgTAP `13_voice`, `17_ai_reply`, `19_places`, `22_place_cards`; unit `ai-reply`, `intent`, `place-suggestion`, `asr`; AI evaluation |
+| DEC-28 to DEC-30 | One Profile and settings page, Find my device (ring and locate), chat notifications by default | pgTAP `23_find_device`, `24_family_settings`; unit Find tests |
+| DEC-31 | Swiping off a reminder everyone sees takes it off everyone's panel | pgTAP `25_tear_off`; e2e TS-10 |
+| DEC-32 | Several devices per account in Find my device, with My devices and Others; laptops | pgTAP `26_device_kinds`; unit FindDevicesSection |
+| DEC-33 | Chat notifications for messages already seen are marked read | pgTAP `27_seen_chat_notifications` |
+| DEC-34 | First screen 249.8 to 228.7 KB gzip; faster access rules; chat opens at the newest message | `scripts/initial-size.mjs`; pgTAP `28_policy_perf`; unit useStickToBottom; checked in the browser |
+| DEC-35 | Sharper AI dates and cards in English, Malay and Chinese; @AI answers from the family's events and the reminders the asker may see | Unit `aiDates`, `agenda`; AI evaluation (harder set); local check with the real AI: Dad's answer listed the weekend's events and left out Mum's private reminder, Mum's answer included it |
 
 ## Release criteria (M.3)
 
@@ -135,12 +153,12 @@ their scenario ID.
 
 ## Security and operations checks
 
-- **Secret scan.** gitleaks is not installed, so a script searched the full history of every branch for the exact values in the git-ignored env files. It also searched for key patterns: Supabase secret and service-role keys, Twilio, Turnstile, private keys, `sk-` and GitHub tokens. No hosted secret is in the history. Two local-only values match by design, and both differ from the hosted ones: the local registration code in the e2e helper, and the local cron secret in `supabase/seed.sql`. The secret files are not tracked.
+- **Secret scan** (first run 1 December, repeated 6 December with the same result over all history to `3dfc8b5`). gitleaks is not installed, so a script searched the full history of every branch for the exact values in the git-ignored env files. It also searched for key patterns: Supabase secret and service-role keys, Twilio, Turnstile, private keys, `sk-` and GitHub tokens. No hosted secret is in the history. Two local-only values match by design, and both differ from the hosted ones: the local registration code in the e2e helper, and the local cron secret in `supabase/seed.sql`. The secret files are not tracked.
 - **Backup drill.** `supabase db dump --remote` exported the hosted schema (117 KB) and data (64 KB) to a folder outside the repository. Both were restored into a separate local database, `restore_drill`, on top of the platform schemas. The restored copy matched the live database on all 11 counts checked: users 6, families 2, members 6, messages 85, reminders 8, reminder logs 5, events 5, notifications 12, policies 22, public functions 63, and no table without row-level security. Two expected notes: pg_cron can only live in the `postgres` database, so the cron jobs come back from the migrations; and the auth triggers must be re-created after the public functions. The drill database was dropped afterwards.
 
 ## Open items for the owner
 
-1. Set the repository variables `VITE_DEMO_MODE=true` and `VITE_DEMO_PASSWORD`, re-run Deploy, then run TS-23 in two browsers.
+1. Run TS-23 on the live link in two browsers (Mum and Dad). The demo variables are already set.
 2. On real phones (Android, and an iPhone with the app on the Home Screen): push for a reminder and an event reminder within 60 seconds, Taken from the notification, the Medication push wording, and location sharing. Also install the PWA.
 3. A family member other than the developer runs the core journeys on their own phone (SC-7).
 4. On the live link: a password reset (AC-1.3), scrolling up a long chat loads older messages (AC-3.5), the sharing banner on every page (AC-7.5), and a screen-reader pass (VoiceOver or TalkBack).

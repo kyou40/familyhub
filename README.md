@@ -2,7 +2,7 @@
 
 One Family. One Place. Everything Organised.
 
-FamilyHub is a private web app for one family. The family chat is the home page (text, voice notes, photos, videos and @mentions); around it sit shared reminders as sticky notes, a shared calendar with AI quick-add, opt-in time-limited location sharing with a map of the family's saved places, a shared photo album, and an encrypted Family database for documents and logins. An AI assistant turns everyday chat into suggested reminders and events, and answers when someone writes @AI. Nothing is saved without a tap.
+FamilyHub is a private web app for one family. The family chat is the home page (text, voice notes, photos, videos and @mentions); around it sit shared reminders as sticky notes, a shared calendar with AI quick-add, opt-in time-limited location sharing with a map of the family's saved places, a shared photo album, an encrypted Family database for documents and logins, and Find my device for the family's phones and laptops. An AI assistant turns everyday chat (English, Malay or Chinese) into suggested reminders and events, and answers when someone writes @AI, including questions about the family's plans. Nothing is saved without a tap.
 
 **Live link:** https://kyou40.github.io/familyhub/
 
@@ -19,7 +19,7 @@ This is v0, built between 1 and 7 December 2026. The specification is in [docs/s
 | AI | ILMU (`ilmu-mini-v3.3`), called only from Edge Functions; every reply is validated on the server |
 | Maps | OpenStreetMap through Leaflet |
 
-Edge Functions: `signup` (registration-code gate), `quick-add`, `chat-suggest`, `ai-reply` (@AI in the chat), `translate`, `transcribe` (voice to text) and `send-reminders` (the Scheduler, every minute).
+Edge Functions: `signup` (registration-code gate), `quick-add`, `chat-suggest`, `ai-reply` (@AI in the chat), `translate`, `transcribe` (voice to text), `find-device` (ring and locate) and `send-reminders` (the Scheduler, every minute).
 
 ## Run it locally
 
@@ -40,7 +40,7 @@ You need Node 20 or later, Docker and the Supabase CLI 3.
 | `npm test` | Unit and component tests (Vitest) |
 | `supabase test db` | Database tests (pgTAP), including the row-level security matrix |
 | `npm run test:e2e` | End-to-end journeys (Playwright) on the local stack; run the functions with `AI_FAKE=1` |
-| `ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts` | The 60-case AI evaluation against ILMU ([results](docs/ai-eval-results.md)) |
+| `ILMU_API_KEY=… npx tsx tests/ai/run-eval.ts` | The 102-case AI evaluation against ILMU, including a harder English, Malay and Chinese set ([results](docs/ai-eval-results.md)) |
 
 ## Deploy
 
