@@ -1,7 +1,7 @@
 // The Dashboard (FR-050): Today and Next 7 days list events and reminders together in
 // time order (all-day events first within a day), then the reminder tabs Mine, Set by
 // me for others, Family and History, and the Done section (FR-048).
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone } from '@shared/tz';
 import { addLocalDays } from '@shared/recurrence';
 import { expandEvents, type EventInstance, type EventRow } from '@/features/calendar/expand';
 import {

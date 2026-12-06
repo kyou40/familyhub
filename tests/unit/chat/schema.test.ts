@@ -1,12 +1,12 @@
-import { messageSchema } from '@/features/chat/schema';
+import { checkMessage } from '@/features/chat/schema';
 
-describe('messageSchema (FR-022)', () => {
-  it('messageSchema counts code points', () => {
-    expect(messageSchema.safeParse('😀'.repeat(1000)).success).toBe(true);
-    expect(messageSchema.safeParse('😀'.repeat(1001)).success).toBe(false);
+describe('checkMessage (FR-022)', () => {
+  it('counts code points', () => {
+    expect(checkMessage('😀'.repeat(1000))).toBe('😀'.repeat(1000));
+    expect(checkMessage('😀'.repeat(1001))).toBeNull();
   });
   it('trims and rejects blank messages', () => {
-    expect(messageSchema.safeParse('  \n ').success).toBe(false);
-    expect(messageSchema.parse('  hello  ')).toBe('hello');
+    expect(checkMessage('  \n ')).toBeNull();
+    expect(checkMessage('  hello  ')).toBe('hello');
   });
 });

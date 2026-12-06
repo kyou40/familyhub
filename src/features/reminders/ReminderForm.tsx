@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone } from '@shared/tz';
 import { Button } from '@/components/ui/button';
 import { FormAlert, TextAreaField, TextField } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';

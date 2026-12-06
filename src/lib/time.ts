@@ -1,4 +1,4 @@
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone } from '@shared/tz';
 
 /** Local calendar date (YYYY-MM-DD) of an instant in a time zone. */
 export function localDate(iso: string, tz: string): string {

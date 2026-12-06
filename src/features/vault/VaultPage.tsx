@@ -166,18 +166,18 @@ export function VaultPage() {
             <VaultPhotos photos={open.photos} title={item.title} />
           </>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-1 gap-y-2">
           <Button size="sm" variant="secondary" loading={loading === item.id} onClick={() => void reveal(item)}>
             {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
             {shown ? t('vault.hide') : t('vault.show')}
           </Button>
           {own ? (
             <>
-              <Button size="sm" variant="ghost" aria-label={t('vault.editNamed', { title: item.title })} onClick={() => void edit(item)}>
+              <Button size="sm" variant="ghost" className="px-2" aria-label={t('vault.editNamed', { title: item.title })} onClick={() => void edit(item)}>
                 <Pencil className="h-4 w-4" aria-hidden />
                 {t('vault.edit')}
               </Button>
-              <Button size="sm" variant="ghost" aria-label={t('vault.removeNamed', { title: item.title })} onClick={() => setRemoving(item)}>
+              <Button size="sm" variant="ghost" className="px-2" aria-label={t('vault.removeNamed', { title: item.title })} onClick={() => setRemoving(item)}>
                 <Trash2 className="h-4 w-4" aria-hidden />
                 {t('vault.remove')}
               </Button>

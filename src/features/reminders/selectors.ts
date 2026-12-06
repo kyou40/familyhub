@@ -1,7 +1,7 @@
 // What the Reminders panel shows (FR-049): occurrences are computed from each reminder's
 // repeat rule on the wall clock of the person it is for, then bucketed by the viewer's
 // local day. Logs (created by the Scheduler) give each occurrence its status.
-import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime } from '@shared/tz';
 import { addLocalDays, occurrencesBetween, type RepeatRule } from '@shared/recurrence';
 
 export type ReminderCategory = 'medication' | 'appointment' | 'other';

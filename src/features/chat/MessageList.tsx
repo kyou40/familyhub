@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { FormAlert } from '@/components/ui/field';
 import { localDate } from '@/lib/time';
+import { useStickToBottom } from './useStickToBottom';
 import { useToast } from '@/components/feedback/Toaster';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
@@ -127,6 +128,8 @@ export function MessageList({
   const lastRead = useLastRead(meId);
   const scroller = useRef<HTMLDivElement>(null);
   const topSentinel = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLOListElement>(null);
+  const lastTop = useRef(0);
   const prevHeight = useRef<number | null>(null);
   const lastId = useRef<string | null>(null);
   const markedUpTo = useRef<string>('');
@@ -235,6 +238,7 @@ export function MessageList({
   const scrollToBottom = () => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
+    stuck.current = true;
     setShowJump(false);
   };
 
@@ -251,6 +255,9 @@ export function MessageList({
     );
   }, [newest, queryClient]);
 
+  // DEC-34: stay at the newest message while photos, videos and maps above it load.
+  const stuck = useStickToBottom(scroller, content, markLatestRead, !query.isError);
+
   // Keep the reading position when older messages load; follow new ones at the bottom.
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -261,7 +268,7 @@ export function MessageList({
     } else if (lastId.current === null) {
       scrollToBottom();
     } else if (newest.id !== lastId.current) {
-      if (newest.author_id === meId || nearBottom()) scrollToBottom();
+      if (newest.author_id === meId || stuck.current || nearBottom()) scrollToBottom();
       else setShowJump(true);
     }
     lastId.current = newest.id;
@@ -330,7 +337,13 @@ export function MessageList({
         ref={scroller}
         className="min-h-0 flex-1 overflow-y-auto py-2"
         onScroll={() => {
+          // Only the reader scrolling up stops following the newest message: the browser
+          // moving the view down as photos load above (scroll anchoring) does not.
+          const top = scroller.current?.scrollTop ?? 0;
+          if (top < lastTop.current - 2) stuck.current = false;
+          lastTop.current = top;
           if (nearBottom()) {
+            stuck.current = true;
             setShowJump(false);
             markLatestRead();
           }
@@ -351,7 +364,7 @@ export function MessageList({
             <EmptyState message={t('chat.empty')} />
           </div>
         ) : null}
-        <ol role="log" aria-live="polite" aria-label={t('chat.title')} className="flex flex-col">
+        <ol ref={content} role="log" aria-live="polite" aria-label={t('chat.title')} className="flex flex-col">
           {messages.map((m, i) => {
             const day = localDate(m.created_at, timeZone);
             const prevDay = i > 0 ? localDate(messages[i - 1]!.created_at, timeZone) : null;

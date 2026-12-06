@@ -1,9 +1,5 @@
-import {
-  allDayOccurrencesBetween,
-  eventRepeatToRule,
-  occurrencesBetween,
-  repeatRuleSchema,
-} from '@shared/recurrence';
+import { allDayOccurrencesBetween, eventRepeatToRule, occurrencesBetween } from '@shared/recurrence';
+import { repeatRuleSchema } from '@shared/repeatRuleSchema';
 
 const KL = 'Asia/Kuala_Lumpur';
 

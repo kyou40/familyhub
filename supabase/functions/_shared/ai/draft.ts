@@ -1,6 +1,6 @@
 // Turns a validated AI draft into what create_event takes, or into event-form
 // values for Edit. Runtime-agnostic: the quick-add function and the browser share it.
-import { fromZonedTime } from 'date-fns-tz';
+import { fromZonedTime } from '../tz.ts';
 import type { DraftEvent } from './schemas.ts';
 
 export type DraftPayload = {

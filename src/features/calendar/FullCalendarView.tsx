@@ -2,7 +2,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone } from '@shared/tz';
 import { CATEGORY_META } from './categories';
 import type { EventInstance } from './expand';
 

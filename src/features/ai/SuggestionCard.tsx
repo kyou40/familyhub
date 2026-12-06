@@ -8,7 +8,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { createEvent } from '@/features/calendar/api';
 import type { EventFormValues } from '@/features/calendar/schema';
 import type { ReminderFormValues } from '@/features/reminders/schema';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone } from '@shared/tz';
 import { useMembers } from '@/features/family/api';
 import { rpc } from '@/lib/rpc';
 import { toAppError } from '@/lib/errors';

@@ -1,7 +1,6 @@
 // Repeat rules for reminders and events (FR-038, FR-056). Runtime-agnostic:
 // used by the browser (panel, dashboard, calendar), the Scheduler and tests.
-import { z } from 'zod';
-import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime } from './tz.ts';
 
 export type RepeatRule =
   | { type: 'daily' }
@@ -13,17 +12,6 @@ export type RepeatRule =
 export type EventRepeat = 'none' | 'weekly' | 'monthly' | 'yearly';
 
 /** The rule a member can choose for a reminder (weekly needs at least one day). */
-export const repeatRuleSchema: z.ZodType<RepeatRule> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('daily') }),
-  z.object({
-    type: z.literal('weekly'),
-    days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
-  }),
-  z.object({ type: z.literal('monthly') }),
-  z.object({ type: z.literal('yearly') }),
-  z.object({ type: z.literal('interval'), every_days: z.number().int().min(2).max(30) }),
-]);
-
 export function eventRepeatToRule(r: EventRepeat): RepeatRule | null {
   switch (r) {
     case 'none':

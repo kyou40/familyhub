@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fromZonedTime } from 'date-fns-tz';
+import { fromZonedTime } from '@shared/tz';
 import { LIMITS, charLength } from '@shared/limits';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date.');

@@ -1,6 +1,6 @@
 // The reminder form (spec D.4 Validation, FR-034 to FR-038).
 import { z } from 'zod';
-import { fromZonedTime } from 'date-fns-tz';
+import { fromZonedTime } from '@shared/tz';
 import { LIMITS, charLength } from '@shared/limits';
 import type { RepeatRule } from '@shared/recurrence';
 import type { AlertScope, ReminderCategory, Visibility } from './selectors';

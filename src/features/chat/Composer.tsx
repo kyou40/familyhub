@@ -8,7 +8,7 @@ import { useOnline } from '@/components/layout/Banners';
 import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { charLength } from '@shared/limits';
-import { messageSchema } from './schema';
+import { checkMessage } from './schema';
 import { dictationSupported, useDictation, type DictationError } from './useDictation';
 import { Avatar } from '@/components/ui/avatar';
 import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
@@ -84,9 +84,9 @@ export function Composer({
 
   const send = async () => {
     const withPhotos = photos.length > 0;
-    const parsed = messageSchema.safeParse(text);
-    if (!parsed.success && !(withPhotos && text.trim() === '')) return;
-    const body = parsed.success ? parsed.data : '';
+    const checked = checkMessage(text);
+    if (checked === null && !(withPhotos && text.trim() === '')) return;
+    const body = checked ?? '';
     const files = photos.map((p) => p.file);
     dictation.stop();
     setError(null);

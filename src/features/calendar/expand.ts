@@ -1,4 +1,4 @@
-import { fromZonedTime } from 'date-fns-tz';
+import { fromZonedTime } from '@shared/tz';
 import {
   addLocalDays,
   allDayOccurrencesBetween,

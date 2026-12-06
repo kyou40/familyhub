@@ -161,9 +161,9 @@ export function DashboardPage() {
         <h2 id="dash-reminders" className="text-xl font-semibold">
           {t('reminders.title')}
         </h2>
-        <div role="tablist" aria-label={t('reminders.title')} className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t('reminders.title')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {TABS.map((k) => (
-            <Button key={k} role="tab" size="sm" aria-selected={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
+            <Button key={k} role="tab" size="sm" className="shrink-0" aria-selected={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
               {t(`dashboard.tabs.${k}`)}
             </Button>
           ))}
@@ -179,22 +179,25 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <details className="rounded-lg border-2 border-border p-3">
-        <summary className="cursor-pointer font-semibold">{t('dashboard.done', { count: dash.done.length })}</summary>
-        <div className="mt-3 flex flex-col gap-3">
-          {dash.done.length === 0 ? (
-            <p className="text-muted">{t('dashboard.doneEmpty')}</p>
-          ) : (
-            <>
-              <ul className="flex flex-col gap-2">{dash.done.map((i) => reminderRow(i, `done-${i.reminderId}`, false))}</ul>
-              <Button variant="secondary" className="self-start" onClick={() => setClearing(true)}>
-                {t('dashboard.clearDone')}
-              </Button>
-            </>
-          )}
-          <p className="text-sm text-muted">{t('dashboard.doneHint')}</p>
-        </div>
-      </details>
+      {/* DEC-34: shown once something is done; an empty "Done (0)" said nothing. */}
+      {dash.done.length > 0 ? (
+        <details className="rounded-lg border-2 border-border p-3">
+          <summary className="cursor-pointer font-semibold">{t('dashboard.done', { count: dash.done.length })}</summary>
+          <div className="mt-3 flex flex-col gap-3">
+            {dash.done.length === 0 ? (
+              <p className="text-muted">{t('dashboard.doneEmpty')}</p>
+            ) : (
+              <>
+                <ul className="flex flex-col gap-2">{dash.done.map((i) => reminderRow(i, `done-${i.reminderId}`, false))}</ul>
+                <Button variant="secondary" className="self-start" onClick={() => setClearing(true)}>
+                  {t('dashboard.clearDone')}
+                </Button>
+              </>
+            )}
+            <p className="text-sm text-muted">{t('dashboard.doneHint')}</p>
+          </div>
+        </details>
+      ) : null}
 
       <ConfirmDialog
         open={clearing}
