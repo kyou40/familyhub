@@ -1,8 +1,8 @@
 Deadline,"8 Dec 2026, 12:00 (Malaysia time)"
-Tasks done,32 of 43
-Progress,74%
-Hours left,36.93 h
-Next task,"Owner: real-phone and second-tester checks in docs/acceptance-run.md, a commit on 7 Dec, then the demo video and submission (Task 32)"
+Tasks done,33 of 43
+Progress,77%
+Hours left,35.76 h
+Next task,"Owner: real-phone and second-tester checks in docs/acceptance-run.md, then the demo video and submission (Task 32, docs/notes/submission-checklist.md)"
 Plan,docs/superpowers/plans/2026-12-01-familyhub-v0.md
 
 "Build tasks, 30 Nov to 8 Dec"
@@ -46,7 +46,7 @@ Mon 7 Dec,"Retention clean-up, demo family seed, nightly reset and Demo login",I
 Mon 7 Dec,"Accessibility pass, Content Security Policy, PWA icons and install check",Done,Should,1.5,Lighthouse accessibility 90 or more; no critical axe issues; initial JS 250 KB or less,6. Testing,"J, K.4",30
 Mon 7 Dec,"Production settings, README, secret scan, backup and acceptance run",Done,Must,2.5,Every Must item passes; no key in history; README runs in 10 steps or fewer,7. Deployment,"M.3, NFR-17, NFR-20",31
 Mon 7 Dec,"Collect proof from the tester: screenshot, quote or photo",To do,Must,0.25,Proof saved (outside the repo if it holds personal data),8. Submission,SC-7,31
-Mon 7 Dec,Last commit and push before midnight,To do,Must,0.1,Last commit dated 7 Dec,7. Deployment,B.5,31
+Mon 7 Dec,Last commit and push before midnight,Done,Must,0.1,Last commit dated 7 Dec,7. Deployment,B.5,31
 Tue 8 Dec,Record the 2-minute demo video of the live link,To do,Must,1.5,"Under 2 minutes: sign-up gate, demo login, chat AI card, quick-add, reminder, Dashboard",8. Submission,B.5,32
 Tue 8 Dec,Write the one line on who it is for,To do,Must,0.1,One sentence naming the family it serves,8. Submission,B.5,32
 Tue 8 Dec,"Submit: live link, repo, video, one line and proof",To do,Must,0.25,Submitted before 12:00,8. Submission,B.5,32

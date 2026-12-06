@@ -145,7 +145,8 @@ go-ahead. The suites above cover all of them.
 A fresh reviewer read the whole branch against the plan and spec. Its verdict was "with
 fixes": one critical and five important findings, plus one minor finding graded up to
 important here because it fails open on location privacy. All seven were fixed with a test
-that failed first (DEC-36); the suites were then run again in full.
+that failed first (DEC-36); the suites were then run again in full. The fixes went live on
+7 December: migration `20261208001100` pushed, `ai-reply` redeployed and the site rebuilt.
 
 | Finding | Fix | Test |
 | --- | --- | --- |
