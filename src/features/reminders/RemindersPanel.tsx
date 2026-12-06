@@ -135,7 +135,7 @@ export function useFirstNames() {
   }, [members.data]);
 }
 
-/** Home's Reminders panel as sticky notes: Today, Upcoming and Family (FR-049, DEC-21); added from the Dashboard (DEC-25). */
+/** Home's Reminders panel as sticky notes: Today and Family (FR-049, DEC-21, DEC-37); added from the Dashboard (DEC-25). */
 export function RemindersPanel() {
   const { t } = useTranslation();
   const me = useMe();
@@ -144,7 +144,7 @@ export function RemindersPanel() {
   const { tear, visible } = useTornNotes();
   const names = useFirstNames();
 
-  const section = (key: 'today' | 'upcoming' | 'family', all: ReminderItem[]) => {
+  const section = (key: 'today' | 'family', all: ReminderItem[]) => {
     const items = visible(all);
     if (items.length === 0 && key !== 'today') return null;
     return (
@@ -177,7 +177,6 @@ export function RemindersPanel() {
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">{t('reminders.title')}</h2>
       {section('today', panel.today)}
-      {section('upcoming', panel.upcoming)}
       {section('family', panel.family)}
     </div>
   );
