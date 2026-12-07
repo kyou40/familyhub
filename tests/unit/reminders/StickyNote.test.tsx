@@ -53,6 +53,19 @@ describe('StickyNote (DEC-21)', () => {
     }
   });
 
+  it('tearing off your own note before it is due records it as Taken, with no log yet (DEC-39)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { act, onTear } = renderNote({ status: 'upcoming', logId: null });
+      await userEvent.click(screen.getByRole('button', { name: 'Taken and tear off Take vitamins' }));
+      expect(act).toHaveBeenCalledWith(expect.objectContaining({ reminderId: 'r1', logId: null }), 'done');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(onTear).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("tearing off someone else's note only takes it off this panel", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

@@ -7,7 +7,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { toAppError } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
-import { actOnOccurrence, useReminderLogs, useReminders } from './api';
+import { actOnOccurrence, actOnOccurrenceAt, useReminderLogs, useReminders } from './api';
 import { buildPanel, type ReminderItem } from './selectors';
 import { StickyNote, useTornNotes } from './StickyNote';
 
@@ -30,16 +30,20 @@ export function usePanelData() {
   return { panel, loading: reminders.isLoading || logs.isLoading };
 }
 
+/** Which occurrence a busy button belongs to: its log, or the reminder and time before it has one. */
+const busyKey = (item: ReminderItem) => item.logId ?? `${item.reminderId}|${item.at}`;
+
 export function useTick() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   /** True once the action is recorded; false (with a message) when it could not be. */
   const act = async (item: ReminderItem, action: 'done' | 'skip'): Promise<boolean> => {
-    if (!item.logId) return false;
-    setBusy(`${item.logId}:${action}`);
+    setBusy(`${busyKey(item)}:${action}`);
     try {
-      await actOnOccurrence(item.logId, action);
+      // With no log yet (not due, or the Scheduler has not reached it), one is made as Done (DEC-39).
+      if (item.logId) await actOnOccurrence(item.logId, action);
+      else await actOnOccurrenceAt(item.reminderId, item.at, action);
       await queryClient.invalidateQueries({ queryKey: ['reminder_logs'] });
       return true;
     } catch (e) {
@@ -108,15 +112,15 @@ export function ReminderRowView({
           </span>
         ) : null}
       </div>
-      {(mine && item.logId && TICKABLE.has(item.status)) || actions ? (
+      {(mine && TICKABLE.has(item.status)) || actions ? (
         <div className="flex flex-wrap gap-2">
-          {mine && item.logId && TICKABLE.has(item.status) ? (
+          {mine && TICKABLE.has(item.status) ? (
             <>
-              <Button size="sm" loading={busy === `${item.logId}:done`} onClick={() => act(item, 'done')}>
+              <Button size="sm" loading={busy === `${busyKey(item)}:done`} onClick={() => act(item, 'done')}>
                 {doneLabel}
               </Button>
               {item.status !== 'missed' ? (
-                <Button size="sm" variant="secondary" loading={busy === `${item.logId}:skip`} onClick={() => act(item, 'skip')}>
+                <Button size="sm" variant="secondary" loading={busy === `${busyKey(item)}:skip`} onClick={() => act(item, 'skip')}>
                   {t('reminders.skip')}
                 </Button>
               ) : null}

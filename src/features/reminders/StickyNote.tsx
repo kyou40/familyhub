@@ -19,7 +19,8 @@ const BG: Record<NoteColor, string> = {
   pistachio: 'bg-macaron-pistachio',
 };
 
-const TICKABLE = new Set<ReminderItem['status']>(['due', 'overdue', 'missed']);
+// DEC-39: an Upcoming note of your own records Done too, so it does not turn Missed later.
+const TICKABLE = new Set<ReminderItem['status']>(['upcoming', 'due', 'overdue', 'missed']);
 
 /**
  * Torn-off notes (DEC-21, DEC-25, DEC-31): a reminder everyone can see comes off every
@@ -65,7 +66,7 @@ export function useTornNotes() {
 
 /**
  * A reminder as a sticky note (DEC-25): no tick box. Swiping it away (or the tear-off
- * button) takes it off the panel; on your own reminder that is due, it also records Done
+ * button) takes it off the panel; on your own reminder, due or later today, it also records Done
  * (Taken for Medication), so the family sees it was handled.
  */
 export function StickyNote({
@@ -97,7 +98,7 @@ export function StickyNote({
   const [leaving, setLeaving] = useState(false);
 
   const mine = item.forUserId === meId;
-  const canTick = mine && Boolean(item.logId) && TICKABLE.has(item.status);
+  const canTick = mine && TICKABLE.has(item.status);
   const done = item.status === 'done';
   const doneLabel = item.category === 'medication' ? t('reminders.taken') : t('reminders.done');
   const tearLabel = canTick

@@ -36,6 +36,10 @@ export const setReminderVisibility = (id: string, visibility: Visibility) =>
 export const actOnOccurrence = (logId: string, action: 'done' | 'skip') =>
   rpc<{ log: LogRow; already_recorded: boolean }>('act_on_occurrence', { p_log_id: logId, p_action: action });
 
+/** DEC-39: for an occurrence the Scheduler has not logged yet (it logs one when it falls due). */
+export const actOnOccurrenceAt = (reminderId: string, at: string, action: 'done' | 'skip') =>
+  rpc<{ log: LogRow; already_recorded: boolean }>('act_on_occurrence_at', { p_reminder: reminderId, p_at: at, p_action: action });
+
 export const clearDone = () => rpc<number>('clear_done');
 
 export async function deleteReminder(id: string): Promise<void> {
