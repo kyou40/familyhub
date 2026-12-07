@@ -50,4 +50,12 @@ describe('placeFromShare (DEC-46)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }));
     expect(await placeFromShare(SHARE)).toEqual({ name: SWIG, address: ADDRESS, lat: null, lng: null });
   });
+
+  it('looks up the address the link gives when only the link is pasted', async () => {
+    invoke.mockResolvedValue({ lat: null, lng: null, name: SWIG, address: ADDRESS });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ display_name: 'Jalan SS 24/11', lat: '3.1147681', lon: '101.611712' }] });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await placeFromShare('https://maps.app.goo.gl/4PqguHnHkcBa8reC9?g_st=ic')).toEqual({ name: SWIG, address: ADDRESS, lat: 3.1147681, lng: 101.611712 });
+    expect(new URL(String(fetchMock.mock.calls[0]![0])).searchParams.get('q')).toBe(`${SWIG}, ${ADDRESS}`);
+  });
 });

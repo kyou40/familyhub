@@ -9,6 +9,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { rpc } from '@/lib/rpc';
 import { toAppError } from '@/lib/errors';
+import { looksLikeMapsLink } from '@shared/mapLink';
 import type { SuggestionRow } from './SuggestionCard';
 
 /**
@@ -57,7 +58,8 @@ export function PlaceSuggestionCard({ suggestion: s, messageDeleted }: { suggest
       <p className="flex items-start gap-2">
         <Sparkles className="mt-1 h-4 w-4 shrink-0" aria-hidden />
         <span>
-          {t('ai.place.ask', { name: s.title })}
+          {/* DEC-46: a card named by its Google Maps link asks about the place, not the link. */}
+          {looksLikeMapsLink(s.title) ? t('ai.place.askLink') : t('ai.place.ask', { name: s.title })}
           {s.details.address ? <span className="block text-sm text-muted">{s.details.address}</span> : null}
         </span>
       </p>

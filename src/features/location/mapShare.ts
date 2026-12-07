@@ -1,4 +1,4 @@
-import { coordsFromMapsUrl, nameFromMapsUrl, parseShareText, type MapsPlace } from '@shared/mapLink';
+import { addressFromMapsUrl, coordsFromMapsUrl, nameFromMapsUrl, parseShareText, type MapsPlace } from '@shared/mapLink';
 import { invokeFunction } from '@/lib/rpc';
 import { findPlace } from './places';
 
@@ -14,10 +14,11 @@ export async function placeFromShare(text: string): Promise<SharedPlace | null> 
   if (!share.url) return null;
   let found: MapsPlace | null = null;
   const point = coordsFromMapsUrl(share.url);
-  if (point) found = { ...point, name: nameFromMapsUrl(share.url) };
+  if (point) found = { ...point, name: nameFromMapsUrl(share.url), address: addressFromMapsUrl(share.url) };
   else found = await invokeFunction<MapsPlace>('place-link', { url: share.url }).catch(() => null);
   const name = share.name ?? found?.name ?? null;
-  const address = share.address;
+  // A link alone (an iPhone share) may still name the address: it is looked up when there is no point.
+  const address = share.address ?? found?.address ?? null;
   if (found?.lat != null && found.lng != null) return { name, address, lat: found.lat, lng: found.lng };
   const hit = name || address ? await findPlace(name ?? '', address ?? '') : undefined;
   return { name, address, lat: hit?.lat ?? null, lng: hit?.lng ?? null };

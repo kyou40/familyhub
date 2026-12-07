@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { coordsFromMapsUrl, isMapsUrl, nameFromMapsUrl, parseShareText, resolveMapsLink } from '@shared/mapLink';
+import { addressFromMapsUrl, coordsFromMapsUrl, isMapsUrl, looksLikeMapsLink, nameFromMapsUrl, parseShareText, resolveMapsLink } from '@shared/mapLink';
 
 // DEC-46: a place shared from Google Maps is pasted into Add place.
 const SWIG = 'SWIG (Steakhouse & Cellar @ Megah)';
@@ -89,6 +89,7 @@ describe('resolveMapsLink (DEC-46)', () => {
       lat: 3.1345307,
       lng: 101.6210408,
       name: "Jay's Kitchen",
+      address: null,
     });
     expect(fetchFn).toHaveBeenCalledWith('https://maps.app.goo.gl/Ab12Cd34', expect.objectContaining({ redirect: 'manual' }));
   });
@@ -109,11 +110,43 @@ describe('resolveMapsLink (DEC-46)', () => {
   });
   it('keeps the name when the place has no point', async () => {
     const fetchFn = vi.fn().mockResolvedValueOnce(redirect('https://maps.google.com/?q=SWIG+Megah&ftid=0x1:0x2'));
-    expect(await resolveMapsLink('https://maps.app.goo.gl/Ab12Cd34', fetchFn)).toEqual({ lat: null, lng: null, name: 'SWIG Megah' });
+    expect(await resolveMapsLink('https://maps.app.goo.gl/Ab12Cd34', fetchFn)).toEqual({ lat: null, lng: null, name: 'SWIG Megah', address: null });
   });
   it('refuses a link that is not Google Maps', async () => {
     const fetchFn = vi.fn();
     expect(await resolveMapsLink('https://evil.example/x', fetchFn)).toBeNull();
     expect(fetchFn).not.toHaveBeenCalled();
   });
+});
+
+// An iPhone share (?g_st=ic) leads to ?q=<name>, <address>&ftid=… with no point (DEC-46).
+const IPHONE =
+  'https://maps.google.com/?q=SWIG+(Steakhouse+%26+Cellar+@+Megah),+3A,+Jalan+SS+24/11,+Taman+Megah,+47301+Petaling+Jaya,+Selangor&ftid=0x31cc4fac66bf0bff:0x38f4ede0a4418c0&entry=gps&g_st=ic';
+
+describe('a link that names the place and its address (DEC-46)', () => {
+  it('reads the name and the address apart', () => {
+    expect(nameFromMapsUrl(IPHONE)).toBe(SWIG);
+    expect(addressFromMapsUrl(IPHONE)).toBe(SWIG_ADDRESS);
+  });
+  it('has no address when the link names only the place', () => {
+    expect(addressFromMapsUrl('https://maps.google.com/?q=SWIG+Megah')).toBeNull();
+    expect(addressFromMapsUrl(LONG)).toBeNull();
+  });
+  it('follows a short iPhone link to the name and the address', async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: IPHONE } }));
+    expect(await resolveMapsLink('https://maps.app.goo.gl/4PqguHnHkcBa8reC9?g_st=ic', fetchFn)).toEqual({
+      lat: null,
+      lng: null,
+      name: SWIG,
+      address: SWIG_ADDRESS,
+    });
+  });
+});
+
+describe('looksLikeMapsLink (DEC-46: an AI place card named by its link)', () => {
+  it.each(['maps.app.goo.gl/4PqguHnHkcBa8reC9', 'https://maps.app.goo.gl/4PqguHnHkcBa8reC9?g_st=ic', 'www.google.com/maps/place/SWIG'])(
+    '%s is a link',
+    (t) => expect(looksLikeMapsLink(t)).toBe(true),
+  );
+  it.each(['SWIG', 'SWIG maps.app.goo.gl/x', 'evil.example/maps'])('%s is not', (t) => expect(looksLikeMapsLink(t)).toBe(false));
 });

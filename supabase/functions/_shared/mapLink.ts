@@ -3,7 +3,7 @@
 // the place-link Edge Function follows short ones (the browser cannot, across origins).
 
 export type ShareText = { name: string | null; address: string | null; url: string | null };
-export type MapsPlace = { lat: number | null; lng: number | null; name: string | null };
+export type MapsPlace = { lat: number | null; lng: number | null; name: string | null; address: string | null };
 
 const GOOGLE_HOST = /^(www\.|maps\.)?google\.(com|com?\.[a-z]{2}|[a-z]{2})$/;
 
@@ -64,8 +64,11 @@ export function coordsFromMapsUrl(raw: string): { lat: number; lng: number } | n
   return null;
 }
 
-/** The name in /maps/place/<name>/ or in ?q=<name>, when it is words and not a point. */
-export function nameFromMapsUrl(raw: string): string | null {
+/**
+ * The words a link names the place by: /maps/place/<name>/, or ?q=<name>, <address> (what
+ * an iPhone share leads to). Null when there are none, or they are only a point.
+ */
+function linkWords(raw: string): { name: string; address: string | null } | null {
   let u: URL;
   try {
     u = new URL(raw);
@@ -80,10 +83,24 @@ export function nameFromMapsUrl(raw: string): string | null {
     }
   };
   const place = u.pathname.match(/\/maps\/place\/([^/]+)/);
-  const name = place ? decode(place[1]!) : (u.searchParams.get('q') ?? u.searchParams.get('query') ?? '').trim();
-  if (!name || /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(name)) return null;
-  return name.slice(0, 60);
+  if (place) {
+    const name = decode(place[1]!);
+    return name ? { name: name.slice(0, 60), address: null } : null;
+  }
+  const q = (u.searchParams.get('q') ?? u.searchParams.get('query') ?? '').trim();
+  if (!q || /^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(q)) return null;
+  const comma = q.indexOf(',');
+  if (comma < 0) return { name: q.slice(0, 60), address: null };
+  const name = q.slice(0, comma).trim();
+  const address = q.slice(comma + 1).trim();
+  return { name: (name || q).slice(0, 60), address: address ? address.slice(0, 300) : null };
 }
+
+/** The name in /maps/place/<name>/ or in ?q=<name>[, <address>], when it is words and not a point. */
+export const nameFromMapsUrl = (raw: string): string | null => linkWords(raw)?.name ?? null;
+
+/** The address in ?q=<name>, <address>, when the link gives one. */
+export const addressFromMapsUrl = (raw: string): string | null => linkWords(raw)?.address ?? null;
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -94,8 +111,9 @@ export async function resolveMapsLink(url: string, fetchFn: FetchFn, hops = 4): 
     if (!isMapsUrl(at)) return null;
     const point = coordsFromMapsUrl(at);
     const name = nameFromMapsUrl(at);
-    if (point) return { ...point, name };
-    if (!new URL(at).hostname.endsWith('goo.gl')) return { lat: null, lng: null, name };
+    const address = addressFromMapsUrl(at);
+    if (point) return { ...point, name, address };
+    if (!new URL(at).hostname.endsWith('goo.gl')) return { lat: null, lng: null, name, address };
     if (i >= hops) return null;
     const res = await fetchFn(at, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
     await res.body?.cancel();
@@ -104,3 +122,7 @@ export async function resolveMapsLink(url: string, fetchFn: FetchFn, hops = 4): 
     at = new URL(next, at).toString();
   }
 }
+
+/** A title or text that is itself a Google Maps link, with or without https:// (DEC-46). */
+export const looksLikeMapsLink = (text: string): boolean =>
+  !/\s/.test(text.trim()) && isMapsUrl(text.trim().replace(/^(https?:\/\/)?/i, 'https://'));

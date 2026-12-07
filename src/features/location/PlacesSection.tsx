@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { LocationShare } from './api';
 import { currentPosition } from './api';
 import { mapsLink, reverseGeocode } from './address';
+import { looksLikeMapsLink } from '@shared/mapLink';
 import { placeFromShare } from './mapShare';
 import { CollapsibleHeader } from '@/components/ui/collapsible';
 import { useRememberedOpen } from '@/components/ui/useRememberedOpen';
@@ -124,6 +125,26 @@ export function PlacesSection({
       const icon = (card.details.icon && card.details.icon in PLACE_ICONS ? card.details.icon : 'pin') as PlaceIcon;
       fromCard.current = { id: card.id, name: card.title, icon };
       const address = card.details.address ?? '';
+      // DEC-46: a card for a Google Maps link reads the link as a paste does.
+      const link = [address, card.title].find((x) => /https?:\/\/\S/.test(x) || looksLikeMapsLink(x));
+      const shared = link ? await placeFromShare(/^https?:\/\//i.test(link.trim()) ? link : `https://${link.trim()}`) : null;
+      if (shared) {
+        const name = looksLikeMapsLink(card.title) ? (shared.name ?? '') : card.title;
+        fromCard.current = { id: card.id, name, icon };
+        setDraft(null);
+        setQuery(link!);
+        document.getElementById('loc-places')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (shared.lat !== null && shared.lng !== null) {
+          setFocus({ lat: shared.lat, lng: shared.lng, at: Date.now() });
+          await choose(shared.lat, shared.lng, shared.address ?? undefined);
+        } else {
+          pasted.current = { name: shared.name, address: shared.address };
+          setShareMiss(shared.name ?? shared.address ?? '');
+          setHits([]);
+          setPicking(true);
+        }
+        return;
+      }
       setDraft(null);
       setQuery(address || card.title);
       const hit = await findPlace(card.title, address);

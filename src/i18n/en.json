@@ -632,6 +632,7 @@
     },
     "place": {
       "ask": "Add {{name}} to the family places?",
+      "askLink": "Add this Google Maps place to the family places?",
       "add": "Add to places",
       "addedBy": "Added to family places by {{name}}"
     }
