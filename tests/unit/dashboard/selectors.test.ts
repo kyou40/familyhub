@@ -73,9 +73,11 @@ const build = (a: { reminders?: ReminderRow[]; logs?: LogRow[]; events?: EventRo
 const todayEvent: EventRow = { ...allDayEvent, id: 'e0', title: 'Parents day', start_date: '2026-12-01' } as unknown as EventRow;
 
 describe('buildDashboard (FR-050)', () => {
-  it('lists only events, not reminders, in the next 7 days, all-day first', () => {
-    const d = build({ reminders: [reminder({})], events: [allDayEvent] });
-    expect(d.upcomingEvents.map((i) => [i.kind, i.title])).toEqual([['event', 'School holiday']]);
+  it('lists events and reminders of the next 7 days, split into Mine and Family (DEC-62)', () => {
+    const gran = reminder({ id: 'r2', title: 'Gran physio', for_user_id: 'gran', created_by: 'gran', visibility: 'everyone' });
+    const d = build({ reminders: [reminder({}), gran], events: [allDayEvent] });
+    expect(d.upcoming.mine.map((i) => [i.kind, i.title])).toEqual([['event', 'School holiday'], ['reminder', 'Vitamins']]);
+    expect(d.upcoming.family.map((i) => [i.kind, i.title])).toEqual([['event', 'School holiday'], ['reminder', 'Gran physio']]);
     expect(d.today.mine).toEqual([]);
   });
 

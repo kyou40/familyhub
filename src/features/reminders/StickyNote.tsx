@@ -5,7 +5,7 @@ import { rpc } from '@/lib/rpc';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatTime } from '@/lib/time';
+import { formatTime, formatWhen } from '@/lib/time';
 import type { ReminderItem } from './selectors';
 import { loadTorn, noteKey, noteStyle, saveTorn, swipeOutcome, type NoteColor } from './tornNotes';
 
@@ -182,7 +182,7 @@ export function StickyNote({
         </span>
       </div>
       <p className="text-sm">
-        <time dateTime={item.at}>{formatTime(item.at, timeZone)}</time>
+        <time dateTime={item.at}>{formatWhen(item.at, timeZone)}</time>
         {!mine ? <> · {t('reminders.forWhom', { name: name(item.forUserId) })}</> : null}
       </p>
       {item.status !== 'upcoming' ? (

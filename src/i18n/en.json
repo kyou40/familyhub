@@ -651,6 +651,7 @@
     "add": "Add reminder",
     "seeAll": "See all",
     "today": "Today",
+    "next7": "Next 7 days ({{count}})",
     "family": "Family",
     "empty": "Nothing for today.",
     "done": "Done",
@@ -769,8 +770,8 @@
   },
   "dashboard": {
     "today": "Today",
-    "upcomingEvents": "Upcoming events (next 7 days)",
-    "noEvents": "No events in the next 7 days.",
+    "next7": "Next 7 days",
+    "nothingNext7": "Nothing in the next 7 days.",
     "filter": "Show reminders",
     "nothing": "Nothing planned.",
     "event": "Event",

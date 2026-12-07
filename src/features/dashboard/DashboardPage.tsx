@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { Sheet } from '@/components/ui/sheet';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useToast } from '@/components/feedback/Toaster';
@@ -16,7 +17,7 @@ import { ReminderRowView, useFirstNames, useTick } from '@/features/reminders/Re
 import { useTornNotes } from '@/features/reminders/StickyNote';
 import type { ReminderItem, ReminderRow } from '@/features/reminders/selectors';
 import { toAppError } from '@/lib/errors';
-import { formatTime } from '@/lib/time';
+import { describeDate, formatWhen, localDate } from '@/lib/time';
 import { buildDashboard, type DashItem } from './selectors';
 
 type Tab = 'mine' | 'family' | 'history';
@@ -127,12 +128,18 @@ export function DashboardPage() {
         <Link to={`/calendar?event=${i.eventId}`} className="flex items-baseline justify-between gap-2 font-medium underline-offset-4 hover:underline">
           <span>{i.title}</span>
           <span className="text-sm font-normal text-muted">
-            {i.allDay ? t('calendar.allDay') : formatTime(i.start, me.timeZone)}
+            {i.allDay
+              ? i.start === localDate(new Date().toISOString(), me.timeZone)
+                ? t('calendar.allDay')
+                : `${t('calendar.allDay')}, ${describeDate(i.start)}`
+              : formatWhen(i.start, me.timeZone)}
           </span>
         </Link>
         <span className="text-sm text-muted">{t('dashboard.event')}</span>
       </li>
     );
+
+  const upcoming = dash.upcoming[tab === 'history' ? 'mine' : tab];
 
   const section = (id: string, title: string, items: DashItem[], empty: string) => (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -198,7 +205,20 @@ export function DashboardPage() {
         )}
       </div>
 
-      {section('dash-upcoming', t('dashboard.upcomingEvents'), dash.upcomingEvents, t('dashboard.noEvents'))}
+      {/* DEC-62: events and reminders of the next 7 days, with the same filter; History shows Mine. */}
+      <CollapsibleSection
+        id="dash-upcoming"
+        title={t('dashboard.next7')}
+        storageKey="dashNext7"
+        defaultOpen
+        headingClassName="text-xl font-semibold"
+      >
+        {upcoming.length === 0 ? (
+          <p className="text-muted">{t('dashboard.nothingNext7')}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">{upcoming.map(dashRow)}</ul>
+        )}
+      </CollapsibleSection>
 
       {/* DEC-34: shown once something is done; an empty "Done (0)" said nothing. */}
       {dash.done.length > 0 ? (

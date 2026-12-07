@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -47,12 +48,22 @@ const wrap = (ui: ReactNode) => <QueryClientProvider client={new QueryClient()}>
 describe("Home's Reminders panel", () => {
   beforeEach(() => localStorage.clear());
 
-  it('shows Today and Family, with no Upcoming section', () => {
+  it('shows Today and Family, and my next 7 days folded away with a count (DEC-62)', async () => {
     render(wrap(<RemindersPanel />));
     expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Family' })).toBeInTheDocument();
     expect(screen.getByText('Gran physio')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Upcoming' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: /next 7 days \(1\)/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Dentist in two days')).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Dentist in two days')).toBeInTheDocument();
+  });
+
+  it('remembers an opened Next 7 days on this device', () => {
+    localStorage.setItem('fh.open.homeNext7', '1');
+    render(wrap(<RemindersPanel />));
+    expect(screen.getByText('Dentist in two days')).toBeInTheDocument();
   });
 });

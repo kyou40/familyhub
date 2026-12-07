@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { toAppError } from '@/lib/errors';
-import { formatTime } from '@/lib/time';
+import { formatTime, formatWhen } from '@/lib/time';
 import { actOnOccurrence, actOnOccurrenceAt, useReminderLogs, useReminders } from './api';
 import { buildPanel, type ReminderItem } from './selectors';
 import { StickyNote, useTornNotes } from './StickyNote';
@@ -89,7 +90,7 @@ export function ReminderRowView({
     <li className="flex flex-col gap-1 rounded-lg border-2 border-border p-2">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">{item.title}</span>
-        <span className="text-sm text-muted">{formatTime(item.at, timeZone)}</span>
+        <span className="text-sm text-muted">{formatWhen(item.at, timeZone)}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {!mine ? <span className="text-muted">{t('reminders.forWhom', { name: names[item.forUserId] ?? t('common.formerMember') })}</span> : null}
@@ -151,6 +152,22 @@ export function RemindersPanel() {
   const { tear, visible } = useTornNotes();
   const names = useFirstNames();
 
+  const notes = (items: ReminderItem[]) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4 overflow-x-hidden pb-2 pl-1 pr-0 pt-2">
+      {items.map((i) => (
+        <StickyNote
+          key={`${i.reminderId}-${i.at}`}
+          item={i}
+          meId={me.id}
+          timeZone={me.timeZone}
+          names={names}
+          act={act}
+          onTear={tear}
+        />
+      ))}
+    </ul>
+  );
+
   const section = (key: 'today' | 'family', all: ReminderItem[]) => {
     const items = visible(all);
     if (items.length === 0 && key !== 'today') return null;
@@ -159,31 +176,30 @@ export function RemindersPanel() {
         <h3 id={`rem-${key}`} className="font-semibold">
           {t(`reminders.${key}`)}
         </h3>
-        {items.length === 0 ? (
-          <p className="text-sm text-muted">{t('reminders.empty')}</p>
-        ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4 overflow-x-hidden pb-2 pl-1 pr-0 pt-2">
-            {items.map((i) => (
-              <StickyNote
-                key={`${i.reminderId}-${i.at}`}
-                item={i}
-                meId={me.id}
-                timeZone={me.timeZone}
-                names={names}
-                act={act}
-                onTear={tear}
-              />
-            ))}
-          </ul>
-        )}
+        {items.length === 0 ? <p className="text-sm text-muted">{t('reminders.empty')}</p> : notes(items)}
       </section>
     );
   };
+
+  // DEC-62: my reminders for the coming days, folded away by default so Home stays calm (DEC-37).
+  const upcoming = visible(panel.upcoming);
 
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">{t('reminders.title')}</h2>
       {section('today', panel.today)}
+      {upcoming.length > 0 ? (
+        <CollapsibleSection
+          id="rem-next7"
+          title={t('reminders.next7', { count: upcoming.length })}
+          storageKey="homeNext7"
+          defaultOpen={false}
+          level={3}
+          headingClassName="font-semibold"
+        >
+          {notes(upcoming)}
+        </CollapsibleSection>
+      ) : null}
       {section('family', panel.family)}
     </div>
   );

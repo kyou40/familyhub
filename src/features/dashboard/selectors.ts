@@ -1,7 +1,7 @@
 // The Dashboard (FR-050, DEC-49): the filter Mine, Family or History decides what Today
 // shows: today's events with the reminders for me (Mine) or for the rest of the family
 // (Family), in time order (all-day events first), or the History list. Below it, the
-// events of the next 7 days (no reminders), then the Done section (FR-048). A note swiped
+// next 7 days with the same filter (DEC-62), then the Done section (FR-048). A note swiped
 // off on Home is left out of Today, as on Home.
 import { formatInTimeZone } from '@shared/tz';
 import { addLocalDays } from '@shared/recurrence';
@@ -21,7 +21,7 @@ export type DashItem = ({ kind: 'event' } & EventInstance) | ({ kind: 'reminder'
 
 export type Dashboard = {
   today: { mine: DashItem[]; family: DashItem[] };
-  upcomingEvents: DashItem[];
+  upcoming: { mine: DashItem[]; family: DashItem[] };
   history: ReminderItem[];
   done: ReminderItem[];
 };
@@ -79,12 +79,17 @@ export function buildDashboard(a: {
   const todayEvents = eventsIn(today, tomorrow);
   const todayReminders = remindersIn(today, tomorrow).filter((i) => !(i.kind === 'reminder' && a.isTorn?.(i)));
   const forMe = (i: DashItem) => i.kind === 'reminder' && i.forUserId === a.meId;
+  const upcomingEvents = eventsIn(tomorrow, weekEnd);
+  const upcomingReminders = remindersIn(tomorrow, weekEnd);
   return {
     today: {
       mine: [...todayEvents, ...todayReminders.filter(forMe)].sort(byKey),
       family: [...todayEvents, ...todayReminders.filter((i) => !forMe(i))].sort(byKey),
     },
-    upcomingEvents: eventsIn(tomorrow, weekEnd).sort(byKey),
+    upcoming: {
+      mine: [...upcomingEvents, ...upcomingReminders.filter(forMe)].sort(byKey),
+      family: [...upcomingEvents, ...upcomingReminders.filter((i) => !forMe(i))].sort(byKey),
+    },
     history,
     done,
   };

@@ -39,6 +39,11 @@ export function formatDateTime(iso: string, tz: string): string {
   }).format(new Date(iso));
 }
 
+/** DEC-62: the time alone for today; for another day, the day as well ("Wed, 9 Dec, 3:00 am"). */
+export function formatWhen(iso: string, tz: string, now: Date = new Date()): string {
+  return localDate(iso, tz) === localDate(now.toISOString(), tz) ? formatTime(iso, tz) : formatDateTime(iso, tz);
+}
+
 /** Short relative age: "3 minutes ago". */
 export function minutesAgo(iso: string, now: Date = new Date()): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60000));
