@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { LocationShare } from './api';
 import { currentPosition } from './api';
 import { mapsLink, reverseGeocode } from './address';
+import { placeFromShare } from './mapShare';
 import { CollapsibleHeader } from '@/components/ui/collapsible';
 import { useRememberedOpen } from '@/components/ui/useRememberedOpen';
 import { addStrings } from '@/i18n';
@@ -23,6 +24,7 @@ import strings from '@/i18n/places.en.json';
 addStrings(strings);
 import {
   deletePlace,
+  findPlace,
   PLACE_ICONS,
   savePlace,
   searchAddress,
@@ -67,6 +69,7 @@ export function PlacesSection({
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [shareMiss, setShareMiss] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [filter, setFilter] = useState<PlaceIcon | 'all'>('all');
   const [listOpen, setListOpen] = useRememberedOpen('fh.places.listOpen', true);
@@ -74,14 +77,20 @@ export function PlacesSection({
   /** A point was chosen: open the form, keeping what was typed when moving a place. */
   // A place card from the chat (DEC-26): its name and kind fill the form.
   const fromCard = useRef<{ id: string; name: string; icon: PlaceIcon } | null>(null);
+  // A place pasted from Google Maps (DEC-46): its name and address fill the form.
+  const pasted = useRef<{ name: string | null; address: string | null } | null>(null);
   const [params, setParams] = useSearchParams();
 
   const choose = useCallback(async (lat: number, lng: number, label?: string) => {
     setPicking(false);
     setHits(null);
+    // A paste fills in the next point chosen only, not a later move of another place.
+    const share = pasted.current;
+    pasted.current = null;
+    label ??= share?.address ?? undefined;
     setDraft((d) => ({
       id: d?.id ?? null,
-      name: d?.name ?? fromCard.current?.name ?? '',
+      name: d?.name ?? fromCard.current?.name ?? share?.name ?? '',
       icon: d?.icon ?? fromCard.current?.icon ?? 'pin',
       note: d?.note ?? '',
       lat,
@@ -117,21 +126,7 @@ export function PlacesSection({
       const address = card.details.address ?? '';
       setDraft(null);
       setQuery(address || card.title);
-      // The full address first, then the name in its area, then the area alone.
-      const area = address.split(',').map((x) => x.trim()).filter(Boolean).slice(-2).join(', ');
-      const tail = address.split(/[\s,]+/).filter(Boolean).slice(-3).join(' ');
-      const tries = [
-        `${card.title}, ${address}`,
-        address,
-        area && `${card.title}, ${area}`,
-        tail && `${card.title}, ${tail}`,
-        card.title,
-      ].filter(Boolean);
-      let hit: SearchHit | undefined;
-      for (const q of tries) {
-        hit = (await searchAddress(q).catch(() => [] as SearchHit[]))[0];
-        if (hit) break;
-      }
+      const hit = await findPlace(card.title, address);
       document.getElementById('loc-places')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (hit) {
         setFocus({ lat: hit.lat, lng: hit.lng, at: Date.now() });
@@ -145,18 +140,37 @@ export function PlacesSection({
 
   const startAdding = () => {
     fromCard.current = null;
+    pasted.current = null;
     setDraft(null);
     setQuery('');
     setHits(null);
     setPicking(true);
   };
 
-  const search = async (e: FormEvent) => {
+  const search = (e: FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    void lookUp(query);
+  };
+
+  const lookUp = async (text: string) => {
+    if (!text.trim()) return;
     setSearching(true);
+    setShareMiss(null);
     try {
-      setHits(await searchAddress(query.trim()));
+      // Pasted from Google Maps' Share: the name, the full address and the pin (DEC-46).
+      const shared = await placeFromShare(text);
+      pasted.current = shared && { name: shared.name, address: shared.address };
+      if (shared && shared.lat !== null && shared.lng !== null) {
+        setFocus({ lat: shared.lat, lng: shared.lng, at: Date.now() });
+        await choose(shared.lat, shared.lng);
+        return;
+      }
+      if (shared) {
+        setHits([]);
+        setShareMiss(shared.name ?? shared.address ?? '');
+        return;
+      }
+      setHits(await searchAddress(text.trim()));
     } catch {
       setHits([]);
     } finally {
@@ -225,11 +239,23 @@ export function PlacesSection({
       {picking ? (
         <div className="flex flex-col gap-3 rounded-lg border-2 border-primary/40 bg-primary-soft/40 p-3" role="region" aria-label={t('places.pickTitle')}>
           <p className="font-medium">{t('places.pickHint')}</p>
-          <form onSubmit={(e) => void search(e)} className="flex items-end gap-2">
+          <form onSubmit={search} className="flex items-end gap-2">
             <TextField
               label={t('places.search')}
+              hint={t('places.searchHint')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onPaste={(e) => {
+                // A Google Maps share is looked up as soon as it is pasted.
+                const text = e.clipboardData.getData('text');
+                if (/https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.)/.test(text)) {
+                  e.preventDefault();
+                  // A one-line box: keep the share's lines apart (name · address · link).
+                  const line = text.trim().replace(/\s*[\r\n]+\s*/g, ' · ');
+                  setQuery(line);
+                  void lookUp(line);
+                }
+              }}
               className="flex-1"
               autoComplete="off"
             />
@@ -239,7 +265,9 @@ export function PlacesSection({
           </form>
           {hits ? (
             hits.length === 0 ? (
-              <p className="text-sm text-muted">{t('places.noHits')}</p>
+              <p className="text-sm text-muted">
+                {shareMiss !== null ? t('places.shareNoPin', { name: shareMiss }) : t('places.noHits')}
+              </p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {hits.map((h) => (

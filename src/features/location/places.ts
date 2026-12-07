@@ -82,3 +82,24 @@ export async function searchAddress(query: string, signal?: AbortSignal): Promis
     lng: Number(r.lon),
   }));
 }
+
+/**
+ * Find a named place: the name with its full address, the address alone, the name in its
+ * area (the last two parts of the address, then its last three words), then the name alone.
+ */
+export async function findPlace(name: string, address: string): Promise<SearchHit | undefined> {
+  const area = address.split(',').map((x) => x.trim()).filter(Boolean).slice(-2).join(', ');
+  const tail = address.split(/[\s,]+/).filter(Boolean).slice(-3).join(' ');
+  const tries = [
+    name && address && `${name}, ${address}`,
+    address,
+    name && area && `${name}, ${area}`,
+    name && tail && `${name}, ${tail}`,
+    name,
+  ].filter(Boolean) as string[];
+  for (const q of tries) {
+    const hit = (await searchAddress(q).catch(() => [] as SearchHit[]))[0];
+    if (hit) return hit;
+  }
+  return undefined;
+}
