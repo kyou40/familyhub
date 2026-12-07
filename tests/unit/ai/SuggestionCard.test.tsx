@@ -75,9 +75,11 @@ describe('SuggestionCard (FR-070 to FR-072)', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('says who dismissed a card, and names a former member', () => {
+  // DEC-51: a dismissed card leaves the chat for everyone; nothing is left under the message.
+  it('shows nothing for a dismissed card', () => {
     show({ status: 'dismissed', acted_by: 'mum' });
-    expect(screen.getByText('Dismissed by Mum')).toBeInTheDocument();
+    expect(screen.queryByText(/Dismissed/)).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('a reminder card without a time asks the member to choose one', () => {

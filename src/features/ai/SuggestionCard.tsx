@@ -101,10 +101,11 @@ export function SuggestionCard({
     }
   };
 
+  // DEC-51: a dismissed card leaves the chat for everyone.
+  if (s.status === 'dismissed') return null;
   if (s.status !== 'open') {
     const name = s.acted_by ? (firstNames[s.acted_by] ?? t('common.formerMember')) : t('common.formerMember');
-    const key =
-      s.status === 'dismissed' ? 'ai.card.dismissedBy' : s.kind === 'event' ? 'ai.card.addedBy' : 'ai.card.reminderBy';
+    const key = s.kind === 'event' ? 'ai.card.addedBy' : 'ai.card.reminderBy';
     return (
       <p className="mt-1 flex items-center gap-2 text-sm text-muted">
         <Sparkles className="h-4 w-4" aria-hidden />

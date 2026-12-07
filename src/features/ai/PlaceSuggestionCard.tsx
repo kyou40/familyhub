@@ -24,14 +24,15 @@ export function PlaceSuggestionCard({ suggestion: s, messageDeleted }: { suggest
   const queryClient = useQueryClient();
   const members = useMembers();
   const [busy, setBusy] = useState(false);
-  if (me.hideAiCards) return null;
+  // DEC-51: a dismissed card leaves the chat for everyone.
+  if (me.hideAiCards || s.status === 'dismissed') return null;
 
   if (s.status !== 'open') {
     const who = members.data?.find((m) => m.user_id === s.acted_by)?.display_name ?? t('common.formerMember');
     return (
       <p className="mt-1 flex items-center gap-2 text-sm text-muted">
         <Sparkles className="h-4 w-4" aria-hidden />
-        {t(s.status === 'dismissed' ? 'ai.card.dismissedBy' : 'ai.place.addedBy', { name: who })}
+        {t('ai.place.addedBy', { name: who })}
       </p>
     );
   }
