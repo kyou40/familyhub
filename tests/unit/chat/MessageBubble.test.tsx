@@ -107,3 +107,15 @@ describe('MessageBubble (DEC-21)', () => {
     expect(screen.queryByRole('button', { name: /message options/i })).toBeNull();
   });
 });
+
+describe('a deleted message (DEC-53)', () => {
+  const gone = { ...message, body: null, deleted_at: '2026-12-02T10:05:00Z' };
+  it('names who deleted it', () => {
+    renderBubble({ message: gone, deletedBy: 'Mum' });
+    expect(screen.getByText('Message deleted by Mum')).toBeInTheDocument();
+  });
+  it('says only Message deleted when it is not known who did', () => {
+    renderBubble({ message: gone });
+    expect(screen.getByText('Message deleted')).toBeInTheDocument();
+  });
+});

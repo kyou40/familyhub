@@ -40,6 +40,7 @@ import { AI_MENTION, asksAi, authorKey } from './mentions';
 const withAi = (body: string | null, names: string[]) => (asksAi(body) ? [...names, AI_MENTION.name] : names);
 import { seenBy, tickState } from './ticks';
 import { messagePreview } from './preview';
+import { deletionOf } from './deleted';
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -140,11 +141,17 @@ export function MessageList({
       (query.data?.pages.flat() ?? [])
         .slice()
         .reverse()
-        // DEC-24: a message I deleted leaves my chat; others still see Message deleted.
-        .filter((m) => !(m.deleted_at && m.author_id === meId)),
-    [query.data, meId],
+        // DEC-53: a message its author deleted leaves the chat for everyone.
+        .filter((m) => deletionOf(m) !== 'gone'),
+    [query.data],
   );
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
+  /** Who deleted someone else's message (DEC-53): "you" for me, else their name. */
+  const deletedByName = (m: ChatMessage): string | undefined => {
+    const d = deletionOf(m);
+    if (typeof d !== 'object' || !d.by) return undefined;
+    return d.by === meId ? t('chat.deleterYou') : authorOf(d.by).name;
+  };
   const starred = useMemo(() => new Set((stars.data ?? []).map((s) => s.message_id)), [stars.data]);
   const reactionsOf = useMemo(() => {
     const map = new Map<string, ReactionSummary[]>();
@@ -385,6 +392,7 @@ export function MessageList({
                 <MessageBubble
                   message={m}
                   author={authorOf(authorKey(m))}
+                  deletedBy={deletedByName(m)}
                   mine={m.author_id === meId}
                   timeZone={timeZone}
                   tick={m.author_id === meId ? tickState(m, meId, memberIds, reads.data ?? []) : undefined}
@@ -411,7 +419,8 @@ export function MessageList({
                     onStar: () => void star(m),
                     onReact: (emoji) => void react(m, emoji),
                     onAddToAlbum: m.photo_path && onAddToAlbum ? () => onAddToAlbum(m) : undefined,
-                    onDelete: m.author_id === meId ? () => onDelete(m) : undefined,
+                    // DEC-53: any member can delete any message.
+                    onDelete: () => onDelete(m),
                   }}
                 >
                   {renderBelow?.(m)}

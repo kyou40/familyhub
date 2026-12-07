@@ -15,6 +15,8 @@ export type ChatMessage = {
   pinned_at: string | null;
   created_at: string;
   deleted_at: string | null;
+  /** Who deleted it (DEC-53): its author, or another member. */
+  deleted_by?: string | null;
   reply_to_id: string | null;
   voice_path?: string | null;
   voice_ms?: number | null;
@@ -40,7 +42,7 @@ export type ChatMessage = {
 };
 
 const COLUMNS =
-  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text,ai,video_path,video_thumb_path,video_ms,video_w,video_h';
+  'id,family_id,kind,body,author_id,pinned,pinned_at,created_at,deleted_at,deleted_by,reply_to_id,voice_path,voice_ms,mentions,loc_lat,loc_lng,loc_label,photo_path,photo_thumb_path,photo_w,photo_h,voice_text,ai,video_path,video_thumb_path,video_ms,video_w,video_h';
 
 /** Pages of 30, newest first; the next page is older than the last row (FR-024). */
 export function useMessages() {

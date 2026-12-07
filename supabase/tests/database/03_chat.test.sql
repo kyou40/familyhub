@@ -33,12 +33,14 @@ select throws_ok(
 select tests.login_as('stranger');
 select is((select count(*) from public.chat_messages), 0::bigint, 'non-member reads no chat');
 
--- Only the author deletes
+-- Any member deletes (DEC-53); a non-member cannot.
 select tests.login_as('dad');
+create temp table one_msg on commit drop as select id from public.chat_messages where kind = 'message' limit 1;
+grant select on one_msg to authenticated;
+select tests.login_as('stranger');
 select throws_ok(
-  format($$ select public.delete_message(%L) $$,
-    (select id from public.chat_messages where kind = 'message' limit 1)),
-  'P0001', 'forbidden', 'only the author deletes');
+  format($$ select public.delete_message(%L) $$, (select id from one_msg)),
+  'P0001', 'not_found', 'a non-member cannot delete');
 
 -- Pins: three pinned, the fourth asks which to unpin
 select tests.login_as('mum');

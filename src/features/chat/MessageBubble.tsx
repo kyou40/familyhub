@@ -201,6 +201,7 @@ export function MessageBubble({
   mentionsMe = false,
   actions = {},
   onToggleReaction,
+  deletedBy,
   children,
 }: {
   message: BubbleMessage;
@@ -222,6 +223,8 @@ export function MessageBubble({
   mentionsMe?: boolean;
   actions?: BubbleActions;
   onToggleReaction?: (emoji: string) => void;
+  /** Who deleted it, when someone other than its author did (DEC-53). */
+  deletedBy?: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -323,7 +326,7 @@ export function MessageBubble({
           {isPhoto ? media : null}
           {deleted ? (
             <p className="italic">
-              {t('chat.deleted')}
+              {deletedBy ? t('chat.deletedBy', { name: deletedBy }) : t('chat.deleted')}
               {spacer}
             </p>
           ) : message.body ? (

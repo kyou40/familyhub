@@ -271,7 +271,7 @@ export function HomePage({
         open={Boolean(deleting)}
         onOpenChange={(o) => !o && setDeleting(null)}
         title={t('chat.deleteTitle')}
-        body={t('chat.deleteBody')}
+        body={t(deleting?.author_id === me.id ? 'chat.deleteBody' : 'chat.deleteOtherBody')}
         confirmLabel={t('chat.delete')}
         busy={busy}
         onConfirm={() => void onDelete()}
