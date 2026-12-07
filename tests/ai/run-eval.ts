@@ -4,7 +4,8 @@
 // Targets: quick-add >= 18/20, snippets >= 16/20, casual false positives <= 2 (of 25).
 import { readFileSync } from 'node:fs';
 import { callIlmuJson, ILMU_MODEL } from '../../supabase/functions/_shared/ai/ilmu.ts';
-import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '../../supabase/functions/_shared/ai/prompts.ts';
+import { AI_REPLY_SYSTEM, CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '../../supabase/functions/_shared/ai/prompts.ts';
+import { aiReplyText, dropUnaskedAppTips } from '../../supabase/functions/_shared/ai/reply.ts';
 import { validateDraftEvents, validateSuggestions } from '../../supabase/functions/_shared/ai/schemas.ts';
 import { asksAi, isSkippableMessage } from '../../supabase/functions/_shared/ai/normalise.ts';
 
@@ -18,6 +19,18 @@ type SnippetCase = {
   messages: { author: string; body: string }[];
   today: string;
   expect: { kind: 'event' | 'reminder'; title_contains: string; date?: string | null; time?: string } | null;
+};
+
+type ReplyCase = {
+  name: string;
+  request: string;
+  from?: string;
+  general?: boolean;
+  quoted?: { from: string; text: string };
+  recent?: { from: string; text: string }[];
+  agenda?: unknown[];
+  must?: string[];
+  must_not?: string[];
 };
 
 const TZ = 'Asia/Kuala_Lumpur';
@@ -95,6 +108,55 @@ async function snippet(c: SnippetCase): Promise<[boolean, string]> {
   return [ok, JSON.stringify(got)];
 }
 
+// DEC-64: checks every @AI reply must pass, on top of each case's own.
+const REPLY_NEVER = [
+  /as an ai( language model)?/i,
+  /google calendar|whatsapp|notes app|shopping list feature|to-?do (list )?feature/i,
+];
+// An everyday question gets an answer, not a refusal.
+const REFUSAL = [
+  /(can't|cannot|can not|unable to|not able to|don't have access to|do not have access to)[^.]{0,40}(internet|browse|online|recipes|ideas)/i,
+  /look (it |them |this )?up online/i,
+];
+
+async function replyCase(c: ReplyCase): Promise<[boolean, string]> {
+  const raw = await callIlmuJson({
+    apiKey: apiKey!,
+    system: AI_REPLY_SYSTEM,
+    user: JSON.stringify({
+      today: '2026-12-08',
+      weekday: 'Tuesday',
+      time_zone: TZ,
+      from: c.from ?? 'Mum',
+      request: c.request,
+      quoted: c.quoted ?? null,
+      recent: c.recent ?? [],
+      agenda: c.agenda ?? [],
+    }),
+    timeoutMs: 30_000,
+  });
+  const cleaned = aiReplyText(raw);
+  const text = cleaned && dropUnaskedAppTips(cleaned, c.request);
+  if (!text) return [false, 'no reply'];
+  const problems: string[] = [];
+  for (const m of c.must ?? []) if (!new RegExp(m, 'i').test(text)) problems.push(`missing /${m}/`);
+  for (const m of c.must_not ?? []) if (new RegExp(m, 'im').test(text)) problems.push(`has /${m}/`);
+  for (const r of REPLY_NEVER) if (r.test(text)) problems.push(`has ${r}`);
+  if (c.general) for (const r of REFUSAL) if (r.test(text)) problems.push(`refuses ${r}`);
+  if (text.length > 900) problems.push(`too long (${text.length})`);
+  // The answer is in the request's language.
+  const req = c.request.replace(/@ai/i, '');
+  const malayWords = (s: string) => (s.match(/\b(anda|sila|boleh|untuk|dengan|yang|tak|saya|atau|ini)\b/gi) ?? []).length;
+  if (/[一-鿿]/.test(req)) {
+    if (!/[一-鿿]{4}/.test(text)) problems.push('not in Chinese');
+  } else if (malayWords(req) >= 1 || /\b(cadangan|makan|malam)\b/i.test(req)) {
+    if (malayWords(text) < 2) problems.push('not in Malay');
+  } else if (malayWords(text) >= 2 || /[一-鿿]{4}/.test(text)) {
+    problems.push('not in English');
+  }
+  return [problems.length === 0, `${problems.join(', ')} :: ${text.replace(/\n/g, ' ')}`];
+}
+
 async function casual(c: SnippetCase): Promise<[boolean, string]> {
   const got = await suggest(c);
   return [got.length === 0, JSON.stringify(got)];
@@ -121,12 +183,12 @@ const only = process.argv[2];
 const want = (name: string) => !only || name.startsWith(only) || only === name;
 
 const results: { name: string; passed: number; total: number; target: number; casual?: boolean }[] = [];
-async function runNamed(name: string, kind: 'quick' | 'snippet' | 'casual', target: number) {
+async function runNamed(name: string, kind: 'quick' | 'snippet' | 'casual' | 'reply', target: number) {
   if (!want(name)) return;
   const cases = load<never>(name);
-  const run = kind === 'quick' ? quickAdd : kind === 'snippet' ? snippet : casual;
-  const describe = (c: QuickCase | SnippetCase) =>
-    'text' in c ? c.text : c.messages.map((m) => m.body).join(' / ');
+  const run = kind === 'quick' ? quickAdd : kind === 'snippet' ? snippet : kind === 'reply' ? replyCase : casual;
+  const describe = (c: QuickCase | SnippetCase | ReplyCase) =>
+    'name' in c ? c.name : 'text' in c ? c.text : c.messages.map((m) => m.body).join(' / ');
   const passed = await runSet(name, cases, run as (c: never) => Promise<[boolean, string]>, describe as (c: never) => string);
   results.push({ name, passed, total: cases.length, target, casual: kind === 'casual' });
 }
@@ -140,6 +202,8 @@ await runNamed('hard-casual', 'casual', 1);
 // DEC-57: how this family really writes (typos, "Add reminder …", Malay, Chinese).
 await runNamed('real-snippets', 'snippet', 18);
 await runNamed('real-casual', 'casual', 1);
+// DEC-64: @AI answers everyday questions, stays grounded in the calendar and chat.
+await runNamed('reply', 'reply', 22);
 
 console.log(`
 model ${ILMU_MODEL}`);

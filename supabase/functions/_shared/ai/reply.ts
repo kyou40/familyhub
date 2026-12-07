@@ -20,6 +20,27 @@ export function aiReplyText(raw: unknown): string | null {
   return text;
 }
 
+// DEC-64: the model sometimes adds "check the Album for recipes" to an everyday answer.
+const APP_TIP = /\balbum\b|family database|pangkalan data|相册|相簿|数据库/i;
+const ASKS_ABOUT_APP =
+  /album|photo|picture|\bpics?\b|gambar|foto|database|password|log ?in|document|dokumen|wi-?fi|kata laluan|\bapp\b|aplikasi|familyhub|相册|相簿|照片|图片|密码|文件|数据库|应用/i;
+
+/** Drops sentences that steer to the Album or Family database when the request is not about them. */
+export function dropUnaskedAppTips(text: string, request: string): string {
+  if (ASKS_ABOUT_APP.test(request) || !APP_TIP.test(text)) return text;
+  const lines = text.split('\n').flatMap((line) => {
+    if (!APP_TIP.test(line)) return [line];
+    const kept = line
+      .split(/(?<=[.!?。！？])\s*/)
+      .filter((s) => s && !APP_TIP.test(s))
+      .join(/[。！？]/.test(line) ? '' : ' ')
+      .trim();
+    return kept && !/^[-–]\s*$/.test(kept) ? [kept] : [];
+  });
+  const out = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return out || text;
+}
+
 /**
  * FR-075: messages written while AI suggestions were off never reach the AI service, not
  * even later as @AI context or as the message an @AI request quotes (review I2).

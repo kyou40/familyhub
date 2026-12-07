@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_SWITCHED_OFF, aiReplyText, sinceAiOn } from '@shared/ai/reply';
+import { AI_SWITCHED_OFF, aiReplyText, dropUnaskedAppTips, sinceAiOn } from '@shared/ai/reply';
 import { AI_REPLY_SYSTEM } from '@shared/ai/prompts';
 import { fakeIlmu } from '@shared/ai/fake';
 
@@ -65,5 +65,42 @@ describe('AI_SWITCHED_OFF (review M6)', () => {
     expect(AI_SWITCHED_OFF).not.toMatch(/admin/i);
     expect(AI_SWITCHED_OFF).toMatch(/any member/i);
     expect(AI_SWITCHED_OFF).toMatch(/family settings/i);
+  });
+});
+
+describe('dropUnaskedAppTips (DEC-64: an everyday answer is not steered to the Album or Family database)', () => {
+  it('drops an Album tip the request did not ask for', () => {
+    expect(
+      dropUnaskedAppTips(
+        'Try a beef stir-fry with garlic and soy sauce. Beef rendang is lovely too. Check the shared Album for recipe ideas!',
+        '@AI what can I make for dinner with beef',
+      ),
+    ).toBe('Try a beef stir-fry with garlic and soy sauce. Beef rendang is lovely too.');
+  });
+  it('drops a list item or a line that points to the Family database', () => {
+    expect(
+      dropUnaskedAppTips('Ideas:\n- Beef stew\n- Save the recipe in the Family database\n- Beef burgers', '@AI beef ideas'),
+    ).toBe('Ideas:\n- Beef stew\n- Beef burgers');
+  });
+  it('drops Malay and Chinese tips too', () => {
+    expect(dropUnaskedAppTips('Cuba ayam goreng. Lihat Album keluarga untuk idea.', '@AI cadangan makan malam dengan ayam')).toBe(
+      'Cuba ayam goreng.',
+    );
+    expect(dropUnaskedAppTips('可以做番茄炒蛋。也可以看看相册里的照片。', '@AI 今晚煮什么好')).toBe('可以做番茄炒蛋。');
+  });
+  it('keeps the parts when the request is about photos, logins or the app', () => {
+    const album = 'Open the Album and tap Add photo.';
+    expect(dropUnaskedAppTips(album, '@AI how do I share a photo?')).toBe(album);
+    const db = 'Keep the wifi password in the Family database.';
+    expect(dropUnaskedAppTips(db, '@AI where should I keep the wifi password')).toBe(db);
+    expect(dropUnaskedAppTips(db, '@AI what can this app do?')).toBe(db);
+    expect(dropUnaskedAppTips('相册在菜单里。', '@AI 照片放在哪里')).toBe('相册在菜单里。');
+  });
+  it('keeps the answer when the tip is all there is', () => {
+    expect(dropUnaskedAppTips('Check the Album.', '@AI ideas?')).toBe('Check the Album.');
+  });
+  it('leaves an answer with no tip alone', () => {
+    const t = 'Boil it for 6 minutes.\n\nEnjoy!';
+    expect(dropUnaskedAppTips(t, '@AI soft egg?')).toBe(t);
   });
 });

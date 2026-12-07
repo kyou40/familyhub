@@ -13,7 +13,7 @@ import { LIMITS } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { AI_REPLY_SYSTEM } from '../_shared/ai/prompts.ts';
-import { AI_SWITCHED_OFF, aiReplyText, sinceAiOn } from '../_shared/ai/reply.ts';
+import { AI_SWITCHED_OFF, aiReplyText, dropUnaskedAppTips, sinceAiOn } from '../_shared/ai/reply.ts';
 import { buildAgenda, type AgendaEvent, type AgendaReminder } from '../_shared/ai/agenda.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
@@ -168,5 +168,6 @@ Deno.serve(async (req) => {
     if (!(e instanceof AiUnavailableError)) console.error('ai-reply: unexpected', e);
     return answer(UNAVAILABLE);
   }
-  return answer(aiReplyText(reply) ?? UNAVAILABLE);
+  const text = aiReplyText(reply);
+  return answer(text ? dropUnaskedAppTips(text, textOf(msg)) : UNAVAILABLE);
 });
