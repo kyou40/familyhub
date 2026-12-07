@@ -5,7 +5,7 @@
     "aboutTitle": "How your details are kept",
     "about1": "Details are stored encrypted. An item is Only me unless you choose to share it with the family, and only you can change or remove your items.",
     "about2": "When someone opens an item you shared, you see who and when. Do not store card PINs, CVV codes or one-time codes here.",
-    "demo": "This is the demo family: anyone can log in to it, so it cannot store anything. Create your own family to use the Family database.",
+    "demo": "This is the demo family: anyone who logs in to the demo can see what is shared here, and everything is wiped every night. Try it with made-up details only, never your real details.",
     "mine": "My items",
     "shared": "Shared by my family",
     "emptyMine": "Nothing here yet. Add an IC, a passport, a bank account or a login.",

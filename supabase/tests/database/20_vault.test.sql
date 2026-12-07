@@ -63,8 +63,9 @@ select throws_ok($$ select public.vault_save(null, 'other', 'X', null, '{"pin": 
   'validation_error:vault_fields', 'only the known fields are stored');
 
 select tests.login_as('demo');
-select throws_ok($$ select public.vault_save(null, 'other', 'X', null, '{"notes": "hi"}') $$, 'P0001',
-  'forbidden:demo_vault', 'the public demo accounts cannot store anything');
+-- DEC-58: a demo account can save too; the nightly reset wipes it (39_demo_vault).
+select lives_ok($$ select public.vault_save(null, 'other', 'X', null, '{"notes": "hi"}') $$,
+  'a demo account can store items in its family');
 
 select * from finish();
 rollback;

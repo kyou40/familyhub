@@ -196,12 +196,10 @@ export function VaultPage() {
           <KeyRound className="h-6 w-6" aria-hidden />
           {t('vault.title')}
         </h1>
-        {!me.isDemo ? (
-          <Button onClick={() => setEditing({ item: null, fields: {}, photos: [] })}>
-            <Plus className="h-5 w-5" aria-hidden />
-            {t('vault.add')}
-          </Button>
-        ) : null}
+        <Button onClick={() => setEditing({ item: null, fields: {}, photos: [] })}>
+          <Plus className="h-5 w-5" aria-hidden />
+          {t('vault.add')}
+        </Button>
       </div>
 
       <section className="flex gap-3 rounded-lg border-2 border-primary/40 bg-primary-soft/40 p-4" aria-label={t('vault.aboutTitle')}>

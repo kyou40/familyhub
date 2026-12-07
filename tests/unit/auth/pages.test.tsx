@@ -55,3 +55,11 @@ describe('auth pages without a phone number', () => {
     expect(screen.queryByText(/phone|sms/i)).not.toBeInTheDocument();
   });
 });
+
+// DEC-59: the confirmation email often lands in Junk or Spam.
+describe('email hints', () => {
+  it('verify says to check the Junk or Spam folder', () => {
+    wrap(<VerifyPage />);
+    expect(screen.getByText(/junk or spam/i)).toBeInTheDocument();
+  });
+});

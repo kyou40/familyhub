@@ -77,6 +77,7 @@ export function VerifyPage() {
         ) : (
           <>
             <p>{t('auth.verify.emailSent', { email: email ?? '' })}</p>
+            <p className="text-sm text-muted">{t('auth.verify.junkHint')}</p>
             <Captcha ref={captcha} onToken={setCaptchaToken} />
             <Button
               variant="secondary"
