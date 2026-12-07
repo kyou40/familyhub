@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import RingOverlay from '@/features/find/RingOverlay';
+import { resetAlarmAudio } from '@/features/find/alarmAudio';
 import type { DeviceFind } from '@/features/find/api';
 
 const markFind = vi.fn().mockResolvedValue(undefined);
@@ -38,6 +39,7 @@ const find: DeviceFind = {
 
 describe('RingOverlay (DEC-29)', () => {
   beforeEach(() => {
+    resetAlarmAudio();
     vi.stubGlobal('AudioContext', FakeAudio);
     markFind.mockClear();
     reportLocation.mockClear();
@@ -60,6 +62,7 @@ describe('RingOverlay (DEC-29)', () => {
     class Blocked extends FakeAudio {
       state = 'suspended';
     }
+    resetAlarmAudio();
     vi.stubGlobal('AudioContext', Blocked);
     render(<RingOverlay find={find} endpoint="https://push/x" meId="me" onStop={vi.fn()} />);
     expect(await screen.findByText('Tap anywhere to ring loudly.')).toBeInTheDocument();

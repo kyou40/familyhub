@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellRing, Check, Copy, ExternalLink, Laptop, Pencil, Search, Smartphone, SmartphoneNfc, Tablet } from 'lucide-react';
+import { BellRing, Check, Copy, ExternalLink, Laptop, Pencil, Search, Smartphone, SmartphoneNfc, Tablet, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/feedback/Toaster';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useMe } from '@/features/auth/SessionContext';
 import { mapsLink, reverseGeocode } from '@/features/location/address';
 import { toAppError } from '@/lib/errors';
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { TextField } from '@/components/ui/field';
 import { currentPosition } from '@/features/location/api';
 import { listDevices, type Device } from '@/features/notifications/api';
-import { currentEndpoint, deviceLabel, enablePush, pushSupport } from '@/features/notifications/push';
+import { currentEndpoint, deviceLabel, enablePush, pushSupport, removeDevice } from '@/features/notifications/push';
 import {
   renameDevice,
   reportLocation,
@@ -157,6 +158,7 @@ export function FindDevicesSection({ names }: { names: Record<string, string> })
   const [busy, setBusy] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [removing, setRemoving] = useState<Device | null>(null);
   useEffect(() => {
     void currentEndpoint().then(setEndpoint);
   }, [mine.data]);
@@ -219,6 +221,31 @@ export function FindDevicesSection({ names }: { names: Record<string, string> })
     } finally {
       setBusy(null);
     }
+  };
+
+  /** DEC-63: take one of my devices off the list for good (an old phone, a shared laptop). */
+  const remove = async (d: Device) => {
+    setBusy(d.id);
+    try {
+      await removeDevice(d.endpoint);
+      if (d.endpoint === endpoint) setEndpoint(null);
+      await refresh();
+      setRemoving(null);
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeButton = (d: Device) => {
+    const label = d.label || t('find.aDevice');
+    return (
+      <Button size="sm" variant="ghost" aria-label={t('find.removeNamed', { label })} onClick={() => setRemoving(d)}>
+        <Trash2 className="h-4 w-4" aria-hidden />
+        {t('find.remove')}
+      </Button>
+    );
   };
 
   const copyLink = async () => {
@@ -308,6 +335,7 @@ export function FindDevicesSection({ names }: { names: Record<string, string> })
               <Button size="sm" variant="ghost" aria-label={t('find.stopNamed', { label })} onClick={() => void toggle(own, false)}>
                 {t('find.stop')}
               </Button>
+              {removeButton(own)}
             </>
           ) : null}
         </div>
@@ -401,6 +429,7 @@ export function FindDevicesSection({ names }: { names: Record<string, string> })
                         >
                           {t('find.makeFindable')}
                         </Button>
+                        {removeButton(d)}
                       </li>
                     ))}
                   </ul>
@@ -432,6 +461,15 @@ export function FindDevicesSection({ names }: { names: Record<string, string> })
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
       </p>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={t('find.removeTitle', { label: removing?.label || t('find.aDevice') })}
+        body={t(removing?.endpoint === endpoint ? 'find.removeBodyThis' : 'find.removeBody')}
+        confirmLabel={t('find.remove')}
+        busy={removing !== null && busy === removing.id}
+        onConfirm={() => removing && void remove(removing)}
+      />
     </section>
   );
 }

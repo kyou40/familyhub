@@ -1,6 +1,7 @@
 // Service worker (spec K.8, D.8). Precaches the app shell only: API calls are never
 // cached, so data is always live. Shows pushes, and routes taps back into the app.
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { showsSystemNotification } from './features/notifications/pushRouting';
 
 declare global {
   // Replaced at build time by vite-plugin-pwa (injectManifest).
@@ -35,10 +36,9 @@ sw.addEventListener('push', (event) => {
       const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const visible = windows.find((c) => c.visibilityState === 'visible');
       // With the app on screen, a toast is enough; otherwise a system notification.
-      if (visible) {
-        visible.postMessage({ type: 'push', payload });
-        return;
-      }
+      // DEC-63: Find my device shows both, so a computer makes a sound too.
+      if (visible) visible.postMessage({ type: 'push', payload });
+      if (!showsSystemNotification(payload.kind, Boolean(visible))) return;
       await sw.registration.showNotification(payload.title, {
         body: payload.body,
         tag: payload.tag,

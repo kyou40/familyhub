@@ -5,6 +5,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { listDevices } from '@/features/notifications/api';
 import { currentEndpoint } from '@/features/notifications/push';
 import { currentPosition } from '@/features/location/api';
+import { unlockAlarmOnGesture } from './alarmAudio';
 import { FIND_WINDOW_MS, locationAllowed, reportLocation, useRecentFinds } from './api';
 
 const RingOverlay = lazy(() => import('./RingOverlay'));
@@ -30,6 +31,9 @@ export default function FindMeListener() {
   const devices = useQuery({ queryKey: ['push_devices'], queryFn: listDevices, enabled: Boolean(endpoint) });
   const mine = devices.data?.find((d) => d.endpoint === endpoint && d.findable);
   const finds = useRecentFinds(Boolean(mine));
+
+  // DEC-63: on a findable device, the first tap or key press unlocks the alarm's sound.
+  useEffect(() => (mine ? unlockAlarmOnGesture() : undefined), [mine]);
 
   // Last seen: now, then every 15 minutes while the app is open.
   useEffect(() => {

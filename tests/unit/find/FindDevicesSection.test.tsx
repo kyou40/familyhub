@@ -31,9 +31,11 @@ vi.mock('@/features/find/api', () => ({
   reportLocation: vi.fn(),
 }));
 vi.mock('@/features/notifications/api', () => ({ listDevices: () => Promise.resolve(myDevices) }));
+const removeDevice = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/features/notifications/push', async (orig) => ({
   ...(await orig<typeof import('@/features/notifications/push')>()),
   currentEndpoint: () => Promise.resolve('https://push/l1'),
+  removeDevice: (...a: unknown[]) => removeDevice(...a),
 }));
 vi.mock('@/features/auth/SessionContext', () => ({ useMe: () => ({ id: 'me', timeZone: 'Asia/Kuala_Lumpur' }) }));
 vi.mock('@/features/location/address', () => ({ mapsLink: () => '#', reverseGeocode: () => Promise.resolve(null) }));
@@ -97,11 +99,27 @@ describe('Find my device: several devices and a filter (DEC-32)', () => {
     await waitFor(() => expect(setFindable).toHaveBeenCalledWith('https://push/t1', true));
   });
 
+  it('removes one of my devices, findable or not, after asking (DEC-63)', async () => {
+    const user = userEvent.setup();
+    renderIt();
+    await user.click(await screen.findByRole('button', { name: 'Remove Chrome on Android' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Remove Chrome on Android\?/)).toBeInTheDocument();
+    expect(removeDevice).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(removeDevice).toHaveBeenCalledWith('https://push/p1'));
+
+    await user.click(screen.getByRole('button', { name: 'Remove Safari on iPhone or iPad' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(removeDevice).toHaveBeenCalledWith('https://push/t1'));
+  });
+
   it("offers no rename or stop on someone else's device", async () => {
     renderIt();
     await screen.findByText('iPhone');
     expect(screen.getByRole('button', { name: 'Make Dad’s iPhone ring' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rename iPhone' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove iPhone' })).not.toBeInTheDocument();
     expect(screen.getByText(/sign in as me@gmail.com/)).toBeInTheDocument();
   });
 });

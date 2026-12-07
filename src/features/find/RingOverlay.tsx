@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BellRing } from 'lucide-react';
 import { useMembers } from '@/features/family/api';
 import { currentPosition } from '@/features/location/api';
+import { alarmAudio } from './alarmAudio';
 import { markFind, reportLocation, type DeviceFind } from './api';
 
 type Sent = 'sending' | 'sent' | 'failed';
@@ -68,7 +69,8 @@ export default function RingOverlay({
       : (members.data?.find((m) => m.user_id === find.requested_by)?.display_name ?? t('common.formerMember'));
 
   const ring = async () => {
-    ctx.current ??= new AudioContext();
+    // DEC-63: the shared output, already unlocked if anyone tapped the app since it opened.
+    ctx.current ??= alarmAudio();
     try {
       await ctx.current.resume();
     } catch {
@@ -96,7 +98,6 @@ export default function RingOverlay({
       navigator.vibrate?.(0);
       stopAlarm.current?.();
       stopAlarm.current = null;
-      void ctx.current?.close();
     };
     // Runs once per find.
     // eslint-disable-next-line react-hooks/exhaustive-deps
