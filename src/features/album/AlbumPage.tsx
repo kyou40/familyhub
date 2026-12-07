@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { IMAGE_ACCEPT } from '@/lib/imageTypes';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -29,7 +29,9 @@ import {
   type AlbumFolder,
   type AlbumPhoto,
 } from './api';
+import { PhotoActions } from './PhotoActions';
 
+const PhotoEditor = lazy(() => import('./PhotoEditor'));
 const MAX_FILES = 20;
 
 /** New folder or rename: one name field in a sheet. */
@@ -355,8 +357,10 @@ function PhotoViewer({
   const [caption, setCaptionText] = useState(photo.caption ?? '');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const folders = useFolders();
 
+  useEffect(() => setEditing(false), [photo.id]);
   useEffect(() => setCaptionText(photo.caption ?? ''), [photo.id, photo.caption]);
 
   const move = async (folderId: string | null) => {
@@ -414,16 +418,6 @@ function PhotoViewer({
             <Dialog.Title className="min-w-0 flex-1 truncate px-2 text-base font-semibold">
               {t('album.byOn', { name: nameOf(photo.uploaded_by), date: formatDateTime(photo.created_at, timeZone) })}
             </Dialog.Title>
-            {mine ? (
-              <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                aria-label={t('album.delete')}
-                className="flex min-h-touch min-w-touch items-center justify-center rounded-full hover:bg-white/10"
-              >
-                <Trash2 className="h-5 w-5" aria-hidden />
-              </button>
-            ) : null}
             <Dialog.Close
               aria-label={t('common.close')}
               className="flex min-h-touch min-w-touch items-center justify-center rounded-full hover:bg-white/10"
@@ -497,7 +491,15 @@ function PhotoViewer({
               </label>
               <p className="text-sm text-white/80">{t('album.position', { n: index + 1, total: photos.length })}</p>
             </div>
+            <div className="mt-2">
+              <PhotoActions photo={photo} mine={mine} onEdit={() => setEditing(true)} onDelete={() => setConfirming(true)} />
+            </div>
           </div>
+          {editing ? (
+            <Suspense fallback={null}>
+              <PhotoEditor photo={photo} onClose={() => setEditing(false)} />
+            </Suspense>
+          ) : null}
           <ConfirmDialog
             open={confirming}
             onOpenChange={setConfirming}

@@ -14,6 +14,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
 import { isVideoFile, MAX_PHOTOS_PER_SEND } from './photos';
 import { UnsentPhotos } from './unsent';
+import { takeStagedPhotos } from './stagedPhotos';
 import { IMAGE_ACCEPT } from '@/lib/imageTypes';
 
 const attachItem =
@@ -73,6 +74,14 @@ export function Composer({
   useEffect(() => {
     if (replyTo) box.current?.focus();
   }, [replyTo]);
+
+  // DEC-47: a photo sent here from the album ("Reply in chat") waits in the tray.
+  useEffect(() => {
+    const staged = takeStagedPhotos();
+    if (!staged.length) return;
+    setPhotos((p) => [...p, ...staged.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS_PER_SEND));
+    box.current?.focus();
+  }, []);
 
   const addPhotos = (files: FileList | null) => {
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') || isVideoFile(f) || f.type === '');

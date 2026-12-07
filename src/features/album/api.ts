@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { toAppError } from '@/lib/errors';
 import { rpc, unwrap } from '@/lib/rpc';
+import { photoFileName } from './share';
 
 export const ALBUM_BUCKET = 'family-album';
 
@@ -105,4 +106,43 @@ export function setCaption(id: string, caption: string) {
 export async function deletePhoto(id: string) {
   const paths = await rpc<string[]>('delete_album_photo', { p_id: id });
   await supabase.storage.from(ALBUM_BUCKET).remove(paths);
+}
+
+/**
+ * DEC-47: saves my turned or cropped photo over the old one. The new files go up under a
+ * new id first; the photo keeps its id, caption and folder; the old files are removed.
+ */
+export async function saveEditedPhoto(a: { photo: AlbumPhoto; edited: Blob; familyId: string; userId: string }) {
+  const { preparePhoto } = await import('./image');
+  const photo = await preparePhoto(new File([a.edited], 'edited.jpg', { type: 'image/jpeg' }));
+  const id = crypto.randomUUID();
+  const paths = [`${a.familyId}/${a.userId}/${id}.jpg`, `${a.familyId}/${a.userId}/${id}_thumb.jpg`];
+  const store = supabase.storage.from(ALBUM_BUCKET);
+  const full = await store.upload(paths[0]!, photo.full, { contentType: 'image/jpeg' });
+  if (full.error) throw toAppError(full.error);
+  const thumb = await store.upload(paths[1]!, photo.thumb, { contentType: 'image/jpeg' });
+  if (thumb.error) {
+    await store.remove([paths[0]!]);
+    throw toAppError(thumb.error);
+  }
+  let old: string[];
+  try {
+    old = await rpc<string[]>('replace_album_photo', {
+      p_id: a.photo.id,
+      p_new: id,
+      p_width: photo.width,
+      p_height: photo.height,
+    });
+  } catch (e) {
+    await store.remove(paths);
+    throw e;
+  }
+  await store.remove(old);
+}
+
+/** The full-size photo as a JPEG file, named for saving or sharing. */
+export async function downloadAlbumPhoto(photo: Pick<AlbumPhoto, 'id' | 'path' | 'created_at'>): Promise<File> {
+  const { data, error } = await supabase.storage.from(ALBUM_BUCKET).download(photo.path);
+  if (error || !data) throw toAppError(error);
+  return new File([data], photoFileName(photo), { type: 'image/jpeg' });
 }

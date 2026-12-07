@@ -54,6 +54,21 @@ describe('Composer (FR-023)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a photo from the album (Reply in chat) waits in the tray with the box ready to type (DEC-47)', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${Math.random()}`), revokeObjectURL: vi.fn() }));
+    const { stageChatPhotos } = await import('@/features/chat/stagedPhotos');
+    const a = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    stageChatPhotos([a]);
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(<Composer onSend={onSend} />);
+    expect(within(screen.getByRole('list', { name: /photos and videos to send/i })).getAllByRole('listitem')).toHaveLength(1);
+    const box = screen.getByRole('textbox', { name: /message|caption/i });
+    expect(box).toHaveFocus();
+    await userEvent.type(box, 'Remember this?{Enter}');
+    expect(onSend).toHaveBeenCalledWith('Remember this?', [], [a]);
+    vi.unstubAllGlobals();
+  });
+
   it('typing @ offers members; Enter picks one and the message is sent with the mention (DEC-22)', async () => {
     const onSend = vi.fn().mockResolvedValue(undefined);
     render(

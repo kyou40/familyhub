@@ -1,0 +1,33 @@
+{
+  "album": {
+    "actions": {
+      "label": "What to do with this photo",
+      "reply": "Reply in chat",
+      "forward": "Forward to chat",
+      "forwarded": "Sent to the family chat.",
+      "share": "Share",
+      "download": "Download",
+      "edit": "Edit",
+      "delete": "Delete",
+      "working": "One moment…"
+    },
+    "edit": {
+      "title": "Edit photo",
+      "hint": "Turn the photo, or drag the box and its corners to crop it.",
+      "turnLeft": "Turn left",
+      "turnRight": "Turn right",
+      "reset": "Start again",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "cropArea": "Crop area. Use the arrow keys to move it.",
+      "corner": {
+        "nw": "Top-left corner. Use the arrow keys to resize.",
+        "ne": "Top-right corner. Use the arrow keys to resize.",
+        "sw": "Bottom-left corner. Use the arrow keys to resize.",
+        "se": "Bottom-right corner. Use the arrow keys to resize."
+      },
+      "failed": "The photo could not be edited. Try again."
+    }
+  }
+}

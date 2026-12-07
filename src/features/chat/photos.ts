@@ -53,6 +53,42 @@ export async function sendPhotoMessage(a: {
   }
 }
 
+/**
+ * DEC-47: forwards an album photo to the family chat, with no text. The chat gets its own
+ * copy of both files (as sendPhotoMessage stores them), so deleting either never breaks the other.
+ */
+export async function sendAlbumPhotoToChat(a: { photo: AlbumPhoto; familyId: string; userId: string }): Promise<void> {
+  const album = supabase.storage.from(ALBUM_BUCKET);
+  const [full, thumb] = await Promise.all([album.download(a.photo.path), album.download(a.photo.thumb_path)]);
+  if (full.error || thumb.error || !full.data || !thumb.data) throw toAppError(full.error ?? thumb.error);
+  const dir = `${a.familyId}/${a.userId}/${crypto.randomUUID()}`;
+  const store = supabase.storage.from(CHAT_PHOTO_BUCKET);
+  const paths = [`${dir}.jpg`, `${dir}_thumb.jpg`];
+  const up1 = await store.upload(paths[0]!, full.data, { contentType: 'image/jpeg' });
+  if (up1.error) throw toAppError(up1.error);
+  const up2 = await store.upload(paths[1]!, thumb.data, { contentType: 'image/jpeg' });
+  if (up2.error) {
+    await store.remove([paths[0]!]);
+    throw toAppError(up2.error);
+  }
+  try {
+    unwrap(
+      await supabase.from('chat_messages').insert({
+        family_id: a.familyId,
+        photo_path: paths[0],
+        photo_thumb_path: paths[1],
+        photo_w: a.photo.width,
+        photo_h: a.photo.height,
+        body: null,
+        mentions: [],
+      }),
+    );
+  } catch (e) {
+    await store.remove(paths);
+    throw e;
+  }
+}
+
 export async function removeChatPhotoFiles(m: Pick<ChatMessage, 'photo_path' | 'photo_thumb_path'>): Promise<void> {
   const paths = [m.photo_path, m.photo_thumb_path].filter((p): p is string => Boolean(p));
   if (paths.length) await supabase.storage.from(CHAT_PHOTO_BUCKET).remove(paths);
