@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils';
 import type { LocationShare } from './api';
 import { currentPosition } from './api';
 import { mapsLink, reverseGeocode } from './address';
+import { CollapsibleHeader } from '@/components/ui/collapsible';
+import { useRememberedOpen } from '@/components/ui/useRememberedOpen';
 import { addStrings } from '@/i18n';
 import strings from '@/i18n/places.en.json';
 
@@ -67,6 +69,7 @@ export function PlacesSection({
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const [filter, setFilter] = useState<PlaceIcon | 'all'>('all');
+  const [listOpen, setListOpen] = useRememberedOpen('fh.places.listOpen', true);
 
   /** A point was chosen: open the form, keeping what was typed when moving a place. */
   // A place card from the chat (DEC-26): its name and kind fill the form.
@@ -173,9 +176,16 @@ export function PlacesSection({
     }
   };
 
-  const onPlace = useCallback((p: FamilyPlace) => {
-    document.getElementById(`place-${p.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, []);
+  const onPlace = useCallback(
+    (p: FamilyPlace) => {
+      // A pin tapped on the map opens the folded list at that place (DEC-43).
+      setListOpen(true);
+      window.requestAnimationFrame(() =>
+        document.getElementById(`place-${p.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      );
+    },
+    [setListOpen],
+  );
 
   const remove = async () => {
     if (!removing) return;
@@ -276,6 +286,15 @@ export function PlacesSection({
 
       {belowMap}
 
+      {/* DEC-43: the saved places fold away under their heading; the map still shows them. */}
+      {all.length > 0 ? (
+        <CollapsibleHeader open={listOpen} onToggle={() => setListOpen(!listOpen)} controls="places-saved" count={all.length}>
+          {t('places.list')}
+        </CollapsibleHeader>
+      ) : null}
+
+      {all.length === 0 || listOpen ? (
+        <div id="places-saved" className="flex flex-col gap-3">
       {/* DEC-32: the map first, then the filter right above the list it filters. */}
       {kinds.length > 1 ? (
         <div role="group" aria-label={t('places.filter')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -351,6 +370,8 @@ export function PlacesSection({
           ))}
         </ul>
       )}
+        </div>
+      ) : null}
 
       <Sheet
         open={editing}

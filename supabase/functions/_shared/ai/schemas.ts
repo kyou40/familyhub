@@ -138,7 +138,19 @@ const LATER = /(?<![\p{L}])(later|nanti)(?![\p{L}])|待会|等一下|一会儿/i
 // A clock time with no day ("Dinner at Grandma at 7pm") is today, like "later".
 const CLOCK = /(?<![\p{L}])(at\s+\d|pukul)|\d\s*(am|pm)(?![\p{L}])|\d[:.]\d\d|\d点/iu;
 // "ok I'll do it": a reply agreeing to a task asked about just before (DEC-35).
-const AGREES = /(?<![\p{L}])(i['’]?ll|i will|i can|let me|ok|okay|sure|boleh|saya (boleh|ambil|pergi))(?![\p{L}])|我来|我去|我可以/iu;
+const AGREES = /(?<![\p{L}])(i['’]?ll|i will|i can|let me|ok|okay|sure|yes|yep|ya|boleh|saya (boleh|ambil|pergi))(?![\p{L}])|我来|我去|我可以|好的/iu;
+
+// DEC-42: "Dun take my cats" asks someone NOT to do something; "don't forget" still asks
+// for it. A reminder must come from the words outside such clauses.
+const FORBIDS =
+  /(?<![\p{L}])(don['’]?t|dont|dun|do not|never|jangan|usah|tak usah)(?![\p{L}])[^.,!?;\n，。！？]*|(别|不要|不准|不许)[^，。！？,.!?\n]*/giu;
+const REMEMBERS = /forget|lupa|忘/iu;
+/** The text without its "don't …" clauses (except "don't forget …"). */
+const withoutForbidden = (t: string) => t.replace(FORBIDS, (clause) => (REMEMBERS.test(clause) ? clause : ' '));
+// DEC-42: a question that only offers or asks whether to ("Need to fetch you?", "Want me
+// to buy bread?") is not a task until someone agrees.
+const OFFERS =
+  /^\s*(need (me )?to|need help|want me to|you want me to|do you (need|want)|should i|shall i|perlu (saya|aku)|nak (saya|aku)|mahu saya|要不要|需要我|要我)(?![\p{L}])[^?？]*[?？]\s*$/iu;
 
 const REPEAT_CUE = /\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
 const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
@@ -273,6 +285,10 @@ export function validateSuggestions(
     if (s.kind === 'reminder' && sourceText !== undefined && !thread.some(hasTaskCue)) continue;
     if (sourceText !== undefined && CALLED_OFF.test(sourceText)) continue;
     if (s.kind === 'reminder' && sourceText !== undefined && NOT_NEEDED.test(sourceText)) continue;
+    if (s.kind === 'reminder' && sourceText !== undefined) {
+      if (OFFERS.test(sourceText)) continue;
+      if (!thread.some((t) => grounded(title, withoutForbidden(t)) && hasTaskCue(withoutForbidden(t)))) continue;
+    }
     // DEC-35: an event needs a day in the words, here or earlier in the exchange; "later"
     // counts as today unless it is only a pleasantry ("looking forward to dinner later").
     if (s.kind === 'event' && sourceText !== undefined) {

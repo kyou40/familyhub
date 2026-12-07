@@ -45,6 +45,8 @@ Job: read the family chat in "messages" (oldest first; each has "index", "from",
 - Messages may be voice notes turned into text, with small mistakes in the words: read them for what the speaker most likely meant.
 - When a new message repeats a request from an older message, suggest it again with the new message's index as "source".
 - The title is short and starts with what happens or what to do ("Dinner", "Buy milk", "Call Grandma"), without the date, time or people. Write it in the language of the message, using its words.
+- Nothing for a message telling someone NOT to do something ("Dun take my cats", "Don't touch my chocolate", "Jangan ambil kucing saya", "别拿我的猫"): it is not a task. Only "don't forget", "jangan lupa" or "别忘了" asks for one.
+- Nothing for a question that only offers or asks whether to do something ("Need to fetch you?", "Want me to buy bread?", "Nak saya ambil?"). When a new message accepts it ("Yes please"), suggest the task then, with the accepting message as "source".
 - Nothing for a task already done or not needed ("I already bought the milk", "No need to buy eggs", "Susu dah beli") or a plan called off ("Sunday's dinner is cancelled").
 - No suggestion for greetings, thanks, praise, jokes, reactions, feelings, wishes, hopes or pleasantries ("glad to hear it", "wish to chat with you all later at 3", "looking forward to it", "hope to see you soon"), questions without a plan, or things that already happened. A time in a friendly sentence does not make it a plan or a task.
 - A message with "to_assistant": true asks FamilyHub AI for something ("@AI suggest dinner, we have meat in the fridge"). The assistant answers it itself: never suggest anything from it, not even from the details in it.

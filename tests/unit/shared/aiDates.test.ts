@@ -125,3 +125,41 @@ describe('validateDraftEvents, DEC-35', () => {
     expect('ok' in r && r.ok[0]?.date).toBe(want);
   });
 });
+
+// DEC-42: "Dun take my cats" asks someone not to do something, and "Need to fetch you?"
+// only offers; neither is a task until someone asks for it or agrees.
+describe('validateSuggestions, DEC-42', () => {
+  it.each([
+    ['Dun take my cats', 'Dun take my cats'],
+    ['Dun take my cats', 'Take cats'],
+    ["Don't touch my chocolate in the fridge", 'Touch chocolate'],
+    ['Do not open the door for strangers', 'Open the door'],
+    ['Jangan ambil kucing saya', 'Ambil kucing'],
+    ['别拿我的猫', '拿我的猫'],
+  ])('drops a reminder from a message telling someone not to do something: %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toEqual([]);
+  });
+
+  it.each([
+    ["Don't forget to feed the cats", 'Feed the cats'],
+    ['Jangan lupa beli susu', 'Beli susu'],
+    ['别忘了带雨伞', '带雨伞'],
+    ["Don't take my cats, take the dog to the vet", 'Take the dog to the vet'],
+    ['Can someone buy milk?', 'Buy milk'],
+  ])('keeps a real task: %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toHaveLength(1);
+  });
+
+  it.each([
+    ['Need to fetch you?', 'Fetch KY'],
+    ['Want me to buy bread?', 'Buy bread'],
+    ['Should I pick up Adam?', 'Pick up Adam'],
+    ['Nak saya ambil?', 'Ambil'],
+  ])('drops a reminder from a question that only offers: %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toEqual([]);
+  });
+
+  it('suggests the task once the offer is accepted', () => {
+    expect(one({ kind: 'reminder', title: 'Fetch Aisyah', date: null }, ['Need to fetch you?', 'Yes please'])).toHaveLength(1);
+  });
+});

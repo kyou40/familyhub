@@ -10,5 +10,8 @@
   { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "@AI what should we cook tonight?" }], "expect": null },
   { "today": "2026-12-01", "messages": [{ "author": "Gran", "body": "Thank you for the flowers, so lovely" }], "expect": null },
   { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Sunday's dinner is cancelled, Grandma is not feeling well" }], "expect": null },
-  { "today": "2026-12-01", "messages": [{ "author": "Adam", "body": "dah makan? 🍜" }], "expect": null }
+  { "today": "2026-12-01", "messages": [{ "author": "Adam", "body": "dah makan? 🍜" }], "expect": null },
+  {"today": "2026-12-01", "messages": [{"author": "Aisyah", "body": "Dun take my cats"}], "expect": null},
+  {"today": "2026-12-01", "messages": [{"author": "Dad", "body": "Need to fetch you?"}], "expect": null},
+  {"today": "2026-12-01", "messages": [{"author": "Mum", "body": "Jangan ambil kucing saya"}], "expect": null}
 ]
