@@ -137,6 +137,9 @@ await runNamed('casual', 'casual', 2);
 await runNamed('hard-quick-add', 'quick', 8);
 await runNamed('hard-snippets', 'snippet', 12);
 await runNamed('hard-casual', 'casual', 1);
+// DEC-57: how this family really writes (typos, "Add reminder …", Malay, Chinese).
+await runNamed('real-snippets', 'snippet', 18);
+await runNamed('real-casual', 'casual', 1);
 
 console.log(`
 model ${ILMU_MODEL}`);

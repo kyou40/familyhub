@@ -278,10 +278,22 @@ export function validateSuggestions(
       if (repeatedAt < 0) continue;
       source = repeatedAt;
     }
+    // DEC-57: a card citing a message without its words ("Buy eggs" from "Anyone going to
+    // the market?") belongs to the newest later message that has them ("Eggs and bread").
+    if (ctx.messageTexts && !grounded(title, ctx.messageTexts[source] ?? '')) {
+      for (let i = latest; i > source; i--) {
+        if (grounded(title, ctx.messageTexts[i] ?? '')) {
+          source = i;
+          break;
+        }
+      }
+    }
     const sourceText = ctx.messageTexts?.[source];
-    // A reply agreeing to do a task ("ok I'll do it") stands for the request just before it.
+    // A reply agreeing to do a task ("ok I'll do it") stands for the request just before it;
+    // an answer to a question ("what to buy?" "Eggs and bread") goes with it (DEC-57).
+    const answers = source > 0 && /[?？]\s*$/.test(ctx.messageTexts?.[source - 1] ?? '');
     const thread =
-      sourceText !== undefined && s.kind === 'reminder' && AGREES.test(sourceText)
+      sourceText !== undefined && s.kind === 'reminder' && (AGREES.test(sourceText) || answers)
         ? ctx.messageTexts!.slice(Math.max(0, source - 3), source + 1)
         : sourceText === undefined ? [] : [sourceText];
     if (sourceText !== undefined && !thread.some((t) => grounded(title, t))) continue;

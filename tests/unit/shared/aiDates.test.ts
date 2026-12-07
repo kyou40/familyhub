@@ -203,3 +203,27 @@ describe('validateSuggestions, DEC-55', () => {
     expect(one({ kind: 'reminder', title: 'Exercise', date: null }, ['Exercise was fun today'])).toEqual([]);
   });
 });
+
+// DEC-57: found by the realistic eval set (tests/ai/real-*.json).
+describe('DEC-57: dates and threads from real family chat', () => {
+  it('reads a bare "20th" in the month the message already named', () => {
+    expect(datesNamed('Cuti sekolah start 19 Dec, we go Penang 20th', '2026-12-01')).toEqual(['2026-12-19', '2026-12-20']);
+    expect(resolveDate('Cuti sekolah start 19 Dec, we go Penang 20th', '2026-12-20', '2026-12-01')).toBe('2026-12-20');
+  });
+  it('a bare ordinal with no month named is not a date', () => {
+    expect(datesNamed("Adam's 5th birthday party", '2026-12-01')).toEqual([]);
+    expect(resolveDate("Adam's 5th birthday party on Saturday", '2026-12-05', '2026-12-01')).toBe('2026-12-05');
+  });
+  it('an answer to "what to buy?" is a task', () => {
+    const texts = ['Anyone going to the market?', 'I can go, what to buy?', 'Eggs and bread'];
+    expect(one({ kind: 'reminder', title: 'Buy eggs', date: null }, texts)).toHaveLength(1);
+  });
+  it('a card citing the question is moved to the answer that names the thing', () => {
+    const texts = ['Anyone going to the market?', 'I can go, what to buy?', 'Eggs and bread'];
+    expect(one({ kind: 'reminder', title: 'Buy eggs', date: null, source: 0 }, texts)).toMatchObject([{ source: 2 }]);
+  });
+  it('an answer to a question that asks for nothing is not', () => {
+    const texts = ['How was school?', 'Eggs and bread for lunch'];
+    expect(one({ kind: 'reminder', title: 'Buy eggs', date: null }, texts)).toEqual([]);
+  });
+});

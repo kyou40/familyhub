@@ -100,7 +100,8 @@ const ORDINALS: Record<string, number> = { first: 1, '1st': 1, second: 2, '2nd':
 export function datesNamed(text: string, today: string): string[] {
   let t = ` ${text.toLowerCase()} `;
   const found: string[] = [];
-  const take = (re: RegExp, toDate: (m: RegExpExecArray) => string | null) => {
+  let lastMonth: number | null = null; // the month a date named (DEC-57)
+  const take =(re: RegExp, toDate: (m: RegExpExecArray) => string | null) => {
     t = t.replace(re, (...args) => {
       const m = args.slice(0, -2) as unknown as RegExpExecArray;
       const d = toDate(m);
@@ -126,16 +127,21 @@ export function datesNamed(text: string, today: string): string[] {
   take(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号號]/gu, (m) => nextMonthDay(Number(m[1]) - 1, Number(m[2]), today));
   take(
     new RegExp(`${L}(\\d{1,2})(?:st|nd|rd|th|hb)?\\s+(?:of\\s+)?${MONTH}${R}(?:,?\\s+(\\d{4}))?`, 'giu'),
-    (m) => nextMonthDay(monthIndex(m[2]!), Number(m[1]), today, m[3] ? Number(m[3]) : undefined),
+    (m) => nextMonthDay((lastMonth = monthIndex(m[2]!)), Number(m[1]), today, m[3] ? Number(m[3]) : undefined),
   );
   take(
     new RegExp(`${L}${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?${R}(?:,?\\s+(\\d{4}))?`, 'giu'),
-    (m) => nextMonthDay(monthIndex(m[1]!), Number(m[2]), today, m[3] ? Number(m[3]) : undefined),
+    (m) => nextMonthDay((lastMonth = monthIndex(m[1]!)), Number(m[2]), today, m[3] ? Number(m[3]) : undefined),
   );
   take(/(?<![\p{L}\p{N}/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?![\p{N}/])/gu, (m) =>
     nextMonthDay(Number(m[2]) - 1, Number(m[1]), today, m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : undefined),
   );
   take(new RegExp(`${L}the\\s+(\\d{1,2})(?:st|nd|rd|th)${R}`, 'giu'), (m) => nextDayOfMonth(Number(m[1]), today));
+  // DEC-57: "19 Dec, we go Penang 20th": a bare ordinal is a day only in a month the text
+  // already named ("Adam's 5th birthday" is not a date).
+  take(new RegExp(`${L}(\\d{1,2})(?:st|nd|rd|th)${R}`, 'giu'), (m) =>
+    lastMonth === null ? null : nextMonthDay(lastMonth, Number(m[1]), today),
+  );
   return found;
 }
 
