@@ -13,5 +13,6 @@
   { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Open house at Pak Ali's on the 13th from 11am" }], "expect": { "kind": "event", "title_contains": "open house|pak ali", "date": "2026-12-13", "time": "11:00" } },
   { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Gotong-royong at the surau this Sunday 8am, everyone come" }], "expect": { "kind": "event", "title_contains": "gotong|surau", "date": "2026-12-06", "time": "08:00" } },
   { "today": "2026-12-01", "messages": [{ "author": "Dad", "body": "Who's picking Adam up from school on Friday?" }, { "author": "Mum", "body": "I can't, I have a meeting at 4" }, { "author": "Dad", "body": "ok I'll do it then, school ends at 1:30" }], "expect": { "kind": "reminder", "title_contains": "pick|adam" } },
-  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Christmas lunch at Auntie Mei's is on 22 Dec at 1pm this year" }], "expect": { "kind": "event", "title_contains": "lunch|christmas", "date": "2026-12-22", "time": "13:00" } }
+  { "today": "2026-12-01", "messages": [{ "author": "Mum", "body": "Christmas lunch at Auntie Mei's is on 22 Dec at 1pm this year" }], "expect": { "kind": "event", "title_contains": "lunch|christmas", "date": "2026-12-22", "time": "13:00" } },
+  { "today": "2026-12-07", "messages": [{ "author": "Mum", "body": "Add reminder me  daily exercise" }], "expect": { "kind": "reminder", "title_contains": "exercise" } }
 ]

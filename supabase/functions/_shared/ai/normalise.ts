@@ -53,7 +53,7 @@ export function asksAi(text: string | null | undefined): boolean {
 // Words that ask for something to be done, or say something is needed (DEC-27). A
 // reminder card needs one in its message: "wish to start chatting at 3pm" has none.
 const TASK_WORDS = [
-  'need', 'needs', 'needed', 'have to', 'has to', 'must', 'should', 'remember', 'remind', 'forget', 'forgot',
+  'need', 'needs', 'needed', 'have to', 'has to', 'must', 'should', 'remember', 'remind', 'reminder', 'reminders', 'forget', 'forgot',
   'buy', 'get', 'grab', 'pick up', 'pick', 'bring', 'take', 'pay', 'call', 'phone', 'book', 'renew', 'return',
   'send', 'fetch', 'collect', 'order', 'fix', 'clean', 'cook', 'prepare', 'wash', 'feed', 'water', 'check',
   'submit', 'sign', 'top up', 'refill', 'want', 'wants', 'out of', 'run out', 'running out', 'ran out',

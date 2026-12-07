@@ -186,3 +186,20 @@ describe('validateSuggestions, DEC-50', () => {
     expect(one({ kind: 'reminder', title, date: null }, [said])).toHaveLength(1);
   });
 });
+
+// DEC-55: "Add reminder me daily exercise" asks for a reminder in so many words; the word
+// "reminder" is a request, like "remind".
+describe('validateSuggestions, DEC-55', () => {
+  it.each([
+    ['Add reminder me  daily exercise', 'Daily exercise'],
+    ['Add reminder exercise...', 'Exercise'],
+    ['Set a reminder to water the plants', 'Water the plants'],
+    ['Reminder: dentist for Adam', 'Dentist for Adam'],
+  ])('keeps a reminder the message asks for: %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toHaveLength(1);
+  });
+
+  it('still drops a reminder from a message with no request', () => {
+    expect(one({ kind: 'reminder', title: 'Exercise', date: null }, ['Exercise was fun today'])).toEqual([]);
+  });
+});
