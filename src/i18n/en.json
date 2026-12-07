@@ -571,6 +571,12 @@
     },
     "ai_unavailable": {
       "default": "The assistant is not available right now."
+    },
+    "page": {
+      "title": "Something went wrong",
+      "body": "This page could not be shown. Reload to try again, or go back to Home.",
+      "reload": "Reload",
+      "home": "Go to Home"
     }
   },
   "ai": {

@@ -5,11 +5,16 @@ import { AppShell } from '@/components/layout/AppShell';
 import { PlaceholderPage } from '@/components/layout/PlaceholderPage';
 import { useAuth } from '@/features/auth/SessionContext';
 import { ChatHome } from '@/features/chat/ChatHome';
+import { AppErrorBoundary } from '@/components/feedback/AppErrorBoundary';
+import { retryImport } from '@/lib/chunkReload';
 
 // NFR-02: Home loads with the app (members land there); every other page, Login
-// included, is its own chunk, fetched when it is first opened.
-const page = (load: () => Promise<Record<string, unknown>>, name: string) =>
-  lazy(async () => ({ default: (await load())[name] as ComponentType }));
+// included, is its own chunk, fetched when it is first opened. A chunk removed by a
+// release reloads the app once (DEC-40).
+const page = (load: () => Promise<Record<string, unknown>>, name: string) => {
+  const fetchChunk = retryImport(load);
+  return lazy(async () => ({ default: (await fetchChunk())[name] as ComponentType }));
+};
 
 const LoginPage = page(() => import('@/features/auth/LoginPage'), 'LoginPage');
 const SignupPage = page(() => import('@/features/auth/SignupPage'), 'SignupPage');
@@ -44,9 +49,12 @@ function ShellLayout() {
   // Home (chat + reminders panel) fills the window; reading pages keep a comfortable width.
   return (
     <AppShell wide={pathname === '/'}>
-      <Suspense fallback={<Loading />}>
-        <Outlet />
-      </Suspense>
+      {/* DEC-40: a page error keeps the shell and its navigation, never a white page. */}
+      <AppErrorBoundary>
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
+      </AppErrorBoundary>
     </AppShell>
   );
 }

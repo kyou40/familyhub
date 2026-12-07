@@ -10,6 +10,7 @@ import { ToastProvider } from '@/components/feedback/Toaster';
 import { useAuth } from '@/features/auth/SessionContext';
 import { useLiveSignals } from '@/lib/signals';
 import { PushBridge } from '@/features/notifications/PushBridge';
+import { AppErrorBoundary } from '@/components/feedback/AppErrorBoundary';
 
 /** Subscribes to the family and user signal channels once per session (Task 8). */
 function LiveSignals() {
@@ -33,9 +34,11 @@ export default function App() {
           <ToastProvider>
             <LiveSignals />
             <PushBridge />
-            <AuthGate>
-              <AppRoutes />
-            </AuthGate>
+            <AppErrorBoundary>
+              <AuthGate>
+                <AppRoutes />
+              </AuthGate>
+            </AppErrorBoundary>
           </ToastProvider>
         </SessionProvider>
       </BrowserRouter>
