@@ -15,7 +15,7 @@ const sendAlbumPhotoToChat = vi.fn();
 vi.mock('@/features/chat/photos', () => ({ sendAlbumPhotoToChat: (a: unknown) => sendAlbumPhotoToChat(a) }));
 const stageChatPhotos = vi.fn();
 vi.mock('@/features/chat/stagedPhotos', () => ({ stageChatPhotos: (f: File[]) => stageChatPhotos(f) }));
-const shareOrDownload = vi.fn(async () => 'downloaded');
+const shareOrDownload = vi.fn(async (_file: File, _opts?: unknown) => 'downloaded');
 let canShare = false;
 vi.mock('@/features/album/share', () => ({
   canShareFiles: () => canShare,
