@@ -1,5 +1,5 @@
 // Dedupe keys (FR-073) and the skip rule for chat messages (FR-068). Runtime-agnostic.
-import { charLength } from '../limits.ts';
+import { charLength, LIMITS } from '../limits.ts';
 
 export function normaliseTitle(s: string): string {
   return s
@@ -53,6 +53,16 @@ export function planCards<T extends { base: string; sourceMessageId: string }>(
     }
   }
   return { insert, move };
+}
+
+/**
+ * FR-073: how many event and reminder cards this check may add. The hourly limit is there
+ * so unanswered cards do not flood the chat (DEC-61): cards the family already accepted or
+ * dismissed, location requests (DEC-22) and place cards do not count against it.
+ */
+export function cardRoom(lastHour: { kind: string; status: string }[]): number {
+  const waiting = lastHour.filter((c) => (c.kind === 'event' || c.kind === 'reminder') && c.status === 'open').length;
+  return Math.max(0, Math.min(LIMITS.cardsPerCheck, LIMITS.cardsPerFamilyPerHour - waiting));
 }
 
 /** "@AI" as a word: the message asks FamilyHub AI, which answers it itself (DEC-25, DEC-27). */

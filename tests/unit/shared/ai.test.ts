@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AiUnavailableError, callIlmuJson } from '@shared/ai/ilmu';
 import { describeEvent } from '@shared/ai/describe';
 import { validateDraftEvents, validateSuggestions, type DraftEvent } from '@shared/ai/schemas';
-import { baseOfKey, cardKey, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '@shared/ai/normalise';
+import { baseOfKey, cardKey, cardRoom, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '@shared/ai/normalise';
 import { shouldHandOver } from '@shared/ai/handover';
 import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '@shared/ai/prompts';
 import { draftToPayload, draftToFormValues } from '@shared/ai/draft';
@@ -368,5 +368,21 @@ describe('planCards (FR-070, FR-073, DEC-60)', () => {
       ];
       expect(planCards([s1], existing, chat, 2)).toEqual({ insert: [{ ...s1, key: 'reminder|buy milk||m:m9' }], move: [] });
     }
+  });
+});
+
+describe('cardRoom (FR-073, DEC-22, DEC-61)', () => {
+  const card = (kind: string, status: string) => ({ kind, status });
+  it('allows up to 2 cards per check when nothing is waiting', () => {
+    expect(cardRoom([])).toBe(2);
+  });
+  it('counts only unanswered event and reminder cards against the 5 an hour', () => {
+    const answered = Array.from({ length: 4 }, () => card('reminder', 'accepted'));
+    const others = [card('location_request', 'open'), card('location_request', 'open'), card('place', 'open')];
+    expect(cardRoom([...answered, card('event', 'dismissed'), ...others])).toBe(2);
+    expect(cardRoom([card('reminder', 'open'), card('event', 'open'), card('reminder', 'open'), card('reminder', 'open')])).toBe(1);
+  });
+  it('stops at 5 unanswered cards in the hour', () => {
+    expect(cardRoom(Array.from({ length: 5 }, () => card('reminder', 'open')))).toBe(0);
   });
 });

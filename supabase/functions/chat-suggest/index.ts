@@ -12,7 +12,7 @@ import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validatePlaceSuggestions, validateSuggestions } from '../_shared/ai/schemas.ts';
-import { asksAi, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
+import { asksAi, cardRoom, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
 import { placeCardFromText } from '../_shared/mapLink.ts';
 import {
@@ -156,12 +156,12 @@ Deno.serve(async (req) => {
   if ((used as number) >= LIMITS.aiChecksPerFamilyPerDay) return done(linked, 'daily_cap');
 
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
-  const { count: lastHour } = await admin
+  const { data: lastHour } = await admin
     .from('ai_suggestions')
-    .select('id', { count: 'exact', head: true })
+    .select('kind, status')
     .eq('family_id', familyId)
     .gte('created_at', hourAgo);
-  const room = Math.max(0, Math.min(LIMITS.cardsPerCheck, LIMITS.cardsPerFamilyPerHour - (lastHour ?? 0)));
+  const room = cardRoom((lastHour ?? []) as { kind: string; status: string }[]);
   // DEC-22: a member asking where someone is always gets through; only event and
   // reminder cards count against the hourly limit.
   const asksWhere = unchecked.some((m) => (m.mentions?.length ?? 0) > 0 && asksWhereabouts(textOf(m) ?? ''));
