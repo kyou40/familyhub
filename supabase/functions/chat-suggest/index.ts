@@ -287,11 +287,13 @@ Deno.serve(async (req) => {
   // The reason is kept with pg_net's response, so a missing card can be explained.
   if (suggestions.length === 0) return done(asked, 'no_suggestion');
 
-  // FR-073: no repeats, nothing already on the calendar or in open reminders.
+  // FR-073: no repeats, nothing already on the calendar. DEC-60: only reminders set up
+  // during this conversation (since its first message) count as already done.
+  const conversationStart = context[0]!.created_at;
   const [{ data: keys }, { data: events }, reminders] = await Promise.all([
-    admin.from('ai_suggestions').select('id, dedupe_key, status').eq('family_id', familyId),
+    admin.from('ai_suggestions').select('id, dedupe_key, status, source_message_id').eq('family_id', familyId),
     admin.from('events').select('title, all_day, start_date, starts_at').eq('family_id', familyId),
-    admin.from('reminders').select('title').eq('family_id', familyId),
+    admin.from('reminders').select('title').eq('family_id', familyId).gte('created_at', conversationStart),
   ]);
   const onCalendar = new Set(
     ((events ?? []) as { title: string; all_day: boolean; start_date: string | null; starts_at: string | null }[]).map(
@@ -299,21 +301,20 @@ Deno.serve(async (req) => {
         `${normaliseTitle(e.title)}|${e.all_day ? e.start_date : formatInTimeZone(new Date(e.starts_at!), tz, 'yyyy-MM-dd')}`,
     ),
   );
-  // The reminders table arrives on Day 5; until then the query fails and nothing is filtered.
-  const openReminders = new Set(
+  const recentReminders = new Set(
     ((reminders.error ? [] : reminders.data) as { title: string }[]).map((r) => normaliseTitle(r.title)),
   );
 
-  // FR-073: no repeats (a still-open duplicate moves under the new message instead),
-  // nothing already on the calendar or in the reminders.
+  // FR-073, DEC-60: a still-open duplicate moves under the new message instead; a card the
+  // family answered earlier in this conversation is not repeated, but an older one is.
   const candidates = suggestions
     .filter((s) => !(s.kind === 'event' && onCalendar.has(`${normaliseTitle(s.title)}|${s.date}`)))
-    .filter((s) => !(s.kind === 'reminder' && openReminders.has(normaliseTitle(s.title))))
-    .map((s) => ({ s, key: dedupeKey(s.kind, s.title, s.date, today), sourceMessageId: context[s.source]!.id }));
-  const existing = ((keys ?? []) as { id: string; dedupe_key: string; status: 'open' | 'accepted' | 'dismissed' }[]).map(
-    (k) => ({ id: k.id, key: k.dedupe_key, status: k.status }),
-  );
-  const plan = planCards(candidates, existing, room);
+    .filter((s) => !(s.kind === 'reminder' && recentReminders.has(normaliseTitle(s.title))))
+    .map((s) => ({ s, base: dedupeKey(s.kind, s.title, s.date), sourceMessageId: context[s.source]!.id }));
+  const existing = (
+    (keys ?? []) as { id: string; dedupe_key: string; status: 'open' | 'accepted' | 'dismissed'; source_message_id: string | null }[]
+  ).map((k) => ({ id: k.id, key: k.dedupe_key, status: k.status, sourceMessageId: k.source_message_id }));
+  const plan = planCards(candidates, existing, new Set(context.map((m) => m.id)), room);
   for (const m of plan.move) {
     await admin.from('ai_suggestions').update({ source_message_id: m.sourceMessageId }).eq('id', m.id).eq('status', 'open');
   }

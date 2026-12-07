@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AiUnavailableError, callIlmuJson } from '@shared/ai/ilmu';
 import { describeEvent } from '@shared/ai/describe';
 import { validateDraftEvents, validateSuggestions, type DraftEvent } from '@shared/ai/schemas';
-import { dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '@shared/ai/normalise';
+import { baseOfKey, cardKey, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '@shared/ai/normalise';
 import { shouldHandOver } from '@shared/ai/handover';
 import { CHAT_SUGGEST_SYSTEM, QUICK_ADD_SYSTEM, upcomingDays } from '@shared/ai/prompts';
 import { draftToPayload, draftToFormValues } from '@shared/ai/draft';
@@ -214,9 +214,11 @@ describe('normalise (FR-068, FR-073)', () => {
     expect(dedupeKey('event', 'A dinner', '2026-12-05')).toBe('event|dinner|2026-12-05');
     expect(dedupeKey('reminder', 'Buy cake', null)).toBe('reminder|buy cake|');
   });
-  it('scopes a date-less suggestion to the day it was made', () => {
-    expect(dedupeKey('reminder', 'Buy milk', null, '2026-12-01')).toBe('reminder|buy milk|on:2026-12-01');
-    expect(dedupeKey('event', 'Dinner', '2026-12-05', '2026-12-01')).toBe('event|dinner|2026-12-05');
+  it('reads the same card out of a stored key, old or new (DEC-60)', () => {
+    expect(baseOfKey('reminder|buy milk|on:2026-12-01')).toBe('reminder|buy milk|');
+    expect(baseOfKey('reminder|buy milk||m:abc')).toBe('reminder|buy milk|');
+    expect(baseOfKey('event|dinner|2026-12-05|m:abc')).toBe('event|dinner|2026-12-05');
+    expect(cardKey('reminder|buy milk|', 'abc')).toBe('reminder|buy milk||m:abc');
   });
   it('skips short and emoji-only messages', () => {
     expect(isSkippableMessage(null)).toBe(true);
@@ -338,18 +340,33 @@ describe('upcomingDays (date hints sent with every AI call)', () => {
   });
 });
 
-describe('planCards (FR-070, FR-073)', () => {
-  const s1 = { key: 'reminder|buy milk|on:2026-12-01', sourceMessageId: 'm9' };
-  const s2 = { key: 'event|dinner|2026-12-05', sourceMessageId: 'm9' };
-  it('inserts new suggestions up to the room left', () => {
-    expect(planCards([s1, s2], [], 1)).toEqual({ insert: [s1], move: [] });
+describe('planCards (FR-070, FR-073, DEC-60)', () => {
+  const s1 = { base: 'reminder|buy milk|', sourceMessageId: 'm9' };
+  const s2 = { base: 'event|dinner|2026-12-05', sourceMessageId: 'm9' };
+  const chat = new Set(['m5', 'm9']);
+  it('inserts new suggestions up to the room left, keyed to their message', () => {
+    expect(planCards([s1, s2], [], chat, 1)).toEqual({ insert: [{ ...s1, key: 'reminder|buy milk||m:m9' }], move: [] });
   });
   it('moves a still-open duplicate under the new message instead of repeating it', () => {
-    const existing = [{ id: 'c1', key: s1.key, status: 'open' as const }];
-    expect(planCards([s1, s2], existing, 2)).toEqual({ insert: [s2], move: [{ id: 'c1', sourceMessageId: 'm9' }] });
+    const existing = [{ id: 'c1', key: 'reminder|buy milk|on:2026-11-01', status: 'open' as const, sourceMessageId: 'm1' }];
+    expect(planCards([s1, s2], existing, chat, 2)).toEqual({
+      insert: [{ ...s2, key: 'event|dinner|2026-12-05|m:m9' }],
+      move: [{ id: 'c1', sourceMessageId: 'm9' }],
+    });
   });
-  it('never repeats a card someone already acted on', () => {
-    const existing = [{ id: 'c1', key: s1.key, status: 'dismissed' as const }];
-    expect(planCards([s1], existing, 2)).toEqual({ insert: [], move: [] });
+  it('does not repeat a card the family already answered in this conversation', () => {
+    for (const status of ['accepted', 'dismissed'] as const) {
+      const existing = [{ id: 'c1', key: 'reminder|buy milk||m:m5', status, sourceMessageId: 'm5' }];
+      expect(planCards([s1], existing, chat, 2)).toEqual({ insert: [], move: [] });
+    }
+  });
+  it('suggests it again when it was answered in an earlier conversation', () => {
+    for (const status of ['accepted', 'dismissed'] as const) {
+      const existing = [
+        { id: 'c1', key: 'reminder|buy milk|on:2026-12-01', status, sourceMessageId: 'm1' },
+        { id: 'c2', key: 'reminder|buy milk||m:m2', status, sourceMessageId: null },
+      ];
+      expect(planCards([s1], existing, chat, 2)).toEqual({ insert: [{ ...s1, key: 'reminder|buy milk||m:m9' }], move: [] });
+    }
   });
 });

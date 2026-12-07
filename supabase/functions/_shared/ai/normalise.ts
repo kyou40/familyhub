@@ -9,37 +9,47 @@ export function normaliseTitle(s: string): string {
     .replace(/^(?:(?:a|an|the)\s+)+/, '');
 }
 
-/**
- * FR-073: the same kind, normalised title and date is never suggested twice. A suggestion
- * without a date is scoped to the day it was made (`madeOn`), so "buy milk" can come back
- * another day instead of being blocked forever.
- */
-export function dedupeKey(kind: 'event' | 'reminder', title: string, date: string | null, madeOn?: string): string {
-  return `${kind}|${normaliseTitle(title)}|${date ?? (madeOn ? `on:${madeOn}` : '')}`;
+/** FR-073: the same card is the same kind, normalised title and date. */
+export function dedupeKey(kind: 'event' | 'reminder', title: string, date: string | null): string {
+  return `${kind}|${normaliseTitle(title)}|${date ?? ''}`;
+}
+
+/** DEC-60: a stored card is keyed to the message it came from, so one message never gets it twice. */
+export function cardKey(base: string, sourceMessageId: string): string {
+  return `${base}|m:${sourceMessageId}`;
+}
+
+/** The card a stored key stands for; older keys scoped a date-less card to a day ("on:…"). */
+export function baseOfKey(key: string): string {
+  return key.replace(/\|m:[^|]*$/, '').replace(/\|on:\d{4}-\d{2}-\d{2}$/, '|');
 }
 
 /**
  * Which cards to create, and which still-open duplicates to move under the new message
- * (so the card appears where the family is talking, not far up the chat). A duplicate
- * someone already acted on is never repeated.
+ * (so the card appears where the family is talking, not far up the chat). DEC-60: a card
+ * the family already accepted or dismissed is not repeated while its message is still in
+ * the conversation the AI reads; once it has scrolled out, the same request gets a new card.
  */
-export function planCards<T extends { key: string; sourceMessageId: string }>(
+export function planCards<T extends { base: string; sourceMessageId: string }>(
   candidates: T[],
-  existing: { id: string; key: string; status: 'open' | 'accepted' | 'dismissed' }[],
+  existing: { id: string; key: string; status: 'open' | 'accepted' | 'dismissed'; sourceMessageId: string | null }[],
+  conversation: Set<string>,
   room: number,
-): { insert: T[]; move: { id: string; sourceMessageId: string }[] } {
-  const byKey = new Map(existing.map((e) => [e.key, e]));
-  const insert: T[] = [];
+): { insert: (T & { key: string })[]; move: { id: string; sourceMessageId: string }[] } {
+  const insert: (T & { key: string })[] = [];
   const move: { id: string; sourceMessageId: string }[] = [];
   const seen = new Set<string>();
   for (const c of candidates) {
-    if (seen.has(c.key)) continue;
-    seen.add(c.key);
-    const prior = byKey.get(c.key);
-    if (prior) {
-      if (prior.status === 'open') move.push({ id: prior.id, sourceMessageId: c.sourceMessageId });
+    if (seen.has(c.base)) continue;
+    seen.add(c.base);
+    const priors = existing.filter((e) => baseOfKey(e.key) === c.base);
+    const open = priors.find((e) => e.status === 'open');
+    if (open) {
+      move.push({ id: open.id, sourceMessageId: c.sourceMessageId });
+    } else if (priors.some((e) => e.sourceMessageId !== null && conversation.has(e.sourceMessageId))) {
+      continue;
     } else if (insert.length < room) {
-      insert.push(c);
+      insert.push({ ...c, key: cardKey(c.base, c.sourceMessageId) });
     }
   }
   return { insert, move };
