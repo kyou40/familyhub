@@ -14,6 +14,7 @@ import { markPushOffer } from '@/features/notifications/PushOffer';
 import { createReminder, setReminderVisibility, updateReminder } from './api';
 import { REPEAT_CHOICES, reminderSchema, toReminderPayload, type ReminderFormValues } from './schema';
 import { defaultAlert, type ReminderRow, type Visibility } from './selectors';
+import { suggestedWhen } from './suggestedWhen';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -36,13 +37,13 @@ function defaultsFor(r: ReminderRow | null, meId: string, tz: string): ReminderF
       end_date: r.end_date ?? '',
     };
   }
-  const next = new Date(Date.now() + 60 * 60_000);
+  const when = suggestedWhen(new Date(), tz);
   return {
     title: '',
     note: '',
     category: 'other',
-    date: formatInTimeZone(next, tz, 'yyyy-MM-dd'),
-    time: `${formatInTimeZone(next, tz, 'HH')}:00`,
+    date: when.date,
+    time: when.time,
     for_user_id: meId,
     visibility: 'private',
     alert_scope: 'none',
@@ -81,7 +82,12 @@ export function ReminderForm({
     formState: { errors, isSubmitting },
   } = useForm<ReminderFormValues>({
     resolver: zodResolver(reminderSchema),
-    defaultValues: { ...defaultsFor(reminder, me.id, me.timeZone), ...initial },
+    // DEC-65: a card with a day but no time starts at a day hour, not an hour from now.
+    defaultValues: {
+      ...defaultsFor(reminder, me.id, me.timeZone),
+      ...initial,
+      ...(initial?.date && !initial.time ? suggestedWhen(new Date(), me.timeZone, initial.date) : {}),
+    },
   });
   const visibility = watch('visibility');
   const alertScope = watch('alert_scope');

@@ -73,4 +73,27 @@ describe('ReminderForm (FR-034 to FR-047)', () => {
     expect(payload).toMatchObject({ title: 'Buy milk', starts_at: '2026-12-02T10:00:00.000Z', for_user_id: 'me', repeat_rule: null });
     expect(suggestionId).toBe('s1');
   });
+
+  describe('a new reminder never starts at night (DEC-65)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-08T02:54:00+08:00'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('Add reminder after midnight starts at 9 AM, not 3 AM', () => {
+      show();
+      expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-12-08');
+      expect(screen.getByLabelText(/^Time/)).toHaveValue('09:00');
+    });
+    it('an AI card with a day but no time starts at 9 AM that day', () => {
+      show({ initial: { title: 'Buy orange', date: '2026-12-09' }, suggestionId: 's1' });
+      expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-12-09');
+      expect(screen.getByLabelText(/^Time/)).toHaveValue('09:00');
+    });
+    it('keeps a time the card gives', () => {
+      show({ initial: { title: 'Pill', date: '2026-12-09', time: '07:30' }, suggestionId: 's1' });
+      expect(screen.getByLabelText(/^Time/)).toHaveValue('07:30');
+    });
+  });
 });
