@@ -119,3 +119,21 @@ describe('a deleted message (DEC-53)', () => {
     expect(screen.getByText('Message deleted')).toBeInTheDocument();
   });
 });
+
+describe('editing a message (DEC-56)', () => {
+  it('offers Edit when the message can be edited', async () => {
+    const onEdit = vi.fn();
+    renderBubble({ mine: true, author: { name: 'Mum', color: 'rose' }, actions: { onEdit } });
+    await userEvent.click(screen.getByRole('button', { name: 'Message options for Mum' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalled();
+  });
+  it('shows that a message was edited', () => {
+    renderBubble({ message: { ...message, edited_at: '2026-12-02T10:03:00Z' } });
+    expect(screen.getByText('edited')).toBeInTheDocument();
+  });
+  it('an unedited message says nothing about it', () => {
+    renderBubble();
+    expect(screen.queryByText('edited')).toBeNull();
+  });
+});

@@ -24,7 +24,8 @@ import {
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 
-const Body = z.object({ message_id: z.string().uuid() });
+// edited: the author changed the words (DEC-56); only that message is checked again.
+const Body = z.object({ message_id: z.string().uuid(), edited: z.boolean().optional() });
 type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null; voice_text?: string | null };
 /** Typed text (or a caption) and the words of a voice note or video (DEC-24, DEC-26). */
 const textOf = (m: Msg) => [m.body, m.voice_text].filter(Boolean).join(' — ') || null;
@@ -68,21 +69,25 @@ Deno.serve(async (req) => {
   const lastChecked = (family.ai_checked_until as string | null) ?? enabledSince;
   const checkedUntil = lastChecked > enabledSince ? lastChecked : enabledSince;
 
-  // Unchecked, live messages, oldest first.
-  const { data: uncheckedRows } = await admin
+  // Unchecked, live messages, oldest first; after an edit (DEC-56), only the edited one.
+  const edited = parsed.data.edited === true;
+  let uncheckedQuery = admin
     .from('chat_messages')
     .select('id, author_id, body, created_at, mentions, voice_text')
     .eq('family_id', familyId)
     .eq('kind', 'message')
     .eq('ai', false)
-    .is('deleted_at', null)
-    .gt('created_at', checkedUntil)
-    .order('created_at', { ascending: true });
+    .is('deleted_at', null);
+  uncheckedQuery = edited
+    ? uncheckedQuery.eq('id', msg.id).gt('created_at', enabledSince)
+    : uncheckedQuery.gt('created_at', checkedUntil);
+  const { data: uncheckedRows } = await uncheckedQuery.order('created_at', { ascending: true });
   const unchecked = (uncheckedRows ?? []) as Msg[];
   const latest = unchecked[unchecked.length - 1];
   if (!latest) return done(0, 'nothing_new');
 
   if (
+    !edited &&
     shouldHandOver({
       thisCreatedAt: msg.created_at as string,
       latestCreatedAt: latest.created_at,
@@ -93,8 +98,10 @@ Deno.serve(async (req) => {
     return done(0, 'handed_over');
   }
 
-  const markChecked = () =>
-    admin.from('families').update({ ai_checked_until: latest.created_at }).eq('id', familyId);
+  // An edit checks an older message again; the family's check mark stays where it is.
+  const markChecked = async () => {
+    if (!edited) await admin.from('families').update({ ai_checked_until: latest.created_at }).eq('id', familyId);
+  };
 
   // DEC-54: a Google Maps link always gets a place card, read from the link (its name and
   // address), whatever the AI makes of it, unless the family already saved that place.
@@ -174,7 +181,9 @@ Deno.serve(async (req) => {
     .limit(LIMITS.aiContextMessages + 1);
   const context = ((contextRows ?? []) as Msg[]).reverse();
   // Messages after the last check are new; earlier ones are context only.
-  const firstNewAt = context.findIndex((m) => m.created_at > checkedUntil);
+  const firstNewAt = edited
+    ? context.findIndex((m) => m.id === latest.id)
+    : context.findIndex((m) => m.created_at > checkedUntil);
   const firstNew = firstNewAt < 0 ? context.length - 1 : firstNewAt;
   const { byName, byId } = await memberNames(admin, familyId);
   const now = new Date();

@@ -314,6 +314,10 @@
     "deleteBody": "It will be removed from the chat for everyone. This cannot be undone.",
     "deleteOtherBody": "Everyone will see that you deleted it. This cannot be undone.",
     "deletedBy": "Message deleted by {{name}}",
+    "edited": "edited",
+    "editTitle": "Edit message",
+    "editLabel": "Message",
+    "editHint": "Everyone sees that it was edited.",
     "deleterYou": "you",
     "pin": "Pin",
     "unpin": "Unpin",
@@ -346,7 +350,8 @@
       "starredToast": "Starred.",
       "unstarredToast": "Star removed.",
       "react": "React",
-      "reactWith": "React with {{emoji}}"
+      "reactWith": "React with {{emoji}}",
+      "edit": "Edit"
     },
     "languages": {
       "en": "English",

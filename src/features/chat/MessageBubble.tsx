@@ -8,6 +8,7 @@ import {
   Copy,
   ImagePlus,
   Languages,
+  Pencil,
   Pin,
   PinOff,
   Reply,
@@ -32,6 +33,8 @@ export type ReactionSummary = { emoji: string; count: number; mine: boolean; nam
 export type BubbleActions = {
   onReply?: () => void;
   onCopy?: () => void;
+  /** My own words (DEC-56). */
+  onEdit?: () => void;
   onPinToggle?: () => void;
   onTranslate?: (target: TranslateTarget) => void;
   onStar?: () => void;
@@ -97,6 +100,12 @@ function MessageMenu({
             <Menu.Item onSelect={actions.onCopy} className={itemClass}>
               <Copy className="h-5 w-5" aria-hidden />
               {t('chat.actions.copy')}
+            </Menu.Item>
+          ) : null}
+          {actions.onEdit ? (
+            <Menu.Item onSelect={actions.onEdit} className={itemClass}>
+              <Pencil className="h-5 w-5" aria-hidden />
+              {t('chat.actions.edit')}
             </Menu.Item>
           ) : null}
           {actions.onPinToggle ? (
@@ -241,6 +250,7 @@ export function MessageBubble({
   }
 
   const deleted = Boolean(message.deleted_at);
+  const edited = Boolean(message.edited_at) && !deleted;
   const hasMenu = !deleted && !message.pending && Object.values(actions).some(Boolean);
   const isPhoto = Boolean(message.photo_path || message.video_path || message.previewUrl);
   // The time sits inside the last line of text, as in WhatsApp (DEC-24); a spacer the
@@ -249,11 +259,12 @@ export function MessageBubble({
     <span className="absolute bottom-1 right-2 flex items-center gap-1 whitespace-nowrap text-[0.6875rem] leading-none text-muted">
       {message.pinned ? <Pin className="h-3 w-3" aria-label={t('status.pinned')} /> : null}
       {starred ? <Star className="h-3 w-3 fill-current" aria-label={t('chat.starred')} /> : null}
+      {edited ? <span>{t('chat.edited')}</span> : null}
       <time dateTime={message.created_at}>{time}</time>
       {mine && tick && !deleted ? <Ticks state={tick} seenNames={seenNames} /> : null}
     </span>
   );
-  const spacerWidth = (mine ? 4.9 : 3.6) + (message.pinned ? 0.9 : 0) + (starred ? 0.9 : 0);
+  const spacerWidth = (mine ? 4.9 : 3.6) + (message.pinned ? 0.9 : 0) + (starred ? 0.9 : 0) + (edited ? 2.4 : 0);
   const spacer = <span aria-hidden className="inline-block" style={{ width: `${spacerWidth}rem` }} />;
   const myReaction = reactions.find((r) => r.mine)?.emoji ?? null;
 

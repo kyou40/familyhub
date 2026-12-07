@@ -41,6 +41,7 @@ const withAi = (body: string | null, names: string[]) => (asksAi(body) ? [...nam
 import { seenBy, tickState } from './ticks';
 import { messagePreview } from './preview';
 import { deletionOf } from './deleted';
+import { canEdit } from './edit';
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -97,6 +98,7 @@ export function MessageList({
   memberIds,
   pending = [],
   onDelete,
+  onEdit,
   onPinToggle,
   onReply,
   onAddToAlbum,
@@ -111,6 +113,8 @@ export function MessageList({
   /** My messages still on their way to the server (one grey tick). */
   pending?: BubbleMessage[];
   onDelete: (m: ChatMessage) => void;
+  /** DEC-56: my own words. */
+  onEdit?: (m: ChatMessage) => void;
   onPinToggle?: (m: ChatMessage) => void;
   onReply?: (m: ChatMessage) => void;
   onAddToAlbum?: (m: ChatMessage) => void;
@@ -414,6 +418,7 @@ export function MessageList({
                   actions={{
                     onReply: onReply ? () => onReply(m) : undefined,
                     onCopy: () => void copy(m),
+                    onEdit: onEdit && canEdit(m, meId) ? () => onEdit(m) : undefined,
                     onPinToggle: onPinToggle ? () => onPinToggle(m) : undefined,
                     onTranslate: (target) => void translate(m, target),
                     onStar: () => void star(m),

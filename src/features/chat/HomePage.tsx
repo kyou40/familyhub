@@ -6,7 +6,7 @@ import { useToast } from '@/components/feedback/Toaster';
 import { useMe } from '@/features/auth/SessionContext';
 import { useMembers } from '@/features/family/api';
 import { toAppError, type AppError } from '@/lib/errors';
-import { deleteMessage, sendMessage, type ChatMessage } from './api';
+import { deleteMessage, editMessage, sendMessage, type ChatMessage } from './api';
 import { Composer } from './Composer';
 import { UnsentPhotos } from './unsent';
 import { MessageList } from './MessageList';
@@ -20,6 +20,7 @@ import { isVideoFile, removeChatPhotoFiles, sendPhotoMessage } from './photos';
 import { AI_MENTION, authorKey } from './mentions';
 
 // NFR-02: the recorder loads just after Home appears; the mic button shows a moment later.
+const EditMessageDialog = lazy(async () => ({ default: (await import('./EditMessageDialog')).EditMessageDialog }));
 const VoiceRecorder = lazy(async () => ({ default: (await import('./VoiceRecorder')).VoiceRecorder }));
 const ChatVideo = lazy(async () => ({ default: (await import('./ChatVideo')).ChatVideo }));
 // NFR-02: media bubbles load on first use, keeping Home's first load within budget.
@@ -48,6 +49,7 @@ export function HomePage({
   const queryClient = useQueryClient();
   const members = useMembers();
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [pending, setPending] = useState<BubbleMessage[]>([]);
@@ -198,6 +200,20 @@ export function HomePage({
     return media ? <Suspense fallback={null}>{media}</Suspense> : null;
   };
 
+  const onEdit = async (body: string) => {
+    if (!editing) return;
+    setBusy(true);
+    try {
+      await editMessage(editing.id, body);
+      setEditing(null);
+      await queryClient.invalidateQueries({ queryKey: ['chat_messages'] });
+    } catch (e) {
+      toast.error(toAppError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onDelete = async () => {
     if (!deleting) return;
     setBusy(true);
@@ -237,6 +253,7 @@ export function HomePage({
           memberIds={memberIds}
           pending={pending}
           onDelete={setDeleting}
+          onEdit={setEditing}
           onPinToggle={onPinToggle}
           onReply={setReplyTo}
           onAddToAlbum={setAlbumFor}
@@ -265,6 +282,16 @@ export function HomePage({
       {albumFor ? (
         <Suspense fallback={null}>
           <AddToAlbumSheet message={albumFor} onClose={() => setAlbumFor(null)} />
+        </Suspense>
+      ) : null}
+      {editing ? (
+        <Suspense fallback={null}>
+          <EditMessageDialog
+            message={editing}
+            busy={busy}
+            onSave={(body) => void onEdit(body)}
+            onClose={() => setEditing(null)}
+          />
         </Suspense>
       ) : null}
       <ConfirmDialog
