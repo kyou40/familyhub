@@ -1,0 +1,39 @@
+{
+  "space": {
+    "title": "Family space",
+    "button": "Family space",
+    "buttonCount_zero": "Family space, nobody in it",
+    "buttonCount_one": "Family space, {{count}} person in it",
+    "buttonCount_other": "Family space, {{count}} people in it",
+    "buttonJoined": "Family space, you're in it with {{count}} more",
+    "intro": "Drop in to talk with whoever is here. Anyone in the family can join or leave at any time.",
+    "empty": "Nobody is here yet. Join and the family will see you're in.",
+    "here": "Here now",
+    "join": "Join",
+    "joining": "Joining…",
+    "notReady": "Connecting to the family space…",
+    "you": "{{name}} (you)",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "cameraOn": "Turn camera on",
+    "cameraOff": "Turn camera off",
+    "leave": "Leave",
+    "open": "Open family space",
+    "pill_one": "In family space, just you",
+    "pill_other": "In family space · {{count}}",
+    "muted": "Muted",
+    "speaking": "Speaking",
+    "connecting": "Connecting…",
+    "failed": "Couldn't connect",
+    "background": "You can keep using FamilyHub: the call carries on while you move between pages and while the app is in the background. On iPhone and iPad, the camera, and sometimes the microphone, pause while FamilyHub is in the background.",
+    "errors": {
+      "denied": "FamilyHub isn't allowed to use your {{device}}. Allow it in your browser's site settings (the icon beside the address), then try again.",
+      "notFound": "No {{device}} was found. Plug one in or check your device settings, then try again.",
+      "busy": "Your {{device}} is being used by another app. Close that app, then try again.",
+      "unsupported": "This browser can't do voice calls. Try the latest Chrome, Edge, Firefox or Safari.",
+      "failed": "Couldn't start your {{device}}. Please try again.",
+      "mic": "microphone",
+      "camera": "camera"
+    }
+  }
+}

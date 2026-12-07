@@ -9,6 +9,9 @@ import { useFamily } from '@/features/family/api';
 import { useUnreadCount } from '@/features/chat/useUnread';
 import { TopBarActions } from './TopBarActions';
 import { Banners } from './Banners';
+import { SpaceProvider } from '@/features/space/SpaceProvider';
+import { SpacePill } from '@/features/space/SpacePill';
+import { useMe } from '@/features/auth/SessionContext';
 
 type Item = { to: string; label: string; icon: typeof Home; badge?: number };
 
@@ -86,6 +89,19 @@ function TabLink({ item }: { item: Item }) {
 const FindMeListener = lazy(() => import('@/features/find/FindMeListener'));
 
 export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  const me = useMe();
+  if (!me.familyId) return <ShellFrame wide={wide}>{children}</ShellFrame>;
+  // DEC-45: the family space lives in the shell, which every page shares, so a call carries
+  // on while the member moves between pages.
+  return (
+    <SpaceProvider familyId={me.familyId}>
+      <ShellFrame wide={wide}>{children}</ShellFrame>
+      <SpacePill />
+    </SpaceProvider>
+  );
+}
+
+function ShellFrame({ children, wide }: { children: ReactNode; wide: boolean }) {
   const { t } = useTranslation();
   const family = useFamily();
   const unread = useUnreadCount();
