@@ -152,7 +152,13 @@ const withoutForbidden = (t: string) => t.replace(FORBIDS, (clause) => (REMEMBER
 const OFFERS =
   /^\s*(need (me )?to|need help|want me to|you want me to|do you (need|want)|should i|shall i|perlu (saya|aku)|nak (saya|aku)|mahu saya|要不要|需要我|要我)(?![\p{L}])[^?？]*[?？]\s*$/iu;
 
-const REPEAT_CUE = /\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
+// DEC-50: "Take..with yun yun" leaves out what to take: time with someone, not a task. A
+// reminder titled only by a verb and who it is with, or from a message whose verb trails
+// off into "with …", has nothing to act on.
+const NO_OBJECT_TITLE = /^\s*\p{L}+\s+(with|dengan|bersama)(?![\p{L}])/iu;
+const ELIDED_OBJECT = /(?<![\p{L}])\p{L}+\s*(\.{2,}|…)\s*(with|dengan|bersama)(?![\p{L}])/iu;
+
+const REPEAT_CUE =/\b(every|each|weekly|monthly|yearly|annually|annual|fortnightly)\b/i;
 const REMINDER_CUE = /\b(remind|reminder|alert|notify)\b/i;
 
 function draftEvent(raw: Record<string, unknown>, ctx: AiContext): DraftEvent | null {
@@ -287,6 +293,7 @@ export function validateSuggestions(
     if (s.kind === 'reminder' && sourceText !== undefined && NOT_NEEDED.test(sourceText)) continue;
     if (s.kind === 'reminder' && sourceText !== undefined) {
       if (OFFERS.test(sourceText)) continue;
+      if (NO_OBJECT_TITLE.test(title) || ELIDED_OBJECT.test(sourceText)) continue;
       if (!thread.some((t) => grounded(title, withoutForbidden(t)) && hasTaskCue(withoutForbidden(t)))) continue;
     }
     // DEC-35: an event needs a day in the words, here or earlier in the exchange; "later"

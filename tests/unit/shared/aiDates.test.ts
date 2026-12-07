@@ -163,3 +163,26 @@ describe('validateSuggestions, DEC-42', () => {
     expect(one({ kind: 'reminder', title: 'Fetch Aisyah', date: null }, ['Need to fetch you?', 'Yes please'])).toHaveLength(1);
   });
 });
+
+// DEC-50: "Take..with yun yun" leaves out what to take; it is time with someone, not a
+// task. A reminder needs something to act on, not only who it is with.
+describe('validateSuggestions, DEC-50', () => {
+  it.each([
+    ['Take..with yun yun', 'Take with yun yun'],
+    ['Take..with yun yun', 'Take dinner with Yun Yun'],
+    ['Take… with Adam', 'Take with Adam'],
+    ['Go with Adam', 'Go with Adam'],
+    ['Makan dengan Yun Yun', 'Makan dengan Yun Yun'],
+  ])('drops a reminder with nothing to act on: %s → %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toEqual([]);
+  });
+
+  it.each([
+    ['Take the cake to Gran with Adam', 'Take the cake to Gran'],
+    ['Pick up Adam with Yun Yun at 5', 'Pick up Adam'],
+    ['Buy milk... and eggs please', 'Buy milk and eggs'],
+    ['Please take Yun Yun to the dentist', 'Take Yun Yun to the dentist'],
+  ])('keeps a task that says what to do: %s', (said, title) => {
+    expect(one({ kind: 'reminder', title, date: null }, [said])).toHaveLength(1);
+  });
+});
