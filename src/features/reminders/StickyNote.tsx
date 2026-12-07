@@ -82,7 +82,8 @@ export function StickyNote({
   meId: string;
   timeZone: string;
   names: Record<string, string>;
-  act: (item: ReminderItem, action: 'done' | 'skip') => void;
+  /** Resolves false when the action was not recorded (for example offline). */
+  act: (item: ReminderItem, action: 'done' | 'skip') => Promise<boolean>;
   /** 'x' tears sideways (side panel); 'y' tears upwards (the phone strip scrolls sideways). */
   axis?: 'x' | 'y';
   onTear: (item: ReminderItem) => void;
@@ -105,10 +106,17 @@ export function StickyNote({
   const statusLabel = done && item.late ? t('reminders.doneLate') : t(`reminders.status.${item.status}`);
   const name = (id: string) => names[id] ?? t('common.formerMember');
 
-  const tearOff = () => {
+  // Your own due note records Done as it goes; if that fails it comes back (review M4).
+  const tearOff = async () => {
     setLeaving(true);
-    if (canTick) act(item, 'done');
-    window.setTimeout(() => onTear(item), 220);
+    const animation = new Promise((resolve) => window.setTimeout(resolve, 220));
+    if (canTick && !(await act(item, 'done'))) {
+      setLeaving(false);
+      setDrag({ dx: 0, dy: 0 });
+      return;
+    }
+    await animation;
+    onTear(item);
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLLIElement>) => {
@@ -127,7 +135,7 @@ export function StickyNote({
     start.current = null;
     const rect = ref.current?.getBoundingClientRect();
     const size = axis === 'x' ? (rect?.width ?? 200) : (rect?.height ?? 120);
-    if (swipeOutcome(drag, axis, size) === 'tear') tearOff();
+    if (swipeOutcome(drag, axis, size) === 'tear') void tearOff();
     else setDrag({ dx: 0, dy: 0 });
   };
 
@@ -158,7 +166,7 @@ export function StickyNote({
       <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rotate-[-2deg] bg-white/70 shadow-sm" />
       <button
         type="button"
-        onClick={tearOff}
+        onClick={() => void tearOff()}
         aria-label={tearLabel}
         title={t('reminders.note.tearOffShort')}
         className="absolute right-0.5 top-0.5 flex min-h-touch min-w-touch items-center justify-center rounded-full text-muted hover:bg-black/5 hover:text-text"

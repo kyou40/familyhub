@@ -3,6 +3,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminClient, userClient } from './admin.ts';
 import { errorResponse } from './http.ts';
+import { memberLabels } from './names.ts';
+import { zoneOr } from './tz.ts';
 
 export type Caller = {
   userId: string;
@@ -41,7 +43,14 @@ export async function resolveCaller(req: Request): Promise<Caller | Response> {
   };
 }
 
-/** First word of each member's display name → user id, and the reverse. */
+/** The time zone of the member the AI is working for (review M2). */
+export async function timeZoneOf(admin: SupabaseClient, userId: string | null): Promise<string> {
+  if (!userId) return zoneOr(null);
+  const { data } = await admin.from('profiles').select('time_zone').eq('id', userId).maybeSingle();
+  return zoneOr((data?.time_zone as string | undefined) ?? null);
+}
+
+/** Each member's label (their first name, or full name when shared, review M5) → user id, and the reverse. */
 export async function memberNames(admin: SupabaseClient, familyId: string) {
   // family_member_list filters by auth.uid(), so the service client reads the tables.
   const { data: rows } = await admin.from('family_members').select('user_id').eq('family_id', familyId);
@@ -49,13 +58,8 @@ export async function memberNames(admin: SupabaseClient, familyId: string) {
   const { data } = ids.length
     ? await admin.from('profiles').select('id, display_name').in('id', ids)
     : { data: [] };
+  const byId = memberLabels((data ?? []) as { id: string; display_name: string }[]);
   const byName: Record<string, string> = {};
-  const byId: Record<string, string> = {};
-  for (const p of (data ?? []) as { id: string; display_name: string }[]) {
-    const m = { user_id: p.id, display_name: p.display_name };
-    const first = m.display_name.trim().split(/\s+/)[0] ?? m.display_name;
-    if (!(first in byName)) byName[first] = m.user_id;
-    byId[m.user_id] = first;
-  }
+  for (const [id, label] of Object.entries(byId)) byName[label] = id;
   return { byName, byId };
 }

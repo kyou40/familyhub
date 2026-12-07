@@ -30,8 +30,9 @@ select tests.login_as('dad');
 select throws_ok($$ insert into storage.objects (bucket_id, name, owner)
   select 'family-vault', replace(path, 'front', 'mine'), auth.uid() from ids where name = 'shared' $$,
   '42501', null, 'other members cannot add photos to someone else''s item');
+select public.vault_reveal((select id from ids where name = 'shared'));
 select is((select count(*) from storage.objects where bucket_id = 'family-vault' and name = (select path from ids where name = 'shared')),
-  1::bigint, 'family members see the photos of a shared item');
+  1::bigint, 'family members see the photos of a shared item once they open it');
 select is((select count(*) from storage.objects where bucket_id = 'family-vault' and name = (select path from ids where name = 'private')),
   0::bigint, 'but not those of a private item');
 select tests.login_as('stranger');

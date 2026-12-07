@@ -7,18 +7,17 @@
 import { z } from 'zod';
 import { formatInTimeZone } from 'date-fns-tz';
 import { adminClient, env } from '../_shared/admin.ts';
-import { memberNames } from '../_shared/caller.ts';
+import { memberNames, timeZoneOf } from '../_shared/caller.ts';
 import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts';
 import { LIMITS } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
 import { fakeIlmu } from '../_shared/ai/fake.ts';
 import { AI_REPLY_SYSTEM } from '../_shared/ai/prompts.ts';
-import { aiReplyText, sinceAiOn } from '../_shared/ai/reply.ts';
+import { AI_SWITCHED_OFF, aiReplyText, sinceAiOn } from '../_shared/ai/reply.ts';
 import { buildAgenda, type AgendaEvent, type AgendaReminder } from '../_shared/ai/agenda.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 
-const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const CONTEXT = 12;
 const AGENDA_DAYS = 31; // DEC-35: @AI sees the family's plans for the next month
 const Body = z.object({ message_id: z.string().uuid() });
@@ -38,8 +37,6 @@ type Row = {
 };
 const COLS = 'id, family_id, author_id, ai, body, voice_text, photo_path, loc_label, loc_lat, reply_to_id, deleted_at, created_at';
 
-const SWITCHED_OFF =
-  'AI is switched off for this family, so I cannot answer. A family admin can switch it on in Settings, AI suggestions.';
 const MEMBER_CAP = `You have asked me ${LIMITS.aiRepliesPerMemberPerDay} times today. Please try again tomorrow.`;
 const FAMILY_CAP = 'Your family has reached today\'s limit for questions to AI. Please try again tomorrow.';
 const UNAVAILABLE = 'Sorry, I cannot answer right now. Please try again in a few minutes.';
@@ -94,10 +91,12 @@ Deno.serve(async (req) => {
     .select('ai_suggestions_enabled, ai_enabled_since')
     .eq('id', familyId)
     .maybeSingle();
-  if (!family?.ai_suggestions_enabled) return answer(SWITCHED_OFF);
+  if (!family?.ai_suggestions_enabled) return answer(AI_SWITCHED_OFF);
 
+  // Dates and times are the asker's own (review M2).
+  const tz = await timeZoneOf(admin, msg.author_id);
   const usage = (user: string | null) =>
-    admin.rpc('ai_usage_today', { p_family: familyId, p_user: user, p_kind: 'reply', p_tz: FAMILY_TZ });
+    admin.rpc('ai_usage_today', { p_family: familyId, p_user: user, p_kind: 'reply', p_tz: tz });
   const [{ data: mine }, { data: family_used }] = await Promise.all([usage(msg.author_id), usage(null)]);
   if ((mine as number) >= LIMITS.aiRepliesPerMemberPerDay) return answer(MEMBER_CAP);
   if ((family_used as number) >= LIMITS.aiRepliesPerFamilyPerDay) return answer(FAMILY_CAP);
@@ -147,7 +146,7 @@ Deno.serve(async (req) => {
     ),
     reminders: (reminderRows ?? []) as AgendaReminder[],
     now,
-    tz: FAMILY_TZ,
+    tz,
     days: AGENDA_DAYS,
     names: byId,
   });
@@ -156,9 +155,9 @@ Deno.serve(async (req) => {
   let reply: unknown;
   try {
     reply = await askAi({
-      today: formatInTimeZone(now, FAMILY_TZ, 'yyyy-MM-dd'),
-      weekday: formatInTimeZone(now, FAMILY_TZ, 'EEEE'),
-      time_zone: FAMILY_TZ,
+      today: formatInTimeZone(now, tz, 'yyyy-MM-dd'),
+      weekday: formatInTimeZone(now, tz, 'EEEE'),
+      time_zone: tz,
       from: nameOf(msg),
       request: textOf(msg),
       quoted: quoted ? { from: nameOf(quoted), text: textOf(quoted) } : null,

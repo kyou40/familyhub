@@ -18,7 +18,7 @@ const item: ReminderItem = {
   visibility: 'private',
 };
 
-const renderNote = (over: Partial<ReminderItem> = {}, act = vi.fn(), onTear = vi.fn()) => {
+const renderNote = (over: Partial<ReminderItem> = {}, act = vi.fn().mockResolvedValue(true), onTear = vi.fn()) => {
   render(
     <ul>
       <StickyNote
@@ -62,6 +62,20 @@ describe('StickyNote (DEC-21)', () => {
       await vi.advanceTimersByTimeAsync(300);
       expect(act).not.toHaveBeenCalled();
       expect(onTear).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a note stays when recording Done fails, for example offline (review M4)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { act, onTear } = renderNote({}, vi.fn().mockResolvedValue(false));
+      await userEvent.click(screen.getByRole('button', { name: 'Taken and tear off Take vitamins' }));
+      expect(act).toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(onTear).not.toHaveBeenCalled();
+      expect(screen.getByRole('listitem')).not.toHaveClass('opacity-0');
     } finally {
       vi.useRealTimers();
     }

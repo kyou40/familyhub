@@ -93,3 +93,14 @@ export function fromZonedTime(wall: string, timeZone: string): Date {
   }
   return new Date(local - offset);
 }
+
+/** A member's time zone when it is a real IANA zone, else Kuala Lumpur, where the family lives (review M2). */
+export function zoneOr(tz: string | null | undefined, fallback = 'Asia/Kuala_Lumpur'): string {
+  if (!tz) return fallback;
+  try {
+    formatter(tz);
+    return tz;
+  } catch {
+    return fallback;
+  }
+}

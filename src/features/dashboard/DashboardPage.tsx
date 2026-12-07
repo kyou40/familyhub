@@ -92,7 +92,7 @@ export function DashboardPage() {
         meId={me.id}
         timeZone={me.timeZone}
         names={names}
-        act={(x, a) => void act(x, a)}
+        act={act}
         busy={busy}
         showVisibility
         actions={

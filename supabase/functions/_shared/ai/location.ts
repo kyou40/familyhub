@@ -35,11 +35,12 @@ export function asksWhereabouts(text: string): boolean {
   return CUES.some((re) => re.test(text));
 }
 
+/** The member label the AI named: the whole name first (two members may share a first name, review M5), then its first word. */
 function firstNameOf(name: unknown, members: Record<string, string>): string | null {
   if (typeof name !== 'string') return null;
-  const n = name.trim().replace(/^@/, '').split(/\s+/)[0] ?? '';
-  const hit = Object.keys(members).find((k) => k.toLowerCase() === n.toLowerCase());
-  return hit ?? null;
+  const whole = name.trim().replace(/^@/, '').replace(/\s+/g, ' ');
+  const find = (n: string) => Object.keys(members).find((k) => k.toLowerCase() === n.toLowerCase()) ?? null;
+  return find(whole) ?? find(whole.split(' ')[0] ?? '');
 }
 
 function named(text: string, name: string): boolean {

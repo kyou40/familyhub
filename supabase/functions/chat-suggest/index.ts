@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { formatInTimeZone } from 'date-fns-tz';
 import { adminClient, env } from '../_shared/admin.ts';
-import { memberNames } from '../_shared/caller.ts';
+import { memberNames, timeZoneOf } from '../_shared/caller.ts';
 import { corsHeaders, errorResponse, json, safeEqual } from '../_shared/http.ts';
 import { LIMITS } from '../_shared/limits.ts';
 import { AiUnavailableError, callIlmuJson } from '../_shared/ai/ilmu.ts';
@@ -23,7 +23,6 @@ import {
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve: (h: (r: Request) => Promise<Response>) => void };
 
-const FAMILY_TZ = 'Asia/Kuala_Lumpur';
 const Body = z.object({ message_id: z.string().uuid() });
 type Msg = { id: string; author_id: string | null; body: string | null; created_at: string; mentions?: string[] | null; voice_text?: string | null };
 /** Typed text (or a caption) and the words of a voice note or video (DEC-24, DEC-26). */
@@ -102,11 +101,13 @@ Deno.serve(async (req) => {
     return done(0, 'skippable');
   }
 
+  // "Tomorrow" and "at 7" mean the sender's own day and clock (review M2).
+  const tz = await timeZoneOf(admin, latest.author_id);
   const { data: used } = await admin.rpc('ai_usage_today', {
     p_family: familyId,
     p_user: null,
     p_kind: 'chat_check',
-    p_tz: FAMILY_TZ,
+    p_tz: tz,
   });
   if ((used as number) >= LIMITS.aiChecksPerFamilyPerDay) return done(0, 'daily_cap');
 
@@ -140,15 +141,15 @@ Deno.serve(async (req) => {
   const firstNew = firstNewAt < 0 ? context.length - 1 : firstNewAt;
   const { byName, byId } = await memberNames(admin, familyId);
   const now = new Date();
-  const today = formatInTimeZone(now, FAMILY_TZ, 'yyyy-MM-dd');
+  const today = formatInTimeZone(now, tz, 'yyyy-MM-dd');
 
   await admin.from('ai_usage').insert({ family_id: familyId, user_id: null, kind: 'chat_check' });
   let reply: unknown;
   try {
     reply = await askAi({
       today,
-      weekday: formatInTimeZone(now, FAMILY_TZ, 'EEEE'),
-      time_zone: FAMILY_TZ,
+      weekday: formatInTimeZone(now, tz, 'EEEE'),
+      time_zone: tz,
       days: upcomingDays(today),
       members: Object.keys(byName),
       messages: context.map((m, index) => ({
@@ -228,7 +229,7 @@ Deno.serve(async (req) => {
 
   const suggestions = validateSuggestions(reply, {
     today,
-    tz: FAMILY_TZ,
+    tz,
     memberFirstNames: byName,
     messageCount: context.length,
     messageTexts: context.map((m) => textOf(m) ?? ''),
@@ -246,7 +247,7 @@ Deno.serve(async (req) => {
   const onCalendar = new Set(
     ((events ?? []) as { title: string; all_day: boolean; start_date: string | null; starts_at: string | null }[]).map(
       (e) =>
-        `${normaliseTitle(e.title)}|${e.all_day ? e.start_date : formatInTimeZone(new Date(e.starts_at!), FAMILY_TZ, 'yyyy-MM-dd')}`,
+        `${normaliseTitle(e.title)}|${e.all_day ? e.start_date : formatInTimeZone(new Date(e.starts_at!), tz, 'yyyy-MM-dd')}`,
     ),
   );
   // The reminders table arrives on Day 5; until then the query fails and nothing is filtered.

@@ -8,6 +8,7 @@ import { useMe } from '@/features/auth/SessionContext';
 import { createEvent } from '@/features/calendar/api';
 import type { EventFormValues } from '@/features/calendar/schema';
 import type { ReminderFormValues } from '@/features/reminders/schema';
+import { memberLabels } from '@shared/names';
 import { formatInTimeZone } from '@shared/tz';
 import { useMembers } from '@/features/family/api';
 import { rpc } from '@/lib/rpc';
@@ -79,8 +80,8 @@ export function SuggestionCard({
 
   if (me.hideAiCards) return null;
 
-  const firstNames: Record<string, string> = {};
-  for (const m of members.data ?? []) firstNames[m.user_id] = m.display_name.split(/\s+/)[0] ?? m.display_name;
+  // The same labels the AI was given, so two members with one first name stay apart (review M5).
+  const firstNames = memberLabels((members.data ?? []).map((m) => ({ id: m.user_id, display_name: m.display_name })));
   const draft = toDraft(s);
   const refresh = () =>
     Promise.all([

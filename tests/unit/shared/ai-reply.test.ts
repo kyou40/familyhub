@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiReplyText, sinceAiOn } from '@shared/ai/reply';
+import { AI_SWITCHED_OFF, aiReplyText, sinceAiOn } from '@shared/ai/reply';
 import { AI_REPLY_SYSTEM } from '@shared/ai/prompts';
 import { fakeIlmu } from '@shared/ai/fake';
 
@@ -57,5 +57,13 @@ describe('sinceAiOn (review I2: messages written while AI was off never reach it
     const r = sinceAiOn({ recent: [at('2026-12-01T10:00:00Z')], quoted: at('2026-12-01T09:00:00Z'), enabledSince: null });
     expect(r.recent).toHaveLength(1);
     expect(r.quoted).not.toBeNull();
+  });
+});
+
+describe('AI_SWITCHED_OFF (review M6)', () => {
+  it('says any member can switch AI on, and where, without naming an admin', () => {
+    expect(AI_SWITCHED_OFF).not.toMatch(/admin/i);
+    expect(AI_SWITCHED_OFF).toMatch(/any member/i);
+    expect(AI_SWITCHED_OFF).toMatch(/family settings/i);
   });
 });

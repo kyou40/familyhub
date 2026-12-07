@@ -1,5 +1,5 @@
 import { formatInTimeZone as libFormat, fromZonedTime as libFromZoned } from 'date-fns-tz';
-import { formatInTimeZone, fromZonedTime } from '@shared/tz';
+import { formatInTimeZone, fromZonedTime, zoneOr } from '@shared/tz';
 
 // The app's own time-zone helpers must agree with date-fns-tz, which they replace on the
 // first screen. Zones with daylight saving, half-hour and 45-minute offsets, and the date line.
@@ -75,5 +75,17 @@ describe('dateWords without date-fns', () => {
       const date = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
       expect(dateWords(date)).toBe(libFormat(new Date(`${date}T12:00:00Z`), 'UTC', 'EEEE d MMMM'));
     }
+  });
+});
+
+describe('zoneOr (review M2: AI works in the time of the member it answers)', () => {
+  it("keeps a member's own time zone", () => {
+    expect(zoneOr('Europe/London')).toBe('Europe/London');
+    expect(zoneOr('Asia/Tokyo')).toBe('Asia/Tokyo');
+  });
+  it('falls back to Kuala Lumpur when there is none or it is not a real zone', () => {
+    expect(zoneOr(null)).toBe('Asia/Kuala_Lumpur');
+    expect(zoneOr('')).toBe('Asia/Kuala_Lumpur');
+    expect(zoneOr('Not/AZone')).toBe('Asia/Kuala_Lumpur');
   });
 });

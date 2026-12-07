@@ -34,14 +34,17 @@ export function useTick() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
-  const act = async (item: ReminderItem, action: 'done' | 'skip') => {
-    if (!item.logId) return;
+  /** True once the action is recorded; false (with a message) when it could not be. */
+  const act = async (item: ReminderItem, action: 'done' | 'skip'): Promise<boolean> => {
+    if (!item.logId) return false;
     setBusy(`${item.logId}:${action}`);
     try {
       await actOnOccurrence(item.logId, action);
       await queryClient.invalidateQueries({ queryKey: ['reminder_logs'] });
+      return true;
     } catch (e) {
       toast.error(toAppError(e).message);
+      return false;
     } finally {
       setBusy(null);
     }
@@ -163,7 +166,7 @@ export function RemindersPanel() {
                 meId={me.id}
                 timeZone={me.timeZone}
                 names={names}
-                act={(x, a) => void act(x, a)}
+                act={act}
                 onTear={tear}
               />
             ))}

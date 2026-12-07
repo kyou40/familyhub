@@ -34,3 +34,7 @@ export function sinceAiOn<T extends { created_at: string }>(a: {
   const after = (m: T) => Date.parse(m.created_at) > since;
   return { recent: a.recent.filter(after), quoted: a.quoted && after(a.quoted) ? a.quoted : null };
 }
+
+/** The answer to @AI while AI is off (review M6): any member can switch it back on. */
+export const AI_SWITCHED_OFF =
+  'AI is switched off for this family, so I cannot answer. Any member can switch it on: tap the family name at the top to open the family settings, then AI suggestions.';
