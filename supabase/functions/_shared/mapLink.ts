@@ -126,3 +126,18 @@ export async function resolveMapsLink(url: string, fetchFn: FetchFn, hops = 4): 
 /** A title or text that is itself a Google Maps link, with or without https:// (DEC-46). */
 export const looksLikeMapsLink = (text: string): boolean =>
   !/\s/.test(text.trim()) && isMapsUrl(text.trim().replace(/^(https?:\/\/)?/i, 'https://'));
+
+export type PlaceCard = { title: string; address: string | null; link: string };
+
+/**
+ * DEC-54: a chat message with a Google Maps link becomes a place card, read from the link
+ * (and any name and address shared with it), not left to the AI. The title falls back to
+ * the link itself, which the card shows as "this Google Maps place".
+ */
+export async function placeCardFromText(text: string, fetchFn: FetchFn): Promise<PlaceCard | null> {
+  const share = parseShareText(text);
+  if (!share.url) return null;
+  const found = await resolveMapsLink(share.url, fetchFn).catch(() => null);
+  const title = share.name ?? found?.name ?? share.url.replace(/^https:\/\//i, '').replace(/[?#].*$/, '');
+  return { title: title.slice(0, 60), address: share.address ?? found?.address ?? null, link: share.url };
+}

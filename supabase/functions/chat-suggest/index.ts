@@ -14,6 +14,7 @@ import { CHAT_SUGGEST_SYSTEM, upcomingDays } from '../_shared/ai/prompts.ts';
 import { validatePlaceSuggestions, validateSuggestions } from '../_shared/ai/schemas.ts';
 import { asksAi, dedupeKey, isSkippableMessage, normaliseTitle, planCards } from '../_shared/ai/normalise.ts';
 import { shouldHandOver } from '../_shared/ai/handover.ts';
+import { placeCardFromText } from '../_shared/mapLink.ts';
 import {
   asksWhereabouts,
   fallbackLocationRequests,
@@ -95,10 +96,46 @@ Deno.serve(async (req) => {
   const markChecked = () =>
     admin.from('families').update({ ai_checked_until: latest.created_at }).eq('id', familyId);
 
+  // DEC-54: a Google Maps link always gets a place card, read from the link (its name and
+  // address), whatever the AI makes of it, unless the family already saved that place.
+  const linkSources = new Set<string>();
+  let linked = 0;
+  const linkCards: { m: Msg; card: NonNullable<Awaited<ReturnType<typeof placeCardFromText>>> }[] = [];
+  for (const m of unchecked) {
+    if (asksAi(textOf(m))) continue;
+    const card = await placeCardFromText(textOf(m) ?? '', (u, init) => fetch(u, init));
+    if (card) {
+      linkCards.push({ m, card });
+      linkSources.add(m.id);
+    }
+  }
+  if (linkCards.length > 0) {
+    const { data: saved } = await admin.from('family_places').select('name').eq('family_id', familyId);
+    const known = new Set(((saved ?? []) as { name: string }[]).map((p) => normaliseTitle(p.name)));
+    const rows = linkCards
+      .filter(({ card }) => !known.has(normaliseTitle(card.title)))
+      .map(({ m, card }) => ({
+        family_id: familyId,
+        source_message_id: m.id,
+        kind: 'place',
+        title: card.title,
+        details: { address: card.address ?? card.link, icon: 'pin', link: card.link },
+        dedupe_key: `place|${normaliseTitle(card.title)}`,
+      }));
+    if (rows.length > 0) {
+      const { data: placed, error: linkError } = await admin
+        .from('ai_suggestions')
+        .upsert(rows, { onConflict: 'family_id,dedupe_key', ignoreDuplicates: true })
+        .select('id');
+      if (linkError) console.error('chat-suggest: link place insert failed', linkError.message);
+      linked = placed?.length ?? 0;
+    }
+  }
+
   // Requests to @AI are answered by ai-reply; with nothing else new there is nothing to check.
   if (unchecked.every((m) => isSkippableMessage(textOf(m)) || asksAi(textOf(m)))) {
     await markChecked();
-    return done(0, 'skippable');
+    return done(linked, 'skippable');
   }
 
   // "Tomorrow" and "at 7" mean the sender's own day and clock (review M2).
@@ -109,7 +146,7 @@ Deno.serve(async (req) => {
     p_kind: 'chat_check',
     p_tz: tz,
   });
-  if ((used as number) >= LIMITS.aiChecksPerFamilyPerDay) return done(0, 'daily_cap');
+  if ((used as number) >= LIMITS.aiChecksPerFamilyPerDay) return done(linked, 'daily_cap');
 
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const { count: lastHour } = await admin
@@ -121,7 +158,7 @@ Deno.serve(async (req) => {
   // DEC-22: a member asking where someone is always gets through; only event and
   // reminder cards count against the hourly limit.
   const asksWhere = unchecked.some((m) => (m.mentions?.length ?? 0) > 0 && asksWhereabouts(textOf(m) ?? ''));
-  if (room <= 0 && !asksWhere) return done(0, 'hourly_cap');
+  if (room <= 0 && !asksWhere) return done(linked, 'hourly_cap');
 
   // The latest message plus up to 10 earlier ones (FR-066, FR-067: nothing else is sent).
   const { data: contextRows } = await admin
@@ -164,7 +201,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     // FR-076: the chat works normally; the next message will try again.
     if (!(e instanceof AiUnavailableError)) console.error('chat-suggest: unexpected', e);
-    return done(0, 'ai_unavailable');
+    return done(linked, 'ai_unavailable');
   }
   await markChecked();
 
@@ -179,7 +216,7 @@ Deno.serve(async (req) => {
     firstNew,
   };
   const asks = mergeRequests(validateLocationRequests(reply, locationCtx), fallbackLocationRequests(locationCtx));
-  let asked = 0;
+  let asked = linked;
   if (asks.length > 0) {
     const askRows = asks.map((a) => {
       const source = context[a.source]!;
@@ -202,7 +239,10 @@ Deno.serve(async (req) => {
     asked = askInserted?.length ?? 0;
   }
   // DEC-26: a recommended place with its address, unless the family already saved it.
-  const placeIdeas = validatePlaceSuggestions(reply, { messageTexts: context.map((m) => textOf(m) ?? ''), firstNew });
+  // A message with a Google Maps link already has its card (DEC-54).
+  const placeIdeas = validatePlaceSuggestions(reply, { messageTexts: context.map((m) => textOf(m) ?? ''), firstNew }).filter(
+    (p) => !linkSources.has(context[p.source]!.id),
+  );
   if (placeIdeas.length > 0) {
     const { data: saved } = await admin.from('family_places').select('name').eq('family_id', familyId);
     const known = new Set(((saved ?? []) as { name: string }[]).map((p) => normaliseTitle(p.name)));

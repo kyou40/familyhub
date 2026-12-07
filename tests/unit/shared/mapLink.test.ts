@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addressFromMapsUrl, coordsFromMapsUrl, isMapsUrl, looksLikeMapsLink, nameFromMapsUrl, parseShareText, resolveMapsLink } from '@shared/mapLink';
+import {
+  addressFromMapsUrl,
+  coordsFromMapsUrl,
+  isMapsUrl,
+  looksLikeMapsLink,
+  nameFromMapsUrl,
+  parseShareText,
+  placeCardFromText,
+  resolveMapsLink,
+} from '@shared/mapLink';
 
 // DEC-46: a place shared from Google Maps is pasted into Add place.
 const SWIG = 'SWIG (Steakhouse & Cellar @ Megah)';
@@ -149,4 +158,38 @@ describe('looksLikeMapsLink (DEC-46: an AI place card named by its link)', () =>
     (t) => expect(looksLikeMapsLink(t)).toBe(true),
   );
   it.each(['SWIG', 'SWIG maps.app.goo.gl/x', 'evil.example/maps'])('%s is not', (t) => expect(looksLikeMapsLink(t)).toBe(false));
+});
+
+// DEC-54: a Google Maps link in the chat always gets a place card, read from the link
+// itself, not left to the AI.
+describe('placeCardFromText (DEC-54)', () => {
+  const redirectTo = (to: string) => vi.fn().mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: to } }));
+  it('makes a card from a short link, with the name and address it leads to', async () => {
+    expect(await placeCardFromText('https://maps.app.goo.gl/4PqguHnHkcBa8reC9?g_st=ic', redirectTo(IPHONE))).toEqual({
+      title: SWIG,
+      address: SWIG_ADDRESS,
+      link: 'https://maps.app.goo.gl/4PqguHnHkcBa8reC9?g_st=ic',
+    });
+  });
+  it('keeps the name and address written in a share', async () => {
+    expect(await placeCardFromText(`${SWIG}\n${SWIG_ADDRESS}\nhttps://maps.app.goo.gl/Ab12Cd34`, redirectTo(LONG))).toEqual({
+      title: SWIG,
+      address: SWIG_ADDRESS,
+      link: 'https://maps.app.goo.gl/Ab12Cd34',
+    });
+  });
+  it('still makes a card when the link cannot be followed', async () => {
+    const fetchFn = vi.fn().mockRejectedValue(new Error('offline'));
+    expect(await placeCardFromText('https://maps.app.goo.gl/jqvHMJhvKdYgY7qn8', fetchFn)).toEqual({
+      title: 'maps.app.goo.gl/jqvHMJhvKdYgY7qn8',
+      address: null,
+      link: 'https://maps.app.goo.gl/jqvHMJhvKdYgY7qn8',
+    });
+  });
+  it('makes no card without a Google Maps link', async () => {
+    const fetchFn = vi.fn();
+    expect(await placeCardFromText('Dinner at SWIG tonight?', fetchFn)).toBeNull();
+    expect(await placeCardFromText('see https://evil.example/maps/place/x', fetchFn)).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });

@@ -120,13 +120,19 @@ export function PlacesSection({
         .select('id, kind, title, details, status')
         .eq('id', cardId)
         .maybeSingle();
-      const card = data as { id: string; kind: string; title: string; details: { address?: string; icon?: string }; status: string } | null;
+      const card = data as {
+        id: string;
+        kind: string;
+        title: string;
+        details: { address?: string; icon?: string; link?: string };
+        status: string;
+      } | null;
       if (!card || card.kind !== 'place' || card.status !== 'open') return;
       const icon = (card.details.icon && card.details.icon in PLACE_ICONS ? card.details.icon : 'pin') as PlaceIcon;
       fromCard.current = { id: card.id, name: card.title, icon };
       const address = card.details.address ?? '';
-      // DEC-46: a card for a Google Maps link reads the link as a paste does.
-      const link = [address, card.title].find((x) => /https?:\/\/\S/.test(x) || looksLikeMapsLink(x));
+      // DEC-46: a card for a Google Maps link reads the link as a paste does (DEC-54 keeps it in details.link).
+      const link = card.details.link ?? [address, card.title].find((x) => /https?:\/\/\S/.test(x) || looksLikeMapsLink(x));
       const shared = link ? await placeFromShare(/^https?:\/\//i.test(link.trim()) ? link : `https://${link.trim()}`) : null;
       if (shared) {
         const name = looksLikeMapsLink(card.title) ? (shared.name ?? '') : card.title;
