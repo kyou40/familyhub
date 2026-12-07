@@ -1,6 +1,8 @@
-// The Dashboard (FR-050): Today and Next 7 days list events and reminders together in
-// time order (all-day events first within a day), then the reminder tabs Mine, Set by
-// me for others, Family and History, and the Done section (FR-048).
+// The Dashboard (FR-050, DEC-49): the filter Mine, Family or History decides what Today
+// shows: today's events with the reminders for me (Mine) or for the rest of the family
+// (Family), in time order (all-day events first), or the History list. Below it, the
+// events of the next 7 days (no reminders), then the Done section (FR-048). A note swiped
+// off on Home is left out of Today, as on Home.
 import { formatInTimeZone } from '@shared/tz';
 import { addLocalDays } from '@shared/recurrence';
 import { expandEvents, type EventInstance, type EventRow } from '@/features/calendar/expand';
@@ -18,9 +20,9 @@ import {
 export type DashItem = ({ kind: 'event' } & EventInstance) | ({ kind: 'reminder' } & ReminderItem);
 
 export type Dashboard = {
-  today: DashItem[];
-  next7: DashItem[];
-  tabs: { mine: ReminderItem[]; setByMe: ReminderItem[]; family: ReminderItem[]; history: ReminderItem[] };
+  today: { mine: DashItem[]; family: DashItem[] };
+  upcomingEvents: DashItem[];
+  history: ReminderItem[];
   done: ReminderItem[];
 };
 
@@ -38,6 +40,8 @@ export function buildDashboard(a: {
   meId: string;
   now: string;
   tz: string;
+  /** A note swiped off the Home panel (DEC-21, DEC-31): left out of Today. */
+  isTorn?: (item: ReminderItem) => boolean;
 }): Dashboard {
   const now = Date.parse(a.now);
   const today = formatInTimeZone(new Date(a.now), a.tz, 'yyyy-MM-dd');
@@ -53,17 +57,6 @@ export function buildDashboard(a: {
   const eventsIn = (from: string, to: string): DashItem[] =>
     expandEvents(a.events, { from, to }, a.tz).map((e) => ({ kind: 'event' as const, ...e }));
 
-  // Today's or the next occurrence within a week, one per reminder, for the tabs.
-  const nextOf = (r: ReminderRow): ReminderItem | null => {
-    const w = occurrencesOf(r, at(today), at(weekEnd))[0];
-    return w ? item(r, w) : null;
-  };
-  const tab = (keep: (r: ReminderRow) => boolean) =>
-    a.reminders
-      .filter(keep)
-      .map(nextOf)
-      .filter((x): x is ReminderItem => x !== null)
-      .sort((x, y) => x.at.localeCompare(y.at));
 
   const byId = new Map(a.reminders.map((r) => [r.id, r]));
   const history = [...a.logs]
@@ -83,15 +76,16 @@ export function buildDashboard(a: {
       return toItem(r, new Date(l.scheduled_for).toISOString(), l, now);
     });
 
+  const todayEvents = eventsIn(today, tomorrow);
+  const todayReminders = remindersIn(today, tomorrow).filter((i) => !(i.kind === 'reminder' && a.isTorn?.(i)));
+  const forMe = (i: DashItem) => i.kind === 'reminder' && i.forUserId === a.meId;
   return {
-    today: [...eventsIn(today, tomorrow), ...remindersIn(today, tomorrow)].sort(byKey),
-    next7: [...eventsIn(tomorrow, weekEnd), ...remindersIn(tomorrow, weekEnd)].sort(byKey),
-    tabs: {
-      mine: tab((r) => r.for_user_id === a.meId),
-      setByMe: tab((r) => r.created_by === a.meId && r.for_user_id !== a.meId),
-      family: tab((r) => r.visibility === 'everyone' && r.for_user_id !== a.meId && r.created_by !== a.meId),
-      history,
+    today: {
+      mine: [...todayEvents, ...todayReminders.filter(forMe)].sort(byKey),
+      family: [...todayEvents, ...todayReminders.filter((i) => !forMe(i))].sort(byKey),
     },
+    upcomingEvents: eventsIn(tomorrow, weekEnd).sort(byKey),
+    history,
     done,
   };
 }

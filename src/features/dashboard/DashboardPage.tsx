@@ -13,15 +13,19 @@ import { EventForm } from '@/features/calendar/EventForm';
 import { clearDone, deleteReminder, useReminderLogs, useReminders } from '@/features/reminders/api';
 import { ReminderForm } from '@/features/reminders/ReminderForm';
 import { ReminderRowView, useFirstNames, useTick } from '@/features/reminders/RemindersPanel';
+import { useTornNotes } from '@/features/reminders/StickyNote';
 import type { ReminderItem, ReminderRow } from '@/features/reminders/selectors';
 import { toAppError } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
 import { buildDashboard, type DashItem } from './selectors';
 
-type Tab = 'mine' | 'setByMe' | 'family' | 'history';
-const TABS: Tab[] = ['mine', 'setByMe', 'family', 'history'];
+type Tab = 'mine' | 'family' | 'history';
+const TABS: Tab[] = ['mine', 'family', 'history'];
 
-/** Upcoming events and reminders together, then the reminder tabs and Done (FR-048, FR-050). */
+/**
+ * The filter, then Today (events with my or the family's reminders) or History, then the
+ * week's events and Done (FR-048, FR-050, DEC-49).
+ */
 export function DashboardPage() {
   const { t } = useTranslation();
   const me = useMe();
@@ -33,6 +37,7 @@ export function DashboardPage() {
   const reminders = useReminders();
   const logs = useReminderLogs(since);
   const events = useEvents();
+  const { isTorn } = useTornNotes();
   const [tab, setTab] = useState<Tab>('mine');
   const [sheet, setSheet] = useState<'reminder' | 'event' | { edit: ReminderRow } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -51,8 +56,9 @@ export function DashboardPage() {
         meId: me.id,
         now: new Date().toISOString(),
         tz: me.timeZone,
+        isTorn,
       }),
-    [rows, logs.data, events.data, me.id, me.timeZone],
+    [rows, logs.data, events.data, me.id, me.timeZone, isTorn],
   );
   const refresh = () =>
     Promise.all([
@@ -128,56 +134,71 @@ export function DashboardPage() {
       </li>
     );
 
-  const section = (key: 'today' | 'next7', items: DashItem[]) => (
-    <section aria-labelledby={`dash-${key}`} className="flex flex-col gap-2">
-      <h2 id={`dash-${key}`} className="text-xl font-semibold">
-        {t(`dashboard.${key}`)}
+  const section = (id: string, title: string, items: DashItem[], empty: string) => (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-xl font-semibold">
+        {title}
       </h2>
-      {items.length === 0 ? <p className="text-muted">{t('dashboard.nothing')}</p> : <ul className="flex flex-col gap-2">{items.map(dashRow)}</ul>}
+      {items.length === 0 ? <p className="text-muted">{empty}</p> : <ul className="flex flex-col gap-2">{items.map(dashRow)}</ul>}
     </section>
   );
 
-  const tabItems = dash.tabs[tab];
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('nav.dashboard')}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setSheet('reminder')}>
-            <Plus className="h-5 w-5" aria-hidden />
-            {t('reminders.add')}
-          </Button>
-          <Button variant="secondary" onClick={() => setSheet('event')}>
-            <CalendarPlus className="h-5 w-5" aria-hidden />
-            {t('calendar.add')}
-          </Button>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">{t('nav.dashboard')}</h1>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setSheet('reminder')}>
+              <Plus className="h-5 w-5" aria-hidden />
+              {t('reminders.add')}
+            </Button>
+            <Button variant="secondary" onClick={() => setSheet('event')}>
+              <CalendarPlus className="h-5 w-5" aria-hidden />
+              {t('calendar.add')}
+            </Button>
+          </div>
         </div>
-      </div>
-
-      {section('today', dash.today)}
-      {section('next7', dash.next7)}
-
-      <section aria-labelledby="dash-reminders" className="flex flex-col gap-3">
-        <h2 id="dash-reminders" className="text-xl font-semibold">
-          {t('reminders.title')}
-        </h2>
-        <div role="tablist" aria-label={t('reminders.title')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {/* DEC-49: the filter decides what Today shows. */}
+        <div role="tablist" aria-label={t('dashboard.filter')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {TABS.map((k) => (
-            <Button key={k} role="tab" size="sm" className="shrink-0" aria-selected={tab === k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
+            <Button
+              key={k}
+              id={`dash-tab-${k}`}
+              role="tab"
+              size="sm"
+              className="shrink-0"
+              aria-selected={tab === k}
+              aria-controls="dash-filtered"
+              variant={tab === k ? 'primary' : 'secondary'}
+              onClick={() => setTab(k)}
+            >
               {t(`dashboard.tabs.${k}`)}
             </Button>
           ))}
         </div>
-        <div role="tabpanel">
-          {tabItems.length === 0 ? (
-            <p className="text-muted">{t('dashboard.emptyTab')}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {tabItems.map((i) => reminderRow(i, `${tab}-${i.reminderId}-${i.at}-${i.logId ?? ''}`, tab !== 'history'))}
-            </ul>
-          )}
-        </div>
-      </section>
+      </div>
+
+      <div id="dash-filtered" role="tabpanel" aria-labelledby={`dash-tab-${tab}`}>
+        {tab === 'history' ? (
+          <section aria-labelledby="dash-history" className="flex flex-col gap-2">
+            <h2 id="dash-history" className="text-xl font-semibold">
+              {t('dashboard.tabs.history')}
+            </h2>
+            {dash.history.length === 0 ? (
+              <p className="text-muted">{t('dashboard.emptyTab')}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {dash.history.map((i) => reminderRow(i, `history-${i.reminderId}-${i.at}-${i.logId ?? ''}`, false))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          section('dash-today', t('dashboard.today'), dash.today[tab], t('dashboard.nothing'))
+        )}
+      </div>
+
+      {section('dash-upcoming', t('dashboard.upcomingEvents'), dash.upcomingEvents, t('dashboard.noEvents'))}
 
       {/* DEC-34: shown once something is done; an empty "Done (0)" said nothing. */}
       {dash.done.length > 0 ? (

@@ -759,7 +759,9 @@
   },
   "dashboard": {
     "today": "Today",
-    "next7": "Next 7 days",
+    "upcomingEvents": "Upcoming events (next 7 days)",
+    "noEvents": "No events in the next 7 days.",
+    "filter": "Show reminders",
     "nothing": "Nothing planned.",
     "event": "Event",
     "edit": "Edit",
@@ -767,7 +769,6 @@
     "deleted": "Reminder deleted.",
     "tabs": {
       "mine": "Mine",
-      "setByMe": "Set by me for others",
       "family": "Family",
       "history": "History"
     },

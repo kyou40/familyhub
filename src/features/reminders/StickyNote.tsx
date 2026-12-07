@@ -56,12 +56,14 @@ export function useTornNotes() {
     },
     [queryClient],
   );
-  const visible = useCallback(
-    (items: ReminderItem[]) =>
-      items.filter((i) => !torn[noteKey(i)] && !sharedKeys.has(noteKey({ reminderId: i.reminderId, at: new Date(i.at).toISOString() }))),
+  /** Swiped off: on this device, or (for a reminder everyone sees) by anyone (DEC-49: the Dashboard's Today too). */
+  const isTorn = useCallback(
+    (i: Pick<ReminderItem, 'reminderId' | 'at'>) =>
+      Boolean(torn[noteKey(i)]) || sharedKeys.has(noteKey({ reminderId: i.reminderId, at: new Date(i.at).toISOString() })),
     [torn, sharedKeys],
   );
-  return { tear, visible };
+  const visible = useCallback((items: ReminderItem[]) => items.filter((i) => !isTorn(i)), [isTorn]);
+  return { tear, visible, isTorn };
 }
 
 /**

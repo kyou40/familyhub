@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '@/features/dashboard/selectors';
-import type { LogRow, ReminderRow } from '@/features/reminders/selectors';
+import type { LogRow, ReminderItem, ReminderRow } from '@/features/reminders/selectors';
 import type { EventRow } from '@/features/calendar/expand';
 
 const TZ = 'Asia/Kuala_Lumpur';
@@ -58,17 +58,25 @@ const allDayEvent: EventRow = {
   event_participants: [],
 } as unknown as EventRow;
 
-const build = (a: { reminders?: ReminderRow[]; logs?: LogRow[]; events?: EventRow[] }) =>
-  buildDashboard({ reminders: a.reminders ?? [], logs: a.logs ?? [], events: a.events ?? [], meId: 'me', now: NOW, tz: TZ });
+const build = (a: { reminders?: ReminderRow[]; logs?: LogRow[]; events?: EventRow[]; isTorn?: (i: ReminderItem) => boolean }) =>
+  buildDashboard({
+    reminders: a.reminders ?? [],
+    logs: a.logs ?? [],
+    events: a.events ?? [],
+    meId: 'me',
+    now: NOW,
+    tz: TZ,
+    isTorn: a.isTorn,
+  });
+
+// Today in KL is Tue 1 Dec; 12:00 KL is 04:00Z.
+const todayEvent: EventRow = { ...allDayEvent, id: 'e0', title: 'Parents day', start_date: '2026-12-01' } as unknown as EventRow;
 
 describe('buildDashboard (FR-050)', () => {
-  it('puts an all-day event before an 08:00 reminder on the same day in Next 7 days', () => {
+  it('lists only events, not reminders, in the next 7 days, all-day first', () => {
     const d = build({ reminders: [reminder({})], events: [allDayEvent] });
-    expect(d.next7.map((i) => [i.kind, i.title])).toEqual([
-      ['event', 'School holiday'],
-      ['reminder', 'Vitamins'],
-    ]);
-    expect(d.today).toEqual([]);
+    expect(d.upcomingEvents.map((i) => [i.kind, i.title])).toEqual([['event', 'School holiday']]);
+    expect(d.today.mine).toEqual([]);
   });
 
   it('lists history newest first with status and late', () => {
@@ -79,7 +87,7 @@ describe('buildDashboard (FR-050)', () => {
         log({ id: 'b', scheduled_for: '2026-11-30T00:00:00Z', status: 'done', late: true }),
       ],
     });
-    expect(d.tabs.history.map((i) => [i.logId, i.status, i.late])).toEqual([
+    expect(d.history.map((i) => [i.logId, i.status, i.late])).toEqual([
       ['b', 'done', true],
       ['a', 'missed', false],
     ]);
@@ -93,17 +101,27 @@ describe('buildDashboard (FR-050)', () => {
     expect(d.done.map((i) => i.reminderId)).toEqual(['once']);
   });
 
-  it('sorts reminders into Mine, Set by me for others and Family, each with its visibility', () => {
+  it("splits today's reminders into Mine and Family; events show in both", () => {
+    const at = '2026-12-01T04:00:00Z';
     const d = build({
       reminders: [
-        reminder({ id: 'mine' }),
-        reminder({ id: 'forKid', for_user_id: 'kid' }),
-        reminder({ id: 'mumsShared', for_user_id: 'mum', created_by: 'mum', visibility: 'everyone' }),
+        reminder({ id: 'mine', starts_at: at }),
+        reminder({ id: 'forKid', for_user_id: 'kid', starts_at: at }),
+        reminder({ id: 'mumsShared', for_user_id: 'mum', created_by: 'mum', visibility: 'everyone', starts_at: at }),
       ],
+      events: [todayEvent],
     });
-    expect(d.tabs.mine.map((i) => i.reminderId)).toEqual(['mine']);
-    expect(d.tabs.setByMe.map((i) => i.reminderId)).toEqual(['forKid']);
-    expect(d.tabs.family.map((i) => [i.reminderId, i.visibility])).toEqual([['mumsShared', 'everyone']]);
-    expect(d.tabs.mine[0]!.visibility).toBe('private');
+    expect(d.today.mine.map((i) => (i.kind === 'event' ? i.title : i.reminderId))).toEqual(['Parents day', 'mine']);
+    expect(d.today.family.map((i) => (i.kind === 'event' ? i.title : i.reminderId))).toEqual(['Parents day', 'forKid', 'mumsShared']);
+    expect(d.today.mine[1]).toMatchObject({ kind: 'reminder', visibility: 'private' });
+  });
+
+  it('leaves a note that was swiped off out of Today', () => {
+    const at = '2026-12-01T04:00:00Z';
+    const d = build({
+      reminders: [reminder({ id: 'torn', starts_at: at }), reminder({ id: 'kept', starts_at: at, title: 'Walk' })],
+      isTorn: (i) => i.reminderId === 'torn' && Date.parse(i.at) === Date.parse(at),
+    });
+    expect(d.today.mine.map((i) => (i.kind === 'reminder' ? i.reminderId : i.title))).toEqual(['kept']);
   });
 });
