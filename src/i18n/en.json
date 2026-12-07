@@ -101,7 +101,9 @@
     "notifications": "Notifications",
     "album": "Album",
     "vault": "Family database",
-    "familySettings": "{{family}}: family settings"
+    "familySettings": "{{family}}: family settings",
+    "sharing": "Sharing",
+    "sharingLabel": "{{label}}, sharing your location"
   },
   "banners": {
     "offline": "You are offline. Showing the last loaded data.",
@@ -818,8 +820,6 @@
     "editViewers": "Change who can see",
     "lastViewer": "Removing everyone stops sharing.",
     "stop": "Stop sharing",
-    "banner_one": "Sharing your location with {{count}} person",
-    "banner_other": "Sharing your location with {{count}} people",
     "shared": "Shared with you",
     "nobody": "No one is sharing their location with you.",
     "accuracy": "accurate to about {{metres}} m",

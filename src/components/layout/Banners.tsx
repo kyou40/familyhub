@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { useConnectionState } from '@/lib/connection';
 import { PushOffer } from '@/features/notifications/PushOffer';
-import { SharingBanner } from '@/features/location/SharingBanner';
+import { LocationSharer } from '@/features/location/LocationSharer';
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb);
@@ -58,7 +58,7 @@ export function Banners({ extra }: { extra?: ReactNode }) {
           {t('banners.reconnecting')}
         </Banner>
       ) : null}
-      <SharingBanner />
+      <LocationSharer />
       <PushOffer />
       {extra}
     </>

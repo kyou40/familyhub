@@ -19,14 +19,14 @@ export function PinnedBanner({
   return (
     <section
       aria-label={t('chat.pinnedHeading')}
-      className="flex flex-col gap-1 border-b-2 border-accent bg-orange-50 px-3 py-2"
+      className="flex flex-col border-b-2 border-accent bg-orange-50 px-3 py-1"
     >
       {pinned.map((m) => (
         <button
           key={m.id}
           type="button"
           onClick={() => onJump(m.id)}
-          className="flex min-h-touch items-center gap-2 rounded-md px-2 text-left hover:bg-black/5"
+          className="flex min-h-8 items-center gap-2 rounded-md px-2 py-0.5 text-left text-sm hover:bg-black/5"
         >
           <Pin className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           <span className="sr-only">{t('status.pinned')}: </span>

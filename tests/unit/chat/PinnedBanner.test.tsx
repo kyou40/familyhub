@@ -77,3 +77,13 @@ describe('Pinned messages (FR-027, FR-028)', () => {
     });
   });
 });
+
+describe('PinnedBanner height', () => {
+  it('keeps each pinned line short (one compact row, still easy to tap)', () => {
+    render(<PinnedBanner pinned={[msg('a', 'Dun take my cats')]} onJump={() => undefined} />);
+    const row = screen.getByRole('button', { name: /Dun take my cats/ });
+    expect(row).toHaveClass('min-h-8');
+    expect(row).not.toHaveClass('min-h-touch');
+    expect(row.closest('section')).toHaveClass('py-1');
+  });
+});

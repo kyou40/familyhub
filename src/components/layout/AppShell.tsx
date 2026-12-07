@@ -9,11 +9,22 @@ import { useFamily } from '@/features/family/api';
 import { useUnreadCount } from '@/features/chat/useUnread';
 import { TopBarActions } from './TopBarActions';
 import { Banners } from './Banners';
+import { useAmSharing } from '@/features/location/useAmSharing';
 import { SpaceProvider } from '@/features/space/SpaceProvider';
 import { SpacePill } from '@/features/space/SpacePill';
 import { useMe } from '@/features/auth/SessionContext';
 
-type Item = { to: string; label: string; icon: typeof Home; badge?: number };
+type Item = { to: string; label: string; icon: typeof Home; badge?: number; sharing?: boolean };
+
+/** DEC-44: while I share my location, the Location icon carries a red "Sharing" tag. */
+function SharingTag({ className }: { className: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={cn('whitespace-nowrap rounded-full bg-danger px-1.5 text-[10px] font-semibold leading-4 text-white', className)}>
+      {t('nav.sharing')}
+    </span>
+  );
+}
 
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
@@ -27,9 +38,11 @@ function Badge({ count }: { count: number }) {
 function SideLink({ item }: { item: Item }) {
   const { t } = useTranslation();
   const Icon = item.icon;
-  const label = item.badge
-    ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
-    : item.label;
+  const label = item.sharing
+    ? t('nav.sharingLabel', { label: item.label })
+    : item.badge
+      ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
+      : item.label;
   return (
     <NavLink
       to={item.to}
@@ -38,7 +51,7 @@ function SideLink({ item }: { item: Item }) {
       aria-label={label}
       className={({ isActive }) =>
         cn(
-          'flex min-h-touch items-center gap-3 rounded-lg px-3 py-2 text-base',
+          'relative flex min-h-touch items-center gap-3 rounded-lg px-3 py-2 text-base',
           isActive ? 'bg-primary font-semibold text-primary-foreground' : 'hover:bg-black/5',
         )
       }
@@ -46,6 +59,9 @@ function SideLink({ item }: { item: Item }) {
       <Icon className="h-5 w-5 shrink-0" aria-hidden />
       <span className="sm:sr-only lg:not-sr-only">{item.label}</span>
       {item.badge ? <Badge count={item.badge} /> : null}
+      {item.sharing ? (
+        <SharingTag className="absolute left-[1.375rem] top-7 -translate-x-1/2 lg:static lg:ml-auto lg:translate-x-0" />
+      ) : null}
     </NavLink>
   );
 }
@@ -53,9 +69,11 @@ function SideLink({ item }: { item: Item }) {
 function TabLink({ item }: { item: Item }) {
   const { t } = useTranslation();
   const Icon = item.icon;
-  const label = item.badge
-    ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
-    : item.label;
+  const label = item.sharing
+    ? t('nav.sharingLabel', { label: item.label })
+    : item.badge
+      ? `${item.label}, ${t('nav.unread', { count: item.badge })}`
+      : item.label;
   return (
     <NavLink
       to={item.to}
@@ -70,8 +88,9 @@ function TabLink({ item }: { item: Item }) {
     >
       {({ isActive }) => (
         <>
-          <span className={cn('rounded-full px-2 py-0.5', isActive && 'bg-primary')}>
+          <span className={cn('relative rounded-full px-2 py-0.5', isActive && 'bg-primary')}>
             <Icon className="h-5 w-5" aria-hidden />
+            {item.sharing ? <SharingTag className="absolute left-1/2 top-2 -translate-x-1/2" /> : null}
           </span>
           <span className="max-w-full truncate">{item.label}</span>
           {item.badge ? (
@@ -105,12 +124,13 @@ function ShellFrame({ children, wide }: { children: ReactNode; wide: boolean }) 
   const { t } = useTranslation();
   const family = useFamily();
   const unread = useUnreadCount();
+  const sharing = useAmSharing();
 
   const home: Item = { to: '/', label: t('nav.home'), icon: Home, badge: unread };
   const main: Item[] = [
     { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
     { to: '/calendar', label: t('nav.calendar'), icon: Calendar },
-    { to: '/location', label: t('nav.location'), icon: MapPin },
+    { to: '/location', label: t('nav.location'), icon: MapPin, sharing },
   ];
   // The phone tab bar keeps four tabs plus More; the album sits in More there.
   const album: Item = { to: '/album', label: t('nav.album'), icon: Images };
