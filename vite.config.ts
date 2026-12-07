@@ -36,7 +36,11 @@ export default defineConfig(({ mode }) => ({
       scope: '/familyhub/',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The HEIC converter (DEC-41, 3 MB) is fetched only when an iPhone photo needs it.
+        globIgnores: ['**/heic-to-*.js'],
+      },
       devOptions: { enabled: false },
       manifest: {
         name: 'FamilyHub',

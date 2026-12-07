@@ -14,6 +14,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { AI_MENTION, insertMention, matchMembers, mentionedIds, mentionQuery, type MentionMember } from './mentions';
 import { isVideoFile, MAX_PHOTOS_PER_SEND } from './photos';
 import { UnsentPhotos } from './unsent';
+import { IMAGE_ACCEPT } from '@/lib/imageTypes';
 
 const attachItem =
   'flex min-h-touch cursor-pointer items-center gap-3 rounded-xl px-3 text-base outline-none data-[highlighted]:bg-black/5';
@@ -274,7 +275,7 @@ export function Composer({
         <input
           ref={fileInput}
           type="file"
-          accept="image/*,video/*"
+          accept={`${IMAGE_ACCEPT},video/*`}
           multiple
           className="sr-only"
           tabIndex={-1}
@@ -288,7 +289,7 @@ export function Composer({
         <input
           ref={cameraInput}
           type="file"
-          accept="image/*,video/*"
+          accept={`${IMAGE_ACCEPT},video/*`}
           capture="environment"
           className="sr-only"
           tabIndex={-1}

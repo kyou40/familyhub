@@ -40,6 +40,7 @@ import {
   type VaultPhoto,
 } from './photos';
 import { VaultPhotos } from './VaultPhotos';
+import { IMAGE_ACCEPT } from '@/lib/imageTypes';
 
 const KIND_ICON: Record<VaultKind, string> = { ic: '🪪', passport: '🛂', bank: '🏦', login: '🔑', other: '📄' };
 /** Shown details hide themselves after a minute, and when the app goes to the background. */
@@ -468,7 +469,7 @@ function VaultForm({
             {t('vault.photos.add')}
             <input
               type="file"
-              accept="image/*"
+              accept={IMAGE_ACCEPT}
               multiple
               className="sr-only"
               onChange={(e) => {

@@ -1,6 +1,11 @@
 // Photos are shrunk in the browser before upload (DEC-21): a full view of at most
 // 2048 px and a 480 px thumbnail, both JPEG. This keeps uploads quick on phones,
 // strips location data and other metadata, and keeps the family inside the storage quota.
+// Any format the browser opens works; iPhone photos (HEIC/HEIF), which only Safari opens,
+// are converted in the page first (DEC-41).
+import { isHeicFile } from '@/lib/imageTypes';
+
+export { IMAGE_ACCEPT, isHeicFile } from '@/lib/imageTypes';
 
 export const FULL_MAX = 2048;
 export const THUMB_MAX = 480;
@@ -11,7 +16,19 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+/** Opens a picture: with the browser itself, or with the HEIC converter for an iPhone photo it cannot open. */
+export async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await decodeNative(file);
+  } catch (e) {
+    if (!isHeicFile(file)) throw e;
+    // Loaded only when needed: it is large (DEC-41). The CSP build needs no eval.
+    const { heicTo } = await import('heic-to/csp');
+    return heicTo({ blob: file, type: 'bitmap', options: { imageOrientation: 'from-image' } });
+  }
+}
+
+async function decodeNative(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {
     try {
       return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -46,7 +63,7 @@ function encode(source: CanvasImageSource, w: number, h: number, quality: number
 export type PreparedPhoto = { full: Blob; thumb: Blob; width: number; height: number };
 
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
-  const img = await decode(file);
+  const img = await decodeImage(file);
   const w = 'naturalWidth' in img ? img.naturalWidth : img.width;
   const h = 'naturalHeight' in img ? img.naturalHeight : img.height;
   const full = fitWithin(w, h, FULL_MAX);

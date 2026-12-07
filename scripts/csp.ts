@@ -15,7 +15,8 @@ export function contentSecurityPolicy(supabaseUrl: string): string {
     // Nominatim turns a shared position into a one-line address (DEC-23).
     `connect-src 'self' ${api.origin} ${ws} https://nominatim.openstreetmap.org`,
     'frame-src https://challenges.cloudflare.com',
-    "worker-src 'self'",
+    // The HEIC converter (DEC-41) runs in a worker it starts from a blob: URL.
+    "worker-src 'self' blob:",
     "manifest-src 'self'",
   ].join('; ');
 }

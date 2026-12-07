@@ -7,7 +7,7 @@ describe('contentSecurityPolicy (Task 30, DEC-19: delivered as a meta tag)', () 
       "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob: https://tile.openstreetmap.org https://abc.supabase.co; media-src 'self' blob: https://abc.supabase.co; " +
         "font-src 'self' data:; connect-src 'self' https://abc.supabase.co wss://abc.supabase.co https://nominatim.openstreetmap.org; " +
-        "frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'",
+        "frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'",
     );
   });
   it('uses ws:// for a local http project', () => {
