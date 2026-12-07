@@ -76,7 +76,9 @@ whoever else is there can hear them, and anyone in the family can join or leave 
 - iPhone and iPad (Safari and the home-screen app) pause the camera, and may pause the microphone,
   while FamilyHub is in the background. Android Chrome and desktop browsers keep the call going.
 - Without a TURN relay, two members behind strict firewalls (some offices, some mobile networks)
-  may not connect. The room shows "Couldn't connect to <name>".
+  may not connect. The room shows "Couldn't connect to <name>". Update (7 Dec, after the first live
+  report): the `space-ice` Edge Function now hands members TURN relay credentials once a relay is
+  configured (Cloudflare TURN or any TURN server, as Edge Function secrets).
 - Mesh means each member sends their video to everyone; past about 6 people with cameras on,
   quality drops.
 - The presence data comes from each member's own app, so a member could in principle pose as

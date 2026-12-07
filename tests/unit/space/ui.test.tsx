@@ -32,6 +32,7 @@ function space(over: Partial<SpaceValue> = {}): SpaceValue {
     camera: null,
     error: null,
     speaking: new Set(),
+    relay: true,
     panelOpen: false,
     setPanelOpen: vi.fn(),
     join: vi.fn().mockResolvedValue(undefined),
@@ -130,6 +131,30 @@ describe('SpacePanel', () => {
     expect(v.toggleCamera).toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Leave' }));
     expect(v.leave).toHaveBeenCalled();
+  });
+
+  it('explains why a call between networks may not connect when there is no relay', () => {
+    wrap(
+      space({
+        panelOpen: true,
+        mySid: 'a',
+        relay: false,
+        members: [m('a', 'Mum'), m('b', 'Dad'), m('c', 'Gran')],
+        peerState: (sid) => (sid === 'b' ? 'failed' : 'connected'),
+      }),
+      <SpacePanel />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Couldn't connect to Dad. Some networks, such as mobile data and some routers, block direct calls",
+    );
+  });
+
+  it('suggests rejoining when a call fails even with the relay', () => {
+    wrap(
+      space({ panelOpen: true, mySid: 'a', members: [m('a', 'Mum'), m('b', 'Dad')], peerState: () => 'failed' }),
+      <SpacePanel />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent("Couldn't connect to Dad. Check you're both online");
   });
 
   it('says when a member could not be reached', () => {

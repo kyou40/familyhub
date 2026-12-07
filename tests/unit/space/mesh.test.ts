@@ -101,6 +101,26 @@ describe('shouldOffer', () => {
 });
 
 describe('MeshCall', () => {
+  it('builds each connection with the network servers it was given (STUN and the TURN relay)', async () => {
+    const configs: unknown[] = [];
+    const iceServers = [{ urls: 'turn:relay.example:3478', username: 'u', credential: 'p' }];
+    const call = new MeshCall({
+      sid: 'a',
+      local,
+      send: () => undefined,
+      iceServers,
+      makePeer: (config) => {
+        configs.push(config);
+        return new FakePeer() as unknown as RTCPeerConnection;
+      },
+      makeStream: () => ({ addTrack: vi.fn(), getTracks: () => [] }) as unknown as MediaStream,
+      onChange: () => undefined,
+    });
+    call.sync([member('a'), member('b')]);
+    await flush();
+    expect(configs).toEqual([{ iceServers }]);
+  });
+
   it('sends an offer with an audio and a video channel to a member with a larger id', async () => {
     const { call, sent } = makeCall('a');
     call.sync([member('a'), member('b')]);

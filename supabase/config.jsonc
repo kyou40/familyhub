@@ -507,7 +507,7 @@
   },
   // signup is public (it checks the CAPTCHA and the registration/invite code itself);
   // publishable keys are not JWTs, so the gateway JWT check must be off for it.
-  // quick-add, translate, transcribe and place-link check the caller themselves (user session or cron secret); chat-suggest, ai-reply, send-reminders and cleanup-storage check the cron secret.
+  // quick-add, translate, transcribe, place-link and space-ice check the caller themselves (user session or cron secret); chat-suggest, ai-reply, send-reminders and cleanup-storage check the cron secret.
   "functions": {
     "signup": { "verify_jwt": false },
     "quick-add": { "verify_jwt": false },
@@ -518,7 +518,8 @@
     "find-device": { "verify_jwt": false },
     "send-reminders": { "verify_jwt": false },
     "cleanup-storage": { "verify_jwt": false },
-    "place-link": { "verify_jwt": false }
+    "place-link": { "verify_jwt": false },
+    "space-ice": { "verify_jwt": false }
   },
 
   // Overrides for the hosted project (supabase config push). Everything not listed

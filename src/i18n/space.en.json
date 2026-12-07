@@ -25,6 +25,8 @@
     "speaking": "Speaking",
     "connecting": "Connecting…",
     "failed": "Couldn't connect",
+    "failedHelp": "Couldn't connect to {{names}}. Check you're both online, then leave and join again.",
+    "failedHelpNoRelay": "Couldn't connect to {{names}}. Some networks, such as mobile data and some routers, block direct calls, and FamilyHub's call relay isn't switched on yet. Joining from the same Wi-Fi may work.",
     "background": "You can keep using FamilyHub: the call carries on while you move between pages and while the app is in the background. On iPhone and iPad, the camera, and sometimes the microphone, pause while FamilyHub is in the background.",
     "errors": {
       "denied": "FamilyHub isn't allowed to use your {{device}}. Allow it in your browser's site settings (the icon beside the address), then try again.",

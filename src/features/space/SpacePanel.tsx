@@ -75,6 +75,7 @@ export default function SpacePanel() {
   const joined = Boolean(space.mySid);
   const me = space.members.find((m) => m.sid === space.mySid);
   const others = space.members.filter((m) => m.sid !== space.mySid);
+  const failed = joined ? others.filter((m) => space.peerState(m.sid) === 'failed') : [];
   const error = space.error
     ? t(`space.errors.${space.error.key}`, { device: t(`space.errors.${space.error.device}`) })
     : null;
@@ -89,6 +90,13 @@ export default function SpacePanel() {
         ) : null}
         {joined ? (
           <>
+            {failed.length > 0 ? (
+              <p role="status" className="rounded-lg border border-border bg-black/5 p-3">
+                {t(space.relay ? 'space.failedHelp' : 'space.failedHelpNoRelay', {
+                  names: failed.map((m) => m.name).join(', '),
+                })}
+              </p>
+            ) : null}
             <ul aria-label={t('space.here')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {me ? <Tile member={me} me /> : null}
               {others.map((m) => (

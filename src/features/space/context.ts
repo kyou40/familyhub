@@ -15,6 +15,8 @@ export type SpaceValue = {
   camera: MediaStreamTrack | null;
   error: SpaceError;
   speaking: ReadonlySet<string>;
+  /** Whether a TURN relay is set up, for calls between networks that block direct paths. */
+  relay: boolean;
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
   join: () => Promise<void>;

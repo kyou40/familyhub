@@ -20,7 +20,11 @@ test('DEC-45: two members meet in the family space, hear and see each other, and
 }) => {
   const { mum, dad } = await twoMembers(browser);
 
+  // Joining fetches the network servers (STUN, and the TURN relay when one is set up).
+  const ice = mum.waitForResponse((r) => r.url().includes('/functions/v1/space-ice'));
   await join(mum);
+  expect((await ice).status()).toBe(200);
+  expect(((await (await ice).json()) as { iceServers: unknown[] }).iceServers.length).toBeGreaterThan(0);
   await expect(dad.getByRole('button', { name: 'Family space, 1 person in it' })).toBeVisible({ timeout: 10_000 });
   await join(dad);
 

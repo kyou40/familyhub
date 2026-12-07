@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { invokeFunction } from '@/lib/rpc';
 import { addStrings } from '@/i18n';
 import { useMe } from '@/features/auth/SessionContext';
 import strings from '@/i18n/space.en.json';
@@ -52,6 +53,7 @@ export function SpaceProvider({ familyId, children }: { familyId: string; childr
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelLoaded, setPanelLoaded] = useState(false);
+  const [relay, setRelay] = useState(true);
   const [, setTick] = useState(0);
 
   const channel = useRef<RealtimeChannel | null>(null);
@@ -125,6 +127,8 @@ export function SpaceProvider({ familyId, children }: { familyId: string; childr
     setError(null);
     try {
       const media = await import('./media');
+      // The relay credentials are fetched while the microphone permission is asked for.
+      const ice = import('./ice').then(({ loadIceServers }) => loadIceServers(invokeFunction));
       let stream: MediaStream;
       try {
         stream = await media.openMic();
@@ -132,13 +136,15 @@ export function SpaceProvider({ familyId, children }: { familyId: string; childr
         setError({ key: media.mediaErrorKey(e), device: 'mic' });
         return;
       }
+      const { iceServers, relay: hasRelay } = await ice;
+      setRelay(hasRelay);
       const { MeshCall } = await import('./mesh');
       const sid = crypto.randomUUID();
       const send = batchSignals((signals) => {
         void ch.send({ type: 'broadcast', event: 'signal', payload: { signals } });
       });
       mic.current = stream;
-      call.current = new MeshCall({ sid, local: stream, send, onChange: () => setTick((n) => n + 1) });
+      call.current = new MeshCall({ sid, local: stream, send, iceServers, onChange: () => setTick((n) => n + 1) });
       meta.current = { sid, userId: me.id, name: me.displayName, color: me.avatarColor, muted: false, camera: false };
       setMySid(sid);
       await ch.track(meta.current);
@@ -236,6 +242,7 @@ export function SpaceProvider({ familyId, children }: { familyId: string; childr
     camera,
     error,
     speaking,
+    relay,
     panelOpen,
     setPanelOpen: openPanel,
     join,

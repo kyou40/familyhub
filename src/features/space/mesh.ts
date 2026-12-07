@@ -23,8 +23,10 @@ export type Signal = {
   candidate?: RTCIceCandidateInit;
 };
 
-/** Google's public STUN server. There is no TURN relay (see DEC-45 limits). */
-export const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+/** Public STUN servers, used when the space-ice function cannot be reached (see ice.ts). */
+export const ICE_SERVERS: RTCIceServer[] = [
+  { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
+];
 
 export const shouldOffer = (mine: string, theirs: string): boolean => mine < theirs;
 
@@ -39,7 +41,9 @@ export type MeshOptions = {
   local: MediaStream;
   send: (s: Signal) => void;
   onChange: () => void;
-  makePeer?: () => RTCPeerConnection;
+  /** STUN and TURN servers; a TURN relay carries the call where no direct path exists. */
+  iceServers?: RTCIceServer[];
+  makePeer?: (config: RTCConfiguration) => RTCPeerConnection;
   makeStream?: () => MediaStream;
 };
 
@@ -49,11 +53,11 @@ export class MeshCall {
   private seen = new Set<string>();
   private camera: MediaStreamTrack | null = null;
   private closed = false;
-  private readonly makePeer: () => RTCPeerConnection;
+  private readonly makePeer: (config: RTCConfiguration) => RTCPeerConnection;
   private readonly makeStream: () => MediaStream;
 
   constructor(private readonly opts: MeshOptions) {
-    this.makePeer = opts.makePeer ?? (() => new RTCPeerConnection({ iceServers: ICE_SERVERS }));
+    this.makePeer = opts.makePeer ?? ((config) => new RTCPeerConnection(config));
     this.makeStream = opts.makeStream ?? (() => new MediaStream());
   }
 
@@ -132,7 +136,7 @@ export class MeshCall {
   }
 
   private open(sid: string): Peer {
-    const pc = this.makePeer();
+    const pc = this.makePeer({ iceServers: this.opts.iceServers ?? ICE_SERVERS });
     const peer: Peer = { pc, stream: this.makeStream(), pending: [] };
     pc.onicecandidate = (e) => {
       if (e.candidate) {
