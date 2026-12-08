@@ -47,6 +47,8 @@ type Loose = Record<string, unknown>;
 export function isAppError(e: unknown): e is AppError {
   if (typeof e !== 'object' || e === null) return false;
   const o = e as Loose;
+  // DEC-66: Supabase Auth errors have the same three fields but raw server text.
+  if (o.__isAuthError || (typeof o.name === 'string' && o.name.startsWith('Auth'))) return false;
   return (
     typeof o.code === 'string' && typeof o.status === 'number' && typeof o.message === 'string'
   );
@@ -89,10 +91,23 @@ export function toAppError(e: unknown): AppError {
     if (o.name === 'AuthApiError' || o.name === 'AuthRetryableFetchError' || o.__isAuthError) {
       if (o.status === 429) return makeError('rate_limited');
       if (o.status === 0) return makeError('offline');
+      // DEC-66: a CAPTCHA token works once; a used or expired one is refused.
+      if (o.code === 'captcha_failed' || (typeof o.message === 'string' && /captcha/i.test(o.message))) {
+        return makeError('unauthenticated', 'captcha');
+      }
       if (typeof o.message === 'string' && /invalid login credentials/i.test(o.message)) {
         return makeError('unauthenticated', 'invalid_credentials');
       }
+      if (o.code === 'email_not_confirmed') return makeError('forbidden', 'unverified');
       if (o.status === 401) return makeError('unauthenticated');
+      // Other sign-in errors keep the server's wording ("Password should be …").
+      if (typeof o.message === 'string' && o.message) {
+        return {
+          code: typeof o.code === 'string' ? o.code : 'auth_error',
+          status: typeof o.status === 'number' ? o.status : 400,
+          message: o.message,
+        };
+      }
     }
   }
 

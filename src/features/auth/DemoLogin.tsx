@@ -10,7 +10,8 @@ import { DEMO_MEMBERS } from './demoMembers';
 /** The demo family: the password is public by design, restored hourly; the family resets nightly. */
 export { DEMO_MEMBERS };
 
-export function DemoLogin({ captchaToken }: { captchaToken?: string }) {
+/** `onFailed`: a CAPTCHA token works once, so after a failed try the page gets a new one (DEC-66). */
+export function DemoLogin({ captchaToken, onFailed }: { captchaToken?: string; onFailed?: () => void }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function DemoLogin({ captchaToken }: { captchaToken?: string }) {
       if (e) throw e;
     } catch (e) {
       setError(toAppError(e).message);
+      onFailed?.();
     } finally {
       setBusy(null);
     }

@@ -31,6 +31,23 @@ describe('DemoLogin (TS-23)', () => {
     );
   });
 
+  it('asks for a fresh CAPTCHA after a failed try, so the next click is not refused (DEC-66)', async () => {
+    signInWithPassword.mockResolvedValueOnce({ data: {}, error: { name: 'AuthApiError', status: 400, message: 'Invalid login credentials' } });
+    const onFailed = vi.fn();
+    render(<DemoLogin captchaToken="token" onFailed={onFailed} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mum' }));
+    await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Email address or password is incorrect.')).toBeInTheDocument();
+  });
+
+  it('keeps the CAPTCHA after a successful sign-in', async () => {
+    const onFailed = vi.fn();
+    render(<DemoLogin captchaToken="token" onFailed={onFailed} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Kid' }));
+    await waitFor(() => expect(signInWithPassword).toHaveBeenCalledTimes(1));
+    expect(onFailed).not.toHaveBeenCalled();
+  });
+
   it('is hidden outside demo mode', () => {
     vi.stubEnv('VITE_DEMO_MODE', 'false');
     const { container } = render(<DemoLogin captchaToken="token" />);

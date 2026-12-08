@@ -539,6 +539,7 @@
     },
     "unauthenticated": {
       "invalid_credentials": "Email address or password is incorrect.",
+      "captcha": "The security check ran out. Please try again when it has finished.",
       "default": "Please log in again."
     },
     "forbidden": {

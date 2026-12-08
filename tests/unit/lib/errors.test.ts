@@ -34,6 +34,36 @@ describe('toAppError', () => {
       'rate_limited',
     );
   });
+  it('explains a used or expired CAPTCHA instead of "something went wrong" (DEC-66)', () => {
+    const e = toAppError({
+      name: 'AuthApiError',
+      status: 400,
+      code: 'captcha_failed',
+      message: 'captcha protection: request disallowed (timeout-or-duplicate)',
+    });
+    expect(e).toMatchObject({ code: 'unauthenticated', reason: 'captcha' });
+    expect(e.message).toBe('The security check ran out. Please try again when it has finished.');
+  });
+  it('turns a real sign-in error (with code and status) into the friendly message (DEC-66)', () => {
+    const e = toAppError({
+      name: 'AuthApiError',
+      __isAuthError: true,
+      status: 400,
+      code: 'invalid_credentials',
+      message: 'Invalid login credentials',
+    });
+    expect(e).toMatchObject({ code: 'unauthenticated', reason: 'invalid_credentials' });
+    expect(e.message).toBe('Email address or password is incorrect.');
+  });
+  it('asks to confirm the email when signing in before verifying', () => {
+    const e = toAppError({ name: 'AuthApiError', __isAuthError: true, status: 400, code: 'email_not_confirmed', message: 'Email not confirmed' });
+    expect(e.message).toBe('Confirm your email address first.');
+  });
+  it('keeps the server wording for other sign-in errors, as before', () => {
+    const msg = 'New password should be different from the old password.';
+    const e = toAppError({ name: 'AuthApiError', __isAuthError: true, status: 422, code: 'same_password', message: msg });
+    expect(e).toMatchObject({ code: 'same_password', status: 422, message: msg });
+  });
   it('falls back to internal_error with a safe message', () => {
     const e = toAppError(new Error('boom: secret details'));
     expect(e.code).toBe('internal_error');

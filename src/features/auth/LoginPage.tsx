@@ -90,7 +90,7 @@ export function LoginPage() {
           </span>
         </div>
       </form>
-      <DemoLogin captchaToken={captchaToken} />
+      <DemoLogin captchaToken={captchaToken} onFailed={() => captcha.current?.reset()} />
     </AuthLayout>
   );
 }
